@@ -169,10 +169,8 @@ function viewCard(d) {
     `<div class="modes"><button data-mode="photo" class="on">Realistic</button><button data-mode="faces">Roof faces</button><button data-mode="sun">Sun yield</button>` +
     `<span style="flex:1"></span><button id="v3dTop">Top view</button><button id="v3dReset">Reset view</button></div>` +
     `<div id="v3d"><div id="v3dtip"></div><span class="v3dnote">Drag to rotate · scroll to zoom · right-drag to pan · hover a roof face</span></div>` +
-    `<div class="sunbar"><label>Date <select id="sunDate"><option value="172" selected>21 June</option><option value="79">20 March / 23 Sept</option><option value="355">21 December</option></select></label>` +
-    `<label>Time <input type="range" id="sunHour" min="5" max="21" step="0.25" value="14"></label><span id="sunLbl"></span></div>` +
     `<div class="legend" id="v3dleg" style="margin-top:10px"></div><div id="v3dfaces"></div>` +
-    `<div class="cap">${d.raw.lod2_3d ? "Exact LoD2 building model (LDBV, CC BY 4.0) with the Google Solar aerial image on the roofs. " : "Approximate Solar elevation grid (no exact LoD2 3D data imported for this area). "}Windows and wall colour are generic, not the real facade. The sun slider moves real shadows (solar time, no weather).</div></div>`;
+    `<div class="cap">${d.raw.lod2_3d ? "Exact LoD2 building model (LDBV, CC BY 4.0) with the Google Solar aerial image on the roofs. " : "Approximate Solar elevation grid (no exact LoD2 3D data imported for this area). "}Windows and wall colour are generic, not the real facade. Shadows show the sun at 14:00 solar time on 21 June.</div></div>`;
 }
 
 // ---------- roof: compass ----------

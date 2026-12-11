@@ -68,21 +68,27 @@ window.show3d = async (d, azRGB) => {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(ew, eh).rotateX(-Math.PI / 2), aerial ? new THREE.MeshBasicMaterial({ map: aerial, alphaMap: new THREE.CanvasTexture(fade), transparent: true, toneMapped: false }) : new THREE.MeshLambertMaterial({ color: 0x9aa886 }));
   const catcher = new THREE.Mesh(new THREE.PlaneGeometry(ew, eh).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 })); catcher.position.y = 0.015; catcher.receiveShadow = true;
   const far = new THREE.Mesh(new THREE.CircleGeometry(900, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8c9a78 })); far.position.y = -0.06;
+  ground.renderOrder = 0; catcher.renderOrder = 1; catcher.material.depthWrite = false;   // photo first, shadows over it: both are transparent, so the draw order must not depend on camera distance
   scene.add(ground, catcher, far);
 
   // ----- build the model (exact LoD2 solids, else the measured surface)
   const bld = (d.raw.buildings || {}).building || {};
-  const ctx = { d, m, L, center, kx, ky, ew, eh, faceCol, bld };
+  const ctx = { d, m, L, center, kx, ky, ew, eh, faceCol, bld, img };
   const M = L ? buildLod(ctx) : buildDsm(ctx);
   const faces = M.faces, byId = Object.fromEntries(faces.map(f => [f.id, f]));
 
   // ----- materials: photo roof / flat colours, plaster walls with procedural windows
   const uHi = { value: -1 };
-  const hook = (mat, key) => { mat.customProgramCacheKey = () => key; mat.onBeforeCompile = sh => { sh.uniforms.uHi = uHi;
-    sh.vertexShader = "attribute float faceId;\nvarying float vFace;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vFace = faceId;");
-    sh.fragmentShader = "varying float vFace;\nuniform float uHi;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n if (abs(vFace - uHi) < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.86, 0.3), 0.5);"); }; return mat; };
-  const roofPhoto = hook(new THREE.MeshStandardMaterial(aerial ? { map: aerial, roughness: 0.88, metalness: 0, flatShading: true } : { color: 0x8a766b, roughness: 0.88, flatShading: true }), "roofPhoto");
-  const roofColor = hook(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0, flatShading: true }), "roofColor");
+  const cm = M.cutMask, cutTex = new THREE.DataTexture(cm ? cm.cut : new Uint8Array(1), cm ? cm.W : 1, cm ? cm.H : 1, THREE.RedFormat, THREE.UnsignedByteType);
+  cutTex.minFilter = cutTex.magFilter = THREE.NearestFilter; cutTex.needsUpdate = true;
+  const uCutShift = { value: new THREE.Vector2(...(M.shift || [0, 0])) }, uCutDim = { value: new THREE.Vector2(cm ? cm.W * cm.px : 1e9, cm ? cm.H * cm.px : 1e9) };   // metres covered by the mask: where it is set, the roof plane is cut away (roof terrace, loggia)
+  const hook = (mat, key) => { mat.customProgramCacheKey = () => key; mat.onBeforeCompile = sh => { sh.uniforms.uHi = uHi; sh.uniforms.uCut = { value: cutTex }; sh.uniforms.uCutDim = uCutDim; sh.uniforms.uCutShift = uCutShift;
+    sh.vertexShader = "attribute float faceId;\nvarying float vFace;\nvarying vec2 vXZ;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vFace = faceId; vXZ = (modelMatrix * vec4(position, 1.0)).xz;");
+    sh.fragmentShader = "varying float vFace;\nvarying vec2 vXZ;\nuniform float uHi;\nuniform sampler2D uCut;\nuniform vec2 uCutDim;\nuniform vec2 uCutShift;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n if (vFace > 0.5 && texture2D(uCut, (vXZ + uCutShift) / uCutDim + 0.5).r > 0.5) discard;\n if (abs(vFace - uHi) < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.86, 0.3), 0.5);"); }; return mat; };
+  const roofPhoto = hook(new THREE.MeshStandardMaterial(aerial ? { map: aerial, roughness: 0.88, metalness: 0, flatShading: true, side: THREE.DoubleSide } : { color: 0x8a766b, roughness: 0.88, flatShading: true }), "roofPhoto");
+  const roofColor = hook(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0, flatShading: true, side: THREE.DoubleSide }), "roofColor");
+  if (M.nbGeo) { const nb = new THREE.Mesh(M.nbGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })); nb.castShadow = nb.receiveShadow = true; scene.add(nb); }
+  if (M.shift) ground.position.set(-M.shift[0], 0, -M.shift[1]);   // the aerial photo is displaced against LoD2: move it into the LoD2 frame
   const rg = M.roofGeo, roofMesh = new THREE.Mesh(rg, roofPhoto); roofMesh.castShadow = roofMesh.receiveShadow = true; scene.add(roofMesh);
   const storey = Math.min(3.4, Math.max(2.6, (bld.eave_m || bld.height_m || 6) / Math.max(1, bld.floors || 2)));
   const wallMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
@@ -120,7 +126,7 @@ window.show3d = async (d, azRGB) => {
   const ro = new ResizeObserver(size); ro.observe(host); size();
 
   // ----- sun
-  const dateSel = document.querySelector("#sunDate"), hourIn = document.querySelector("#sunHour"), sunLbl = document.querySelector("#sunLbl");
+  const dateSel = { value: 172 }, hourIn = { value: 14 }, sunLbl = {};   // fixed sun: 21 June, 14:00 solar time
   const setSun = () => {
     const { el, az } = sunPos(center[0], +dateSel.value, +hourIn.value), hh = Math.floor(+hourIn.value), mm = Math.round((+hourIn.value - hh) * 60);
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));   // x east, z = -north
@@ -130,7 +136,7 @@ window.show3d = async (d, azRGB) => {
     sky.material.uniforms.sunPosition.value.copy(dir.clone().multiplyScalar(1000)); renderer.toneMappingExposure = lerp(0.12, 0.62, day);
     sunLbl.textContent = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")} solar time · ` + (el > 0 ? `sun ${Math.round(el / RAD)}° high, from ${dirOf(az / RAD)}` : "sun below the horizon");
   };
-  dateSel.oninput = hourIn.oninput = setSun; setSun();
+  setSun();
 
   // ----- modes, hover, table
   const LEG = {
@@ -173,12 +179,13 @@ window.show3d = async (d, azRGB) => {
 };
 
 // ================= primary model: exact LoD2 solids =================
-function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol }) {
+function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol, img }) {
   const gz = L.ground_z, tid = L.target_id;
   const V = p => [(p[0] - center[1]) * kx, p[2] - gz, -(p[1] - center[0]) * ky];
   const segs = (((d.raw.solar || {}).solarPotential || {}).roofSegmentStats || []).filter(s => s.center);
   const sunOf = s => { const q = (s.stats || {}).sunshineQuantiles || []; return q.length ? Math.round(q[q.length >> 1]) : null; };
   const rp = [], ruv = [], rid = [], rcF = [], rcS = [], wp = [], wn = [], wc = [], wt = [], faces = [], labelAt = {}, ed = [];
+  const nbRoofs = {};   // neighbour roofs: calm solid colour per building (the photo is smeared by trees and shadows there)
   const acc = { x: 0, z: 0, n: 0, top: 0, minx: 1e9, maxx: -1e9, minz: 1e9, maxz: -1e9 };
   let nextId = 1;
   for (const b of L.buildings) {
@@ -210,7 +217,18 @@ function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol }) {
           faces.push(F); labelAt[fid] = [cen[0], cen[1], cen[2]];
         }
         const cf = F ? faceCol(F) : isT ? [0.6, 0.6, 0.63] : [0.78, 0.78, 0.8], cs = F && F.sun_kwh_kw ? sunColor(F.sun_kwh_kw) : isT ? [0.6, 0.6, 0.63] : [0.78, 0.78, 0.8];
+        if (!isT) { (nbRoofs[b.id] ||= []).push(...T.tris); continue; }
         for (const tri of T.tris) for (const p of tri) { rp.push(p[0], p[1], p[2]); ruv.push(p[0] / ew + 0.5, 0.5 - p[2] / eh); rid.push(fid); rcF.push(...cf); rcS.push(...cs); }
+        if (isT && pitch > 10 && pitch < 75) {   // eaves overhang: a strip continuing the roof plane past each low edge (LoD2 has none; real roofs overhang ~0.4 m)
+          const hz = Math.hypot(nn[0], nn[2]) || 1, ox = nn[0] / hz, oz = nn[2] / hz, minY = Math.min(...ring.map(q => q[1])), OV = 0.4, drop = OV * Math.tan(pitch * RAD);
+          for (let i = 0; i < ring.length - 1; i++) {
+            const A = ring[i], B = ring[i + 1]; if (A[1] > minY + 0.15 || B[1] > minY + 0.15 || Math.hypot(B[0] - A[0], B[2] - A[2]) < 1) continue;
+            const A2 = [A[0] + ox * OV, A[1] - drop, A[2] + oz * OV], B2 = [B[0] + ox * OV, B[1] - drop, B[2] + oz * OV], pts = [A, B, B2, A2];
+            const cr = (u, v, w) => { const a = [v[0] - u[0], v[1] - u[1], v[2] - u[2]], b = [w[0] - u[0], w[1] - u[1], w[2] - u[2]]; return a[1] * b[2] - a[2] * b[1] ? [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] : [0, 0, 0]; };
+            for (const t of [[0, 1, 2], [0, 2, 3]]) { const c = cr(pts[t[0]], pts[t[1]], pts[t[2]]), o = (c[1] >= 0) ? t : [t[0], t[2], t[1]];
+              for (const k of o) { const q = pts[k]; rp.push(q[0], q[1], q[2]); ruv.push(q[0] / ew + 0.5, 0.5 - q[2] / eh); rid.push(fid); rcF.push(...cf); rcS.push(...cs); } }
+          }
+        }
         if (isT) { for (const p of ring) acc.top = Math.max(acc.top, p[1]); for (let i = 0; i < ring.length - 1; i++) ed.push(ring[i][0], ring[i][1] + 0.02, ring[i][2], ring[i + 1][0], ring[i + 1][1] + 0.02, ring[i + 1][2]); }
       } else {
         const top = Math.max(...ring.map(p => p[1])), lowest = Math.min(...ring.map(p => p[1])), sg = Math.sign(want[0] * T.normal[0] + want[1] * T.normal[1] + want[2] * T.normal[2]) || 1;
@@ -219,14 +237,18 @@ function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol }) {
       if (isT) for (const p of ring) { acc.x += p[0]; acc.z += p[2]; acc.n++; acc.minx = Math.min(acc.minx, p[0]); acc.maxx = Math.max(acc.maxx, p[0]); acc.minz = Math.min(acc.minz, p[2]); acc.maxz = Math.max(acc.maxz, p[2]); }
     }
   }
-  const detail = m && acc.n ? addDetail({ m, rp, ruv, rid, rcF, rcS, wp, wn, wc, wt, ew, eh, at: [acc.x / acc.n, acc.z / acc.n] }) : 0;
+  const nbGeo = neighbourRoofs(nbRoofs, img, ew, eh);
+  const detail0 = 0;
+  const det = m && acc.n ? addDetail({ m, rp, ruv, rid, rcF, rcS, wp, wn, wc, wt, ew, eh, at: [acc.x / acc.n, acc.z / acc.n], nbTris: Object.values(nbRoofs).flat() }) : 0;
+  const SH = det && det.shift ? det.shift : [0, 0]; for (let k = 0; k < ruv.length; k += 2) { ruv[k] += SH[0] / ew; ruv[k + 1] -= SH[1] / eh; }   // the photo is displaced by SH against the LoD2 model: sample it there
   const roofGeo = new THREE.BufferGeometry(); roofGeo.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3)); roofGeo.setAttribute("uv", new THREE.Float32BufferAttribute(ruv, 2));
   roofGeo.setAttribute("faceId", new THREE.Float32BufferAttribute(rid, 1)); roofGeo.setAttribute("color", new THREE.Float32BufferAttribute(rcF, 3)); roofGeo.computeVertexNormals();
   const wallGeo = new THREE.BufferGeometry(); wallGeo.setAttribute("position", new THREE.Float32BufferAttribute(wp, 3)); wallGeo.setAttribute("normal", new THREE.Float32BufferAttribute(wn, 3));
   wallGeo.setAttribute("color", new THREE.Float32BufferAttribute(wc, 3)); wallGeo.setAttribute("topH", new THREE.Float32BufferAttribute(wt, 1));
   const edgeGeo = new THREE.BufferGeometry(); edgeGeo.setAttribute("position", new THREE.Float32BufferAttribute(ed, 3));
+  (window.__v3dStats ||= {}).detailBlocks = det ? det.added : 0; window.__v3dStats.cutPixels = det ? det.cut.reduce((a, v) => a + (v ? 1 : 0), 0) : 0; window.__v3dStats.eaveStrips = rp.length / 9;
   const cx = acc.n ? acc.x / acc.n : 0, cz = acc.n ? acc.z / acc.n : 0, span = Math.max(acc.maxx - acc.minx, acc.maxz - acc.minz, 8);
-  return { roofGeo, wallGeo, edgeGeo, cols: { faces: new Float32Array(rcF), sun: new Float32Array(rcS) }, faces, labelAt, source: "LoD2",
+  return { shift: SH, cutMask: det || null, roofGeo, wallGeo, edgeGeo, nbGeo, cols: { faces: new Float32Array(rcF), sun: new Float32Array(rcS) }, faces, labelAt, source: "LoD2",
     ctr: new THREE.Vector3(cx, acc.top * 0.45, cz), reach: Math.max(26, span * 2.2),
     note: "Exact roof and wall polygons from the LoD2 building model (LDBV), each face matched to a Google Solar segment for the sun yield. LoD2 has no eaves overhang and may miss dormers or later changes." };
 }
@@ -279,29 +301,53 @@ function buildDsm({ d, m, center, kx, ky, ew, eh, faceCol }) {
 // ================= details LoD2 does not model: dormers, chimneys, roof terraces/parapets, balconies, eaves =================
 // The measured Solar surface (DSM) is compared with the exact LoD2 roof: where it is clearly higher on a roof (dormer, chimney, parapet) or where the
 // building mask extends past the LoD2 roof (balcony slab, eaves overhang), straight-edged blocks are added. Small blobs are dropped as noise.
-function addDetail({ m, rp, ruv, rid, rcF, rcS, wp, wn, wc, wt, ew, eh, at }) {
+function addDetail({ m, rp, ruv, rid, rcF, rcS, wp, wn, wc, wt, ew, eh, at, nbTris }) {
   const W = m.w, H = m.h, px = m.pixel_m, n = W * H;
   const hts = Float32Array.from(b64(m.heights_b64, Int16Array), v => v / 100), mask = b64(m.mask_b64, Uint8Array);
   const X = i => (i - (W - 1) / 2) * px, Z = j => (j - (H - 1) / 2) * px, lod = new Float32Array(n).fill(NaN);
-  for (let t = 0; t < rp.length; t += 9) {                       // rasterise every LoD2 roof triangle into a height grid
-    const ax = rp[t], ay = rp[t + 1], az = rp[t + 2], bx = rp[t + 3], by = rp[t + 4], bz = rp[t + 5], cx = rp[t + 6], cy = rp[t + 7], cz = rp[t + 8];
-    const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(den) < 1e-9) continue;
-    const i0 = Math.max(0, Math.floor(Math.min(ax, bx, cx) / px + (W - 1) / 2) - 1), i1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx) / px + (W - 1) / 2) + 1);
-    const j0 = Math.max(0, Math.floor(Math.min(az, bz, cz) / px + (H - 1) / 2) - 1), j1 = Math.min(H - 1, Math.ceil(Math.max(az, bz, cz) / px + (H - 1) / 2) + 1);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const x = X(i), z = Z(j), l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / den, l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / den, l3 = 1 - l1 - l2;
-      if (l1 < -0.02 || l2 < -0.02 || l3 < -0.02) continue;
-      const y = l1 * ay + l2 * by + l3 * cy, q = j * W + i; if (!(lod[q] > y)) lod[q] = y;
+  const nbFlat = []; for (const t of nbTris || []) for (const v of t) nbFlat.push(v[0], v[1], v[2]);
+  const raster = (flat, sx, sz, f) => {          // rasterise LoD2 roof triangles (moved by s into the photo frame) into the pixel grid
+    for (let t = 0; t < flat.length; t += 9) {
+      const ax = flat[t] + sx, ay = flat[t + 1], az = flat[t + 2] + sz, bx = flat[t + 3] + sx, by = flat[t + 4], bz = flat[t + 5] + sz, cx = flat[t + 6] + sx, cy = flat[t + 7], cz = flat[t + 8] + sz;
+      const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(den) < 1e-9) continue;
+      const i0 = Math.max(0, Math.floor(Math.min(ax, bx, cx) / px + (W - 1) / 2) - 1), i1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx) / px + (W - 1) / 2) + 1);
+      const j0 = Math.max(0, Math.floor(Math.min(az, bz, cz) / px + (H - 1) / 2) - 1), j1 = Math.min(H - 1, Math.ceil(Math.max(az, bz, cz) / px + (H - 1) / 2) + 1);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = X(i), z = Z(j), l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / den, l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / den, l3 = 1 - l1 - l2;
+        if (l1 < -0.02 || l2 < -0.02 || l3 < -0.02) continue;
+        f(j * W + i, l1 * ay + l2 * by + l3 * cy);
+      }
     }
+  };
+  // register: the Google image and the LoD2 model are not perfectly aligned (up to about a metre). Find the shift of the LoD2 roofs that best matches the measured building mask.
+  const cov0 = new Uint8Array(n), mark = q => { cov0[q] = 1; }; raster(rp, 0, 0, mark); raster(nbFlat, 0, 0, mark);
+  const R = Math.round(2.0 / px), near = []; for (let q = 0; q < n; q++) if (Math.hypot(X(q % W) - at[0], Z((q / W) | 0) - at[1]) < 26) near.push(q);
+  let best = [0, 0], bestErr = 1e18;
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    let err = 0; for (const q of near) { const i = q % W - dx, j = ((q / W) | 0) - dy; if (((i >= 0 && j >= 0 && i < W && j < H) ? cov0[j * W + i] : 0) !== mask[q]) err++; }
+    if (err < bestErr || (err === bestErr && Math.abs(dx) + Math.abs(dy) < Math.abs(best[0]) + Math.abs(best[1]))) { bestErr = err; best = [dx, dy]; }
   }
+  let err0 = 0; for (const q of near) if (cov0[q] !== mask[q]) err0++;
+  const SX = best[0] * px, SZ = best[1] * px; (window.__v3dStats ||= {}).alignShiftM = [+SX.toFixed(2), +SZ.toFixed(2)]; window.__v3dStats.alignErr = [err0, bestErr, near.length];
+  raster(rp, SX, SZ, (q, y) => { if (!(lod[q] > y)) lod[q] = y; });
+  const nbCov = new Uint8Array(n); raster(nbFlat, SX, SZ, q => { nbCov[q] = 1; });   // roofs of neighbouring buildings: never turn those into balcony slabs
   const res = []; for (let q = 0; q < n; q++) if (mask[q] && lod[q] === lod[q] && Math.abs(hts[q] - lod[q]) < 1.5) res.push(hts[q] - lod[q]);
   if (res.length < 50) return 0;
   res.sort((a, b) => a - b); const bias = res[res.length >> 1];   // the DSM and LoD2 ground references differ by a constant: calibrate it away
+  const core = new Uint8Array(n);   // roof pixels at least 2 px inside the LoD2 outline: raised blocks right at the roof edge are misalignment, not dormers
+  for (let j = 2; j < H - 2; j++) for (let i = 2; i < W - 2; i++) { let all = 1; for (let b = -2; b <= 2 && all; b++) for (let a = -2; a <= 2; a++) if (lod[(j + b) * W + i + a] !== lod[(j + b) * W + i + a]) { all = 0; break; } core[j * W + i] = all; }
   const top = new Float32Array(n).fill(NaN), base = new Float32Array(n), kind = new Uint8Array(n);   // kind 1 = raised block on a roof, 2 = slab beyond the LoD2 roof
   for (let q = 0; q < n; q++) {
     if (!mask[q] || Math.hypot(X(q % W) - at[0], Z((q / W) | 0) - at[1]) > 17) continue; const t = hts[q] - bias;   // only around the target house: neighbours stay clean LoD2 solids
-    if (lod[q] === lod[q]) { if (t - lod[q] > 0.55 && t - lod[q] < 6) { top[q] = t; base[q] = lod[q]; kind[q] = 1; } }
-    else if (t > 2.2) { top[q] = t; base[q] = t - 0.25; kind[q] = 2; }
+    if (lod[q] === lod[q]) { if (core[q] && t - lod[q] > 0.6 && t - lod[q] < 6) { top[q] = t; base[q] = lod[q]; kind[q] = 1; } else if (core[q] && lod[q] - t > 0.7 && lod[q] - t < 5) { top[q] = t; base[q] = lod[q]; kind[q] = 3; } }
+    else if (t > 2.2 && !nbCov[q]) { top[q] = t; base[q] = t - 0.25; kind[q] = 2; }
+  }
+  for (const kd of [1, 2, 3]) {   // morphological opening: drop everything thinner than 3 px (about 0.75 m): ragged edges, eaves noise, wires
+    const keep = new Uint8Array(n);
+    for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { let all = 1; for (let b = -1; b <= 1 && all; b++) for (let a = -1; a <= 1; a++) { const r = (j + b) * W + i + a; if (kind[r] !== kd || top[r] !== top[r]) { all = 0; break; } } if (all) keep[j * W + i] = 1; }
+    const open = new Uint8Array(n);
+    for (let q = 0; q < n; q++) if (keep[q]) { const i = q % W, j = (q / W) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) open[(j + b) * W + i + a] = 1; }
+    for (let q = 0; q < n; q++) if (kind[q] === kd && top[q] === top[q] && !open[q]) top[q] = NaN;
   }
   const rr = Math.max(2, Math.round(1.6 / px)), cov = new Uint8Array(n), tmp = new Uint8Array(n);   // slabs must hang on the building: within 1.6 m of a LoD2 roof
   for (let q = 0; q < n; q++) cov[q] = lod[q] === lod[q] ? 1 : 0;
@@ -313,24 +359,51 @@ function addDetail({ m, rp, ruv, rid, rcF, rcS, wp, wn, wc, wt, ew, eh, at }) {
     const comp = [s], st = [s]; seen[s] = 1;
     while (st.length) { const q = st.pop(), i = q % W, j = (q / W) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= W || y >= H) continue; const r = y * W + x; if (!seen[r] && top[r] === top[r] && kind[r] === kind[s]) { seen[r] = 1; comp.push(r); st.push(r); } } }
     if (comp.length < keepMin || (kind[s] === 2 && comp.filter(q => cov[q]).length < 0.7 * comp.length)) { for (const q of comp) top[q] = NaN; continue; }
+    if (kind[s] === 3) {   // a real recess is large, compact and clearly deep; a ragged patch on a dark roof is measurement noise
+      let i0 = 1e9, i1 = -1, j0 = 1e9, j1 = -1; for (const q of comp) { const i = q % W, j = (q / W) | 0; i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
+      const bw = i1 - i0 + 1, bh = j1 - j0 + 1, dep = comp.reduce((a, q) => a + (lod[q] - top[q]), 0) / comp.length;
+      const mean = comp.reduce((a, q) => a + top[q], 0) / comp.length, sd = Math.sqrt(comp.reduce((a, q) => a + (top[q] - mean) ** 2, 0) / comp.length);
+      ((window.__v3dStats ||= {}).cuts ||= []).push([comp.length, +dep.toFixed(2), +(comp.length / (bw * bh)).toFixed(2), +(Math.min(bw, bh) * px).toFixed(2), +sd.toFixed(2)]);
+      if (comp.length < 2.5 / (px * px) || comp.length / (bw * bh) < 0.7 || Math.min(bw, bh) * px < 1.2 || dep < 0.8 || sd > 0.6)  /* sd: a real terrace floor is flat, a dip on a dark roof is bumpy */ { for (const q of comp) top[q] = NaN; continue; }
+    }
     const hs = comp.map(q => top[q]).sort((a, b) => a - b), med = Math.round(hs[hs.length >> 1] * 10) / 10;   // one flat, straight top per block instead of 25 cm stair steps
-    for (const q of comp) { if (kind[s] === 1 && med < lod[q] + 0.2) top[q] = NaN; else top[q] = med; }
+    for (const q of comp) { if ((kind[s] === 1 && med < lod[q] + 0.2) || (kind[s] === 3 && med > lod[q] - 0.4)) top[q] = NaN; else top[q] = med; }
   }
   const grey = [0.36, 0.37, 0.4], conc = [0.8, 0.79, 0.76], plast = [0.9, 0.88, 0.82];
-  let added = 0;
+  let added = 0; const cut = new Uint8Array(n);
   const side = (x1, z1, x2, z2, nx, nz, y0, y1, col) => { if (y1 - y0 < 0.03) return; const P = [[x1, y0, z1], [x2, y0, z2], [x2, y1, z2], [x1, y1, z1]]; for (const k of [0, 1, 2, 0, 2, 3]) { wp.push(...P[k]); wn.push(nx, 0, nz); wc.push(...col); wt.push(y1); } };
   const quad = (x0, z0, x1, z1, y, kd) => {
     for (const k of [[x0, z0], [x0, z1], [x1, z0], [x0, z1], [x1, z1], [x1, z0]]) { rp.push(k[0], y, k[1]); ruv.push(k[0] / ew + 0.5, 0.5 - k[1] / eh); rid.push(0); rcF.push(...(kd === 2 ? conc : grey)); rcS.push(...(kd === 2 ? conc : grey)); }
   };
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const q = j * W + i; if (top[q] !== top[q]) continue;
-    const x0 = X(i) - px / 2, x1 = X(i) + px / 2, z0 = Z(j) - px / 2, z1 = Z(j) + px / 2, t = Math.round(top[q] * 10) / 10, b = base[q], kd = kind[q], col = kd === 2 ? conc : plast;
-    top[q] = t; quad(x0, z0, x1, z1, t, kd); added++;
+    const x0 = X(i) - px / 2 - SX, x1 = X(i) + px / 2 - SX, z0 = Z(j) - px / 2 - SZ, z1 = Z(j) + px / 2 - SZ, t = Math.round(top[q] * 10) / 10, b = base[q], kd = kind[q], col = kd === 2 ? conc : plast;
+    top[q] = t; quad(x0, z0, x1, z1, t, kd === 3 ? 0 : kd); added++;
+    if (kd === 3) cut[q] = 255;
     for (const [a, c, nx, nz, ax, az, bx, bz] of [[1, 0, 1, 0, x1, z0, x1, z1], [-1, 0, -1, 0, x0, z0, x0, z1], [0, 1, 0, 1, x0, z1, x1, z1], [0, -1, 0, -1, x0, z0, x1, z0]]) {
       const x = i + a, y = j + c, r = (x < 0 || y < 0 || x >= W || y >= H) ? -1 : y * W + x, nt = r >= 0 && top[r] === top[r] ? Math.round(top[r] * 10) / 10 : NaN;
+      if (kd === 3) { if (r >= 0 && kind[r] === 3 && top[r] === top[r]) continue; const hi = r >= 0 && lod[r] === lod[r] ? lod[r] : b; side(ax, az, bx, bz, nx, nz, t, hi, plast); continue; }   // recess wall: from the floor up to the roof plane
       if (nt !== nt) side(ax, az, bx, bz, nx, nz, b, t, col); else if (t > nt + 0.04) side(ax, az, bx, bz, nx, nz, Math.max(nt, b), t, col);
     }
     if (kd === 2) for (const k of [0, 1, 2, 0, 2, 3]) { const P = [[x0, b, z0], [x1, b, z0], [x1, b, z1], [x0, b, z1]]; wp.push(...P[k]); wn.push(0, -1, 0); wc.push(...conc); wt.push(b); }
   }
-  return added;
+  return { added, cut, W, H, px, shift: [SX, SZ] };
+}
+
+// neighbour roofs: one calm colour per building, taken from the aerial image where it is roof-coloured (not green from trees), pulled toward a neutral roof tone
+function neighbourRoofs(nb, img, ew, eh) {
+  const ids = Object.keys(nb); if (!ids.length) return null;
+  let px = null, cw = 0, ch = 0;
+  if (img) { const c = document.createElement("canvas"); cw = c.width = img.naturalWidth; ch = c.height = img.naturalHeight; const g = c.getContext("2d"); g.drawImage(img, 0, 0); px = g.getImageData(0, 0, cw, ch).data; }
+  const NEUTRAL = [0.44, 0.41, 0.4], pos = [], col = [], stats = (window.__v3dStats ||= {}); stats.sampled = 0; stats.neutral = 0;
+  for (const id of ids) {
+    const rs = [], gs = [], bs = [];
+    if (px) for (const t of nb[id]) { const x = (t[0][0] + t[1][0] + t[2][0]) / 3, z = (t[0][2] + t[1][2] + t[2][2]) / 3, u = Math.floor((x / ew + 0.5) * cw), v = Math.floor((0.5 - z / eh) * ch);
+      if (u < 0 || v < 0 || u >= cw || v >= ch) continue; const o = (v * cw + u) * 4, r = px[o], g = px[o + 1], b = px[o + 2]; if (g - Math.max(r, b) > 8) continue; /* clearly green = tree canopy, not roof */ rs.push(r); gs.push(g); bs.push(b); }
+    const med = a => { a.sort((x, y) => x - y); return a[a.length >> 1] / 255; };
+    const ok = rs.length >= 6; stats[ok ? 'sampled' : 'neutral']++;
+    const c0 = ok ? [med(rs), med(gs), med(bs)] : NEUTRAL, k = 0.9 + (hash(id) % 21) / 100, c = c0.map((v, i) => Math.min(1, (0.55 * v + 0.45 * NEUTRAL[i]) * k));   // slight per-building variation; most neighbours lie outside the aerial image, so neutral is the honest base
+    for (const t of nb[id]) for (const p of t) { pos.push(p[0], p[1], p[2]); col.push(...c); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }

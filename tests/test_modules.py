@@ -642,3 +642,17 @@ def test_lod2_3d_without_imported_data_is_missing_with_import_hint(monkeypatch):
     with pytest.raises(contract.NoData) as e:
         asyncio.run(lod2_3d.fetch(None, (_geo(48.1, 11.5), None)))
     assert "import_lod2" in str(e.value)
+
+
+def test_viewer_js_has_valid_syntax(tmp_path):
+    """The 3D viewer has no browser test; a syntax slip blanks the whole view (a line comment once swallowed code). Skipped without node."""
+    import shutil
+    import subprocess
+    from pathlib import Path
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    f = tmp_path / "viewer3d.mjs"
+    f.write_text((Path(__file__).resolve().parents[1] / "web" / "viewer3d.js").read_text("utf-8"), "utf-8")
+    r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
