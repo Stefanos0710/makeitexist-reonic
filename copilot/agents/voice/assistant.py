@@ -12,6 +12,7 @@ from __future__ import annotations
 import html
 import json
 import os
+import re
 
 from copilot.checklist import FlatItem
 from copilot.schema import ChecklistOutput
@@ -19,6 +20,12 @@ from copilot.tracing import observe
 
 API = "https://api.elevenlabs.io/v1"
 MAX_QUESTIONS = 8
+
+
+# follow-up item -> (parent title, parent value that makes the follow-up pointless)
+SKIP_IF = {"Details of the existing system (kWp, inverter type, year installed)":
+           ("Existing PV system (incl. balcony solar)", "No"),
+           "Photos of the solar thermal system": ("Is there a solar thermal system?", "No")}
 
 
 def _q(item: FlatItem, status: str, note: str | None) -> str:
@@ -29,16 +36,20 @@ def _q(item: FlatItem, status: str, note: str | None) -> str:
     else:
         q = item.title
     if status == "conflict" and note:
-        q += f" — sources disagree: {note.split(':', 1)[-1].strip()}"
+        heard = re.findall(r"says (.+?)(?=; \w+ says |$)", note)
+        q = f"CONFLICT — we heard {' and '.join(heard) if heard else note}. Ask which is right: {q}"
     return q
 
 
 def open_questions(output: ChecklistOutput, items: list[FlatItem], limit: int = MAX_QUESTIONS) -> list[str]:
     """Conflicts first, then required gaps, then other gaps. Signatures never appear (not in FlatItems)."""
     by_id = {i.id: i for i in items}
+    value_by_title = {by_id[k].title: r.value for k, r in output.items.items() if k in by_id}
     rank = {"conflict": 0, "needs_human": 1, "missing": 2}
     open_ = [(rank[r.status], not by_id[k].required, k, r) for k, r in output.items.items()
-             if r.status in rank and k in by_id]
+             if r.status in rank and k in by_id
+             and not (by_id[k].title in SKIP_IF
+                      and value_by_title.get(SKIP_IF[by_id[k].title][0]) == SKIP_IF[by_id[k].title][1])]
     seen, out = set(), []
     for _, _, k, r in sorted(open_, key=lambda t: t[:2]):
         q = _q(by_id[k], r.status, r.note)

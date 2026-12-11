@@ -4,7 +4,7 @@ ITEMS maps each ItemKey to the checklist title it fills and a hint for the model
 ctx.checklist_items at run time, so options always come from the actual checklist (works for any checklist that
 uses the same titles; keys whose title is absent are simply ignored)."""
 
-PROMPT_VERSION = "v3"
+PROMPT_VERSION = "v4"
 
 ITEMS: dict[str, tuple[str, str]] = {
     "system_size": ("Desired system size in kWp",
@@ -51,6 +51,8 @@ Rules:
   months", "Here, the invoice: thirty-five degrees, not forty", an early "as soon as possible" followed later by
   "realistically, beginning of next year"). If the consultant and the household simply
   disagree, both facts get corrects_earlier=false. Never decide yourself which one is right.
+- Segments starting with "Voice assistant call." are the household's answers in the follow-up call at the end of the
+  visit: an answer there that settles or changes an earlier statement gets corrects_earlier=true.
 - Existing PV includes plug-in balcony kits owned by anyone living in the house. Solar thermal collectors are not PV.
 - Ignore small talk. Statements by the consultant count only if the homeowner confirms or they describe what the
   consultant observed on site.
