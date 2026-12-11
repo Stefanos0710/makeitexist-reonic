@@ -28,10 +28,11 @@
 
 Load the team UX skill whenever implementing or modifying an agent, API endpoint, or UI component:
 
-- **Skill entry point:** [`.agents/skills/reonic-ux-workflow/SKILL.md`](.agents/skills/reonic-ux-workflow/SKILL.md)
+- **UX workflow skill:** [`.agents/skills/reonic-ux-workflow/SKILL.md`](.agents/skills/reonic-ux-workflow/SKILL.md)
   - [`references/golden_rule_and_toast_stack.md`](.agents/skills/reonic-ux-workflow/references/golden_rule_and_toast_stack.md) — Toast Stack lifecycle, compact/expand symmetry, Finish Gate rules
   - [`references/agent_ux_expectations.md`](.agents/skills/reonic-ux-workflow/references/agent_ux_expectations.md) — Exact per-agent expectations for **Benno (`roof`)**, **Donghyun (`electrical`/`photo_sorter`)**, **Stefano (`site_geo`)**, **Harismitha (`voice`/3D)**, **Aditya (`eval`/`tracing`)**
   - [`references/ui_and_api_contract.md`](.agents/skills/reonic-ux-workflow/references/ui_and_api_contract.md) — FastAPI endpoints, `batch_delta`, and `guided` capture integration
+- **UI Design System skill & component kit:** [`.agents/skills/reonic-design-system/SKILL.md`](.agents/skills/reonic-design-system/SKILL.md) & [`frontend/DESIGN_SYSTEM.md`](frontend/DESIGN_SYSTEM.md) — Exact Reonic Navy/Royal/Gold/White tokens, Phosphor Bold heavy-stroke icon rules, and reusable React primitives (`Button`, `CameraFab`, `SectionCard`, `ChecklistRow`, `OptionTile`, `CalloutBanner`, `ToastDock`, `ReviewSheet`)
 - **End-to-end demo spec:** [`docs/DEMO_WORKFLOW_SPEC.md`](docs/DEMO_WORKFLOW_SPEC.md)
 - **58-frame interactive mobile storyboard (open in any browser):** [`docs/demo_walkthrough_deck.html`](docs/demo_walkthrough_deck.html)
 

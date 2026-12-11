@@ -1,0 +1,70 @@
+/* ============================================================================
+   REONIC SITE VISIT COPILOT — DESIGN SYSTEM TOKENS
+   Derived directly from the Reonic Hackathon Brand Theme:
+   - Primary Deep Navy:   #071B71
+   - Secondary Royal Blue:#13288A
+   - Solar Yellow Accent: #FFC043
+   - Crisp Pure White:    #FFFFFF
+   - Field Light Canvas:  #F2F5FC
+   ============================================================================ */
+
+:root {
+  /* Brand Core */
+  --reonic-navy: #071b71;
+  --reonic-navy-deep: #04104a;
+  --reonic-royal: #13288a;
+  --reonic-royal-hover: #1c36ad;
+  --reonic-blue-soft: #e6ecff;
+  --reonic-blue-border: #c7d4f5;
+
+  /* Accent Solar Gold (AI Preliminary / Eyebrows / Highlights) */
+  --reonic-gold: #ffc043;
+  --reonic-gold-deep: #d4920e;
+  --reonic-gold-soft: #fff6dc;
+  --reonic-gold-border: #f3c85c;
+
+  /* Surfaces & Text */
+  --surface-canvas: #f2f5fc;
+  --surface-card: #ffffff;
+  --surface-subtle: #eaf0fb;
+  --text-primary: #071b71;
+  --text-secondary: #394b82;
+  --text-muted: #6677a8;
+  --text-on-navy: #ffffff;
+  --text-on-navy-muted: #b7c6f5;
+
+  /* Semantic Statuses (aligned with copilot/schema.py ReviewState) */
+  --status-confirmed: #16a34a;
+  --status-confirmed-deep: #117a37;
+  --status-confirmed-soft: #e7f9ee;
+
+  --status-danger: #dc2626;
+  --status-danger-deep: #a31818;
+  --status-danger-soft: #fee8e8;
+
+  /* Geometry & Tactile Motion */
+  --radius-card: 18px;
+  --radius-control: 14px;
+  --radius-pill: 9999px;
+  --border-heavy: 2px;
+  --lip-height: 4px;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+}
+
+/* Tactile Duolingo-style 3D lip press */
+.reonic-tactile {
+  transition: transform 90ms ease, box-shadow 90ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.reonic-tactile:active:not(:disabled) {
+  transform: translateY(2px);
+}
