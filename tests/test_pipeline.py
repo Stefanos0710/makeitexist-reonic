@@ -26,3 +26,17 @@ def test_crashing_agent_becomes_a_flag_not_a_crash(monkeypatch):
     monkeypatch.setattr(roof, "run", boom)
     out = orchestrator.run(orchestrator.load_case("eval/cases/case_02_old_house_electrical"))
     assert any("failed" in f.text and "model timeout" in f.text for f in out.flags)
+
+
+def test_review_state_yellow_for_ai_green_for_user_override():
+    from copilot.schema import ItemResult
+
+    ctx = orchestrator.load_case("eval/cases/case_02_old_house_electrical")
+    by_title = {i.title: i.id for i in ctx.checklist_items}
+    loc = by_title["Meter location"]
+    ctx.user_overrides[loc] = ItemResult(item_id=loc, value="Garage", status="filled", confidence=1.0)
+    out = orchestrator.run(ctx)
+    assert out.items[loc].value == "Garage" and out.items[loc].review_state == "confirmed_by_user"
+    ai = [r for iid, r in out.items.items() if r.status == "filled" and iid != loc]
+    assert ai and all(r.review_state == "ai_estimate" for r in ai)
+    assert all(r.review_state is None for r in out.items.values() if r.status == "missing")

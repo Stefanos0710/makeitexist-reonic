@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from copilot.agents.base import AgentOutput, VisitContext
 from copilot.crosscheck import merge
+from copilot.review import confidence_gate
 from copilot.schema import ChecklistOutput, Flag
 from copilot.tracing import observe
 
@@ -35,9 +36,13 @@ def run(ctx: VisitContext) -> ChecklistOutput:
         outs = list(ex.map(lambda kv: _safe(kv[0], kv[1].run, ctx), agents.items()))
     outs.append(sorted_out)
 
-    candidates = [i for o in outs for i in o.items] + list(ctx.user_overrides.values())
+    overrides = [o.model_copy(update={"source_agent": "user", "review_state": o.review_state or "confirmed_by_user"})
+                 for o in ctx.user_overrides.values()]   # anything in user_overrides is the human's answer
+    candidates = [i for o in outs for i in o.items] + overrides
     flags = [f for o in outs for f in o.flags]
     items = merge(candidates, ctx.checklist_items, flags)  # conflicts are flagged, never auto-resolved
+    # spec section 2: AI answers < 0.70 are not pre-selected, the rest are yellow ai_estimate (shared with guided mode)
+    items = {r.item_id: r for r in confidence_gate(list(items.values()))}
     return ChecklistOutput(items=items, flags=flags, photos=ctx.photo_labels)
 
 
