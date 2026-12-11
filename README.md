@@ -33,12 +33,13 @@ copilot/
     base.py              VisitContext (input) and AgentOutput (items + flags)
     photo_sorter/        Donghyun + Benno: photo -> category, checklist slot, quality
     electrical/          Donghyun: meter cabinet, meters, service connection box   (implemented)
-    roof/                Benno (3D part: Harismitha): tile type, pitch, asbestos
+    roof/                Benno (3D part: Harismitha): tile type, moss, condition, asbestos (implemented)
     site_geo/            Stefano: Maps / Solar API, neighbours, property type
     voice/               Harismitha: STT + transcript facts with segment quotes
   rules/
     engine.py            YAML rule engine (facts -> answers + flags, with evidence)
     electrical.yaml      electrical rules; add <agent>.yaml for your own rules
+roof_tiles_classifications/  Interactive Duolingo-style Roof Tile UI (FastAPI + React/Tailwind SVGs)
 app/streamlit_app.py     demo UI (TODO)
 data/                    checklist, transcripts, photos (+ our labels)
 eval/
