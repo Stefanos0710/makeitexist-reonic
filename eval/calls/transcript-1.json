@@ -1,0 +1,17 @@
+[
+ {"role": "agent", "message": "Hi! Before you leave the first appointment - heat pump and PV, a few things are still open on the site-visit checklist. Do you have two minutes to go through them?"},
+ {"role": "user", "message": "Sure, but I'd like to be quick. Our consultant is waiting."},
+ {"role": "agent", "message": "Of course. Earlier I heard as soon as possible, but later in four to six months. Which one is right: as soon as possible, in two to three months, in four to six months, or in six to twelve months?"},
+ {"role": "user", "message": "Realistically beginning of next year, so in four to six months. Not before Christmas."},
+ {"role": "agent", "message": "Got it: in four to six months. Earlier I heard owner and primary residence, but later owner only. Which one is right: owner and primary residence, owner only, or not the owner?"},
+ {"role": "user", "message": "We own the house and we live here ourselves."},
+ {"role": "agent", "message": "Got it: owner and primary residence. Has a competing offer already been received, yes or no?"},
+ {"role": "user", "message": "Not yet. My brother got one for his house, but that's a different house. We will ask a few more companies though."},
+ {"role": "agent", "message": "Got it: no competing offer received yet. Is the building listed or under heritage protection, yes, no, or not sure?"},
+ {"role": "user", "message": "No, it's not listed."},
+ {"role": "agent", "message": "Got it: no, not listed. Is there a solar thermal system here, yes, no, or not sure?"},
+ {"role": "user", "message": "No, we only thought about it, there's nothing on the roof."},
+ {"role": "agent", "message": "Quick recap: when should the project be carried out: in four to six months; ownership: owner and primary residence; competing offer received: no; building listed: no; solar thermal system: no. Still open for the planner: nothing. Thanks, that's everything from my side."},
+ {"role": "user", "message": "So what will the whole thing cost us?"},
+ {"role": "agent", "message": "The planner will put the price into the offer, so I can't give a reliable cost here. Thanks, and if anything else comes up, just let the consultant know."}
+]
