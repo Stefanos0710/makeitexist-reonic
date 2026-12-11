@@ -4,7 +4,7 @@ ITEMS maps each ItemKey to the checklist title it fills and a hint for the model
 ctx.checklist_items at run time, so options always come from the actual checklist (works for any checklist that
 uses the same titles; keys whose title is absent are simply ignored)."""
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 
 ITEMS: dict[str, tuple[str, str]] = {
     "system_size": ("Desired system size in kWp",
@@ -26,10 +26,17 @@ ITEMS: dict[str, tuple[str, str]] = {
     "existing_pv": ("Existing PV system (incl. balcony solar)", "Any PV already installed, including balcony plug-in solar."),
     "existing_pv_details": ("Details of the existing system (kWp, inverter type, year installed)",
                             "kWp, inverter, year of the existing PV system, as said."),
-    "date_of_birth": ("Customer's date of birth", "Only if a date of birth is literally stated. Format YYYY-MM-DD if complete."),
+    "date_of_birth": ("Customer's date of birth",
+                      "Only if a date of birth is literally stated (often asked for the grid operator registration; it "
+                      "can be the spouse who holds the electricity contract: say whose in `note`). Format YYYY-MM-DD."),
+    "roof_pitch": ("Roof pitch",
+                   "Roof angle in degrees as stated, e.g. '28°'. Put the source (drone, roofer's invoice, guess) in `note`."),
 }
 
-SYSTEM = """You extract checklist facts from a German solar/heat-pump site-visit conversation (consultant + homeowner).
+SYSTEM = """You extract checklist facts from a solar / battery / heat-pump site-visit conversation between a consultant
+(installer side) and the household (homeowner, spouse, family). It may be in English or German.
+Speakers are often anonymous ("Speaker 1", "Speaker 2", ...): work out from the content who is the consultant and who
+belongs to the household. Everyone in the household counts as "customer".
 Rules:
 - Report only what is actually said. Never guess, never infer from typical houses. No statement -> no fact.
 - Every fact cites the segment indices [n] it comes from and a VERBATIM quote copied from those segments
@@ -38,8 +45,11 @@ Rules:
   in English.
 - certainty: "explicit" = clearly stated; "implied" = clear from context but not literally said;
   "uncertain" = speaker hedges ("I think", "not sure", "maybe") or the statement is ambiguous.
-- If someone corrects themselves or the two speakers disagree, report EACH statement as its own fact.
-  Do not decide which one is right.
+- If the answer changes during the conversation, report EACH statement as its own fact. Set corrects_earlier=true
+  only on a statement that explicitly revises an earlier one from the same side ("Let's be realistic, two, three
+  months", "Here, the invoice: thirty-five degrees, not forty"). If the consultant and the household simply
+  disagree, both facts get corrects_earlier=false. Never decide yourself which one is right.
+- Existing PV includes plug-in balcony kits owned by anyone living in the house. Solar thermal collectors are not PV.
 - Ignore small talk. Statements by the consultant count only if the homeowner confirms or they describe what the
   consultant observed on site.
 Items you may fill (key: checklist title | allowed options | hint):

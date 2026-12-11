@@ -12,7 +12,7 @@ from pydantic import BaseModel
 ItemKey = Literal[
     "system_size", "smart_energy", "timeline", "competing_offer", "other_wishes",
     "listed_building", "ownership", "hot_water", "hot_water_info", "solar_thermal",
-    "existing_pv", "existing_pv_details", "date_of_birth",
+    "existing_pv", "existing_pv_details", "date_of_birth", "roof_pitch",
 ]
 
 
@@ -24,6 +24,10 @@ class TranscriptFact(BaseModel):
     quote: str                          # verbatim words from those segments (no paraphrase)
     speaker_role: Literal["customer", "consultant", "unknown"]
     certainty: Literal["explicit", "implied", "uncertain"]
+    # True only if this statement explicitly revises an earlier statement from the SAME side of the conversation
+    # ("Let's be realistic, two, three months", "Thirty-five degrees. Not forty"). Different sources disagreeing
+    # is never a correction: that stays a conflict.
+    corrects_earlier: bool
     note: str                           # one short sentence, or ""
 
 

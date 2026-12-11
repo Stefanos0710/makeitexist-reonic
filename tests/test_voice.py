@@ -23,9 +23,9 @@ TRANSCRIPT = {"meetingName": "test", "segments": [
 ]}
 
 
-def fact(key, values, idx, quote, certainty="explicit", role="customer"):
-    return TranscriptFact(item_key=key, values=values, segment_indices=idx, quote=quote,
-                          speaker_role=role, certainty=certainty, note="")
+def fact(key, values, idx, quote, certainty="explicit", role="customer", corrects=False, note=""):
+    return TranscriptFact(item_key=key, values=values, segment_indices=idx, quote=quote, speaker_role=role,
+                          certainty=certainty, corrects_earlier=corrects, note=note)
 
 
 def ids(title):
@@ -79,6 +79,20 @@ def test_self_correction_becomes_conflict_in_crosscheck_never_auto_resolved():
     r = merged[ids("When should the project be carried out?")[0]]
     assert r.status == "conflict" and r.value is None and len(r.evidence) == 2
     assert flags
+
+
+def test_explicit_self_correction_keeps_the_revision_and_notes_the_old_answer():
+    out, by = decide([fact("timeline", ["As soon as possible"], [5], "so schnell wie möglich"),
+                      fact("timeline", ["In 4-6 months"], [6], "lieber in vier bis sechs Monaten", corrects=True)])
+    r = merge(out.items, ITEMS, [])[ids("When should the project be carried out?")[0]]
+    assert r.status == "filled" and r.value == "In 4-6 months"
+    assert "revised from 'As soon as possible' (segment 5)" in r.note
+
+
+def test_roof_pitch_from_conversation_is_single_valued_with_source_note():
+    out, by = decide([fact("roof_pitch", ["35°"], [6], "lieber in vier bis sechs Monaten", note="roofer's invoice")])
+    r = by[ids("Roof pitch")[0]]
+    assert r.value == "35°" and r.status == "filled" and "invoice" in r.note
 
 
 def test_hot_water_transcript_vs_tank_photo_is_a_conflict():

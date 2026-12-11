@@ -31,7 +31,7 @@ from copilot.schema import Evidence, Flag, ItemResult
 from copilot.tracing import observe
 
 CONF = {"explicit": 0.9, "implied": 0.7}
-SINGLE_VALUE_FREETEXT = {"date_of_birth"}  # differing values -> conflict instead of being joined
+SINGLE_VALUE_FREETEXT = {"date_of_birth", "roof_pitch"}  # differing values -> conflict instead of being joined
 
 
 @observe(name="voice.transcribe")
@@ -98,7 +98,8 @@ def decide(ctx: VisitContext, segs: list[Segment], facts: list[TranscriptFact]) 
     for it in ctx.checklist_items:
         by_title[it.title].append(it)
 
-    answered: dict[str, list[tuple[object, float, list[Evidence], str]]] = defaultdict(list)
+    # per item key: (value, confidence, evidence, note, segment index, corrects_earlier)
+    answered: dict[str, list[tuple]] = defaultdict(list)
     unsure: dict[str, list[tuple[str, list[Evidence]]]] = defaultdict(list)
     discarded = 0
 
@@ -126,7 +127,7 @@ def decide(ctx: VisitContext, segs: list[Segment], facts: list[TranscriptFact]) 
         if f.certainty == "uncertain":
             unsure[f.item_key].append((f"speaker was unsure: candidate {value!r}", ev))
             continue
-        answered[f.item_key].append((value, CONF[f.certainty], ev, f.note))
+        answered[f.item_key].append((value, CONF[f.certainty], ev, f.note, found[0].index, f.corrects_earlier))
 
     items: list[ItemResult] = []
     results: dict[str, list] = {}
@@ -139,16 +140,23 @@ def decide(ctx: VisitContext, segs: list[Segment], facts: list[TranscriptFact]) 
 
     for key, cands in answered.items():
         item = by_title[ITEMS[key][0]][0]
+        cands = sorted(cands, key=lambda t: t[4])  # conversation order
         if item.type == "Freetext" and key not in SINGLE_VALUE_FREETEXT:
-            parts = list(dict.fromkeys(str(v) for v, *_ in cands))
-            emit(key, "; ".join(parts), max(c for _, c, *_ in cands), [e for *_, ev, _ in cands for e in ev], None)
+            parts = list(dict.fromkeys(str(t[0]) for t in cands))
+            emit(key, "; ".join(parts), max(t[1] for t in cands), [e for t in cands for e in t[2]], None)
             continue
+        revised = ""
+        last_fix = max((i for i, t in enumerate(cands) if t[5]), default=None)
+        if last_fix is not None:  # explicit self-correction: keep the revision, mention what it replaced
+            earlier = [t for t in cands[:last_fix] if t[0] != cands[last_fix][0]]
+            revised = "; ".join(f"revised from {t[0]!r} (segment {t[2][0].segment})" for t in earlier)
+            cands = cands[last_fix:]
         groups: dict[str, list] = defaultdict(list)
-        for v, c, ev, note in cands:
-            groups[repr(sorted(v) if isinstance(v, list) else v)].append((v, c, ev, note))
+        for t in cands:
+            groups[repr(sorted(t[0]) if isinstance(t[0], list) else t[0])].append(t)
         for g in groups.values():  # >1 group -> crosscheck marks conflict, we don't pick
-            notes = "; ".join(n for *_, n in g if n)
-            emit(key, g[0][0], max(c for _, c, *_ in g), [e for *_, ev, _ in g for e in ev], notes)
+            notes = "; ".join([n for n in (t[3] for t in g) if n] + ([revised] if revised else []))
+            emit(key, g[0][0], max(t[1] for t in g), [e for t in g for e in t[2]], notes)
 
     for key, entries in unsure.items():
         if key in answered:
