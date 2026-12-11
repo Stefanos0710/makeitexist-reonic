@@ -499,7 +499,7 @@ const BatchSheet: React.FC<SheetProps> = (p) => {
       footer={
         <div className="flex gap-2">
           <Button fullWidth variant="success" size="lg" leftIcon={<Check size={20} weight="bold" />} onClick={confirmAll}>Confirm all</Button>
-          <Button variant="outline" size="lg" onClick={p.onDone} title="Keep the AI answers (stay yellow)">✕ Keep AI</Button>
+          <Button variant="outline" size="lg" className="whitespace-nowrap" onClick={p.onDone} title="Keep the AI answers (stay yellow)">Keep AI</Button>
         </div>
       }>
       {reading && (
