@@ -1,0 +1,51 @@
+# Rules-as-data for "How is hot water supplied?" (heat pump block). Facts come from the photo sorter's per-photo
+# hot_water field (copilot/agents/photo_sorter/agent.py: hot_water_facts). Photos only say what is visible; a
+# different answer in the transcript (voice agent) becomes a crosscheck conflict (spec beat 6), never overwritten.
+# Reonic CONTEXT.md domain tip: without a hot water tank (combi boiler, instantaneous heater) a heat pump usually
+# needs a new tank.
+
+rules:
+  - id: tank_and_heater
+    priority: 3
+    when: [{fact: hot_water_tank_seen, equals: true}, {fact: instantaneous_heater_seen, equals: true}]
+    then:
+      item: "How is hot water supplied?"
+      value: ["Hot water storage tank", "Instantaneous water heater"]
+      confidence: 0.8
+      note: "Photos show a hot water storage tank and an instantaneous water heater."
+
+  - id: tank
+    priority: 2
+    when: [{fact: hot_water_tank_seen, equals: true}]
+    then:
+      item: "How is hot water supplied?"
+      value: ["Hot water storage tank"]
+      confidence: 0.85
+      note: "Hot water storage tank visible on the heating photos."
+
+  - id: heater_only
+    priority: 2
+    when: [{fact: instantaneous_heater_seen, equals: true}, {fact: hot_water_tank_seen, equals: false}]
+    then:
+      item: "How is hot water supplied?"
+      value: ["Instantaneous water heater"]
+      confidence: 0.8
+      note: "Instantaneous water heater visible, no hot water storage tank on the photos."
+      flag:
+        level: medium
+        code: no_hot_water_tank
+        text: "No hot water tank seen, only an instantaneous water heater: a heat pump usually needs a new hot water tank."
+        explanation: "A heat pump heats water slowly and needs a storage tank. Without one (instantaneous heater, combi boiler) a new tank has to be quoted, and it needs space in the installation room."
+        append_note:
+          item: "More information about the hot water"
+          text: "Hot water: instantaneous water heater, no storage tank seen on the photos. New hot water tank needed for the heat pump."
+
+  - id: heating_without_tank
+    priority: 1
+    when: [{fact: heating_photos, equals: true}, {fact: hot_water_tank_seen, equals: false}, {fact: instantaneous_heater_seen, equals: false}]
+    then:
+      item: "How is hot water supplied?"
+      value: null
+      status: needs_human
+      note: "Heating photos show no hot water tank (maybe a combi boiler). Ask: storage tank, combi boiler or instantaneous heater?"
+      flag: {level: low, code: hot_water_unknown, text: "No hot water tank on the heating photos: ask how hot water is made (a heat pump usually needs a tank)."}

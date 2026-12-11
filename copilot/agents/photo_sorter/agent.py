@@ -6,6 +6,7 @@
 Domain agents (electrical, roof) read ctx.photo_labels to pick their photos and fill their own slots. The sorter
 itself fills only the photo slots no domain agent owns (heating, heat pump locations, wall penetrations,
 scaffolding) and asks for a retake when such a photo is unusable (spec beat 4: blur / glare / too dark).
+It also answers "How is hot water supplied?" from what the photos show (rules/heating.yaml).
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from pathlib import Path
 from copilot.agents.base import AgentOutput, VisitContext
 from copilot.agents.photo_sorter.prompt import SYSTEM, USER
 from copilot.agents.photo_sorter.schema import PhotoSort
+from copilot.rules.engine import evaluate
 from copilot.schema import Evidence, Flag, ItemResult, PhotoLabel
 from copilot.tracing import VISION_MODEL, observe
 
@@ -70,7 +72,8 @@ def load_labels() -> dict[str, PhotoSort]:
     for r in csv.DictReader(LABELS.open()):
         issues = [i for i in (r.get("quality_issues") or "").split(";") if i]
         out[r["file"]] = PhotoSort(file=r["file"], category=r["category"], quality_issues=issues,
-                                   description=r.get("description", ""), confidence=0.9)
+                                   description=r.get("description", ""), confidence=0.9,
+                                   hot_water=r.get("hot_water") or "none")
     return out
 
 
@@ -132,6 +135,19 @@ def _slot_parts(items, category: str) -> list[tuple[str, str]]:
     return out
 
 
+HEATING = {"heating_system", "heating_nameplate", "hot_water_tank", "hot_water_heater"}
+
+
+def hot_water_facts(sorted_: list[PhotoSort]) -> tuple[dict, dict[str, list[str]]]:
+    """Per-photo hot_water -> facts for rules/heating.yaml (+ which photos back each fact)."""
+    tank = [s.file for s in sorted_ if s.hot_water == "storage_tank" or s.category == "hot_water_tank"]
+    heater = [s.file for s in sorted_ if s.hot_water == "instantaneous_heater" or s.category == "hot_water_heater"]
+    heating = [s.file for s in sorted_ if s.category in HEATING]
+    facts = {"hot_water_tank_seen": bool(tank), "instantaneous_heater_seen": bool(heater),
+             "heating_photos": bool(heating or tank or heater)}
+    return facts, {"hot_water_tank_seen": tank, "instantaneous_heater_seen": heater, "heating_photos": heating}
+
+
 @observe(name="photo_sorter")
 def run(ctx: VisitContext) -> AgentOutput:
     sorted_ = sort_all([Path(p) for p in ctx.photos])
@@ -167,4 +183,8 @@ def run(ctx: VisitContext) -> AgentOutput:
                               item_ids=[iid for iid, _ in _slot_parts(ctx.checklist_items, s.category)],
                               evidence=[Evidence(type="photo", file=s.file, quote=s.description or None,
                                                  source_agent="photo_sorter")]))
-    return AgentOutput(items=items, flags=flags)
+
+    # "How is hot water supplied?" from the photos (rules/heating.yaml)
+    facts, sources = hot_water_facts(sorted_)
+    hw = evaluate("heating", facts, ctx, sources)
+    return AgentOutput(items=items + hw.items, flags=flags + hw.flags)

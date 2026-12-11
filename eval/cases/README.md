@@ -12,7 +12,7 @@ case_XX_<story>/
   STORY.md           1 paragraph: what is special (asbestos, conflict, blurry photo, missing fuse photo...)
 ```
 
-Cases (see project plan) - done: 02, 04, 07 (electrical parts). Open: 01, 03, 05, 06 + transcripts for all.
+Cases (see project plan) - done: 02, 04, 07 (electrical parts), 08 (roof), 09 (hot water). Open: 01, 03, 05, 06 + transcripts for all.
 1. happy path – modern house, everything consistent
 2. asbestos fibre-cement roof + old meter cabinet with screw fuses (the "visibly right" demo)   [electrical done]
 3. conflict – homeowner says instantaneous heater, photo shows tank (flagged, not resolved)
@@ -20,3 +20,4 @@ Cases (see project plan) - done: 02, 04, 07 (electrical parts). Open: 01, 03, 05
 5. bad photos – blurry / finger / reflection -> quality flags
 6. heat pump not relevant – conditional block hidden
 7. modern house – no replacement, 3 x 35 A main fuse, existing wallbox                           [electrical done]
+9. hot water – instantaneous heater, no tank -> 'new hot water tank' flag (photo side of case 3)       [done]

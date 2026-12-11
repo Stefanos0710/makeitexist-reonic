@@ -141,6 +141,14 @@ another domain. The sorter fills only the photo slots no agent owns (heating sys
 locations, wall penetrations, scaffolding). Offline (`SORTER_OFFLINE=1` or no key) it reads
 `data/images/LABELS.csv`. Model: `OPENAI_SORTER_MODEL`, default = `OPENAI_VISION_MODEL`.
 
+**Hot water (heat pump block).** The sorter also reports per photo whether a hot water tank or an instantaneous
+heater is visible (`hot_water`; oil tanks and expansion vessels don't count). `copilot/rules/heating.yaml` turns
+that into "How is hot water supplied?": tank -> Hot water storage tank; only an instantaneous heater -> that answer
+plus a medium flag "a heat pump usually needs a new hot water tank" (`code: no_hot_water_tank`, 1-tap note for
+"More information about the hot water"); heating photos without either -> `needs_human` ("ask: tank, combi boiler
+or instantaneous heater?"). If the voice agent hears something else in the transcript, crosscheck shows a conflict
+(spec beat 6, tested in `tests/test_photo_sorter.py`). Eval: `case_09_hot_water_no_tank`.
+
 **Model.** Default `gpt-6.2-sol` (gpt-5 is deprecated and returns 404). Picked with `eval/compare_models.py`,
 first live run 2026-12-11 on 23 photos (16 electrical), ~$1.11 in total:
 

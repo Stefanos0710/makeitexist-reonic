@@ -70,3 +70,58 @@ def test_online_request_shape(monkeypatch, tmp_path):
     s = sorter.sort_photo(img, model="m")
     assert s.file == OIL_BOILER and sent["text_format"] is PhotoSort and sent["model"] == "m"
     assert sent["input"][0]["content"][1]["detail"] == "low"
+
+
+# ---------------- "How is hot water supplied?" from photos (rules/heating.yaml)
+TANK_BOILER, WALL_BOILER, SINK_HEATER = ("img_lzqddulzqddulzqd.jpg", "img_dp3avydp3avydp3a.jpg",
+                                         "img_vytndzvytndzvytn.jpg")
+HOT_WATER, HW_NOTES = "How is hot water supplied?", "More information about the hot water"
+
+
+def _hot_water(*files):
+    out = sorter.run(VisitContext(checklist_items=CL, photos=[IMG / f for f in files]))
+    return next((r for r in out.items if TITLE[r.item_id] == HOT_WATER), None), out.flags
+
+
+def test_tank_on_the_photo_fills_hot_water():
+    r, flags = _hot_water(TANK_BOILER, GARDEN)
+    assert r.value == ["Hot water storage tank"] and r.status == "filled" and r.confidence >= 0.7
+    assert any(e.file == TANK_BOILER for e in r.evidence)
+    assert not [f for f in flags if f.code in ("no_hot_water_tank", "hot_water_unknown")]
+
+
+def test_instantaneous_heater_only_flags_a_new_tank():
+    r, flags = _hot_water(WALL_BOILER, SINK_HEATER)
+    assert r.value == ["Instantaneous water heater"]
+    f = next(f for f in flags if f.code == "no_hot_water_tank")
+    assert f.level == "medium" and "new hot water tank" in f.text and f.explanation
+    assert TITLE[f.append_note.item_id] == HW_NOTES and f.append_note.text
+
+
+def test_oil_tanks_are_not_hot_water_tanks():
+    r, flags = _hot_water(OIL_BOILER)          # oil boiler + green oil tanks, no hot water tank
+    assert r.value is None and r.status == "needs_human" and "Ask" in r.note
+    assert any(f.code == "hot_water_unknown" and f.level == "low" for f in flags)
+
+
+def test_no_heating_photos_no_hot_water_answer():
+    r, _ = _hot_water(CABINET, GARDEN)
+    assert r is None
+
+
+def test_transcript_disagrees_with_photo_is_a_conflict(monkeypatch):
+    """Spec beat 6: photo shows a tank, homeowner says 'small heater under the sink' -> flagged, not resolved."""
+    from copilot.agents.base import AgentOutput
+    from copilot.agents.voice import agent as voice
+    from copilot.schema import Evidence, ItemResult
+
+    hw_id = next(i.id for i in CL if i.title == HOT_WATER)
+    monkeypatch.setattr(voice, "run", lambda ctx: AgentOutput(items=[ItemResult(
+        item_id=hw_id, value=["Instantaneous water heater"], status="filled", confidence=0.8, source_agent="voice",
+        evidence=[Evidence(type="transcript", segment=14, quote="we just have a small heater under the sink")])]))
+    ctx = VisitContext(checklist_items=CL, photos=[IMG / TANK_BOILER])
+    out = run(ctx)
+    r = out.items[hw_id]
+    assert r.status == "conflict" and r.value is None
+    assert {e.type for e in r.evidence} >= {"photo", "transcript"}
+    assert any(f.item_ids == [hw_id] and "disagree" in f.text for f in out.flags)

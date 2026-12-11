@@ -23,6 +23,10 @@ Categories:
 quality_issues: blur, reflection (glare), too_dark, too_bright, finger_or_object (finger, glove, boot, tool),
 too_far (subject small), obstructed (subject partly hidden). Empty list if the photo is fine.
 confidence: how sure you are about the category (0-1).
+hot_water (for any category): storage_tank if a hot water cylinder / storage tank is clearly visible (often a
+standing tank next to or under the boiler); instantaneous_heater if a small electric or gas water heater is visible
+(under a sink, on a wall); otherwise none. Oil (fuel) tanks and the small red expansion vessel are NOT hot water
+tanks. A wall-hung boiler alone is none (it may be a combi boiler, but that is not visible).
 """
 
 USER = "Photo file name: {file}. Sort it using the schema."
