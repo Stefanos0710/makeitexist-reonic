@@ -127,7 +127,7 @@ measures how well each model points (IoU with the golden boxes). Problems that c
 blur) have no box and are listed as "whole photo".
 
 **Spec alignment (`docs/DEMO_WORKFLOW_SPEC.md`).**
-- Beat 4: a meter photo made unreadable by glare / blur / darkness gets a `retake_photo` flag ("Too much glare to
+- Beat 4: a meter photo made unreadable by glare / blur / darkness gets a high `retake_photo` flag (AGENTS.md baseline) ("Too much glare to
   read the meter number: please retake this photo.") pointing at the glare box, and `Meter number` becomes
   `needs_human` (not `missing`, the photo exists). The photo sorter does the same for photo slots no agent owns.
 - Beat 5: wooden board or screw-in fuses -> ONE high callout `outdated_cabinet`: "Energy system appears to be heavily
