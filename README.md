@@ -190,6 +190,22 @@ No new judging logic: the summary equals the all-at-once result on the same phot
 - Terminal harness: `ELECTRICAL_OFFLINE=1 python -m copilot.guided demo old_house|modern_house|gaps` or
   `python -m copilot.guided interactive`.
 
+## Site visit app (mobile flow, storyboard beats)
+
+Project Store API per `.agents/skills/reonic-ux-workflow/references/ui_and_api_contract.md` plus the mobile flow
+built from Benno's design system (`frontend/src/visit/`):
+
+```bash
+uvicorn copilot.api.app:app --port 8000          # API (offline without a key, live with OPENAI_API_KEY)
+cd frontend && npm install && npm run dev         # http://127.0.0.1:5174/#/visit  (?mode=offline to force labels)
+```
+
+Camera FAB -> take a photo (phone camera / file) or tap a demo photo -> the app returns to the checklist at once,
+the result lands in the bottom toast stack (`batch_delta`) -> tap it: retake sheet (beat 4), meter review with
+editable meter number (beat 4b), outdated-cabinet callout with "?" + "Add to further notes" + "Confirm & close"
+(beat 5), conflict choices (beat 6). Finish runs the finish gate and badges the blocking sections. Human answers
+are stored as `confirmed_by_user` / `corrected_by_user` and survive later batches.
+
 ## Agent Lab (watch the agents run)
 
 `python -m copilot.lab` opens http://127.0.0.1:8765, a local test page (dev tool, not the product UI). Pick a test

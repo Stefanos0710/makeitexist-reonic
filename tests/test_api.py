@@ -1,0 +1,67 @@
+"""Project Store API (copilot/api/app.py): the storyboard's electrical beats 4 + 5 end to end, offline."""
+import json
+
+from fastapi.testclient import TestClient
+
+from copilot.api.app import app
+
+c = TestClient(app)
+GLARE, SHARP, OLD_CABINET = "img_dojgfxdojgfxdojg.jpg", "img_r6syotr6syotr6sy.jpg", "img_hsizg1hsizg1hsiz.jpg"
+
+
+def _ingest(pid, *photos, replaces=""):
+    r = c.post(f"/api/projects/{pid}/ingest", data={"demo_photos": json.dumps(list(photos)), "replaces": replaces})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _items(state, title):
+    return [i for i in state["checklist"]["items"] if i["title"] == title]
+
+
+def test_retake_then_outdated_cabinet_then_finish_gate():
+    pid = c.post("/api/projects", json={"name": "Family Weber", "mode": "offline"}).json()["id"]
+
+    r = _ingest(pid, GLARE)                                           # beat 4: glare -> retake toast
+    d = r["batch_delta"]
+    assert d["toast_kind"] == "retake" and d["rejected_photos"][0]["file"] == GLARE
+    assert all(i["status"] == "needs_human" for i in _items(r, "Meter number"))
+
+    r = _ingest(pid, SHARP, replaces=GLARE)                           # retake replaces the blurry photo
+    assert r["photos"] == [SHARP] and r["batch_delta"]["toast_kind"] == "review"
+    assert not any(f["code"] == "retake_photo" for f in r["checklist"]["flags"])
+
+    mn = _items(r, "Meter number")[0]                                 # beat 4b: human types the number
+    s = c.post(f"/api/projects/{pid}/items/review", json={"action": "override", "item_id": mn["id"],
+                                                          "value": "1EMH00483128"}).json()
+    assert {(i["value"], i["review_state"]) for i in _items(s, "Meter number")} == {("1EMH00483128", "corrected_by_user")}
+
+    r = _ingest(pid, OLD_CABINET)                                     # beat 5: outdated cabinet callout
+    d = r["batch_delta"]
+    assert d["toast_kind"] == "alert"
+    f = next(f for f in d["new_flags"] if f["code"] == "outdated_cabinet")
+    assert f["explanation"] and f["append_note"]["item_title"] == "More information about the building"
+    assert _items(r, "Meter number")[0]["value"] == "1EMH00483128"   # a new batch never overwrites the human
+
+    c.post(f"/api/projects/{pid}/items/review", json={"action": "append_note", "note_item_id": f["append_note"]["item_id"],
+                                                      "note_text": f["append_note"]["text"]})
+    c.post(f"/api/projects/{pid}/items/review", json={"action": "acknowledge_flag", "flag_key": f["key"]})
+    rep = _items(r, "Meter cabinet replacement")[0]
+    s = c.post(f"/api/projects/{pid}/items/review", json={"action": "confirm", "item_id": rep["id"]}).json()
+    rep = _items(s, "Meter cabinet replacement")[0]
+    assert rep["value"] == "Yes" and rep["review_state"] == "confirmed_by_user" and OLD_CABINET in rep["acknowledged_evidence_refs"]
+    assert "outdated" in _items(s, "More information about the building")[0]["value"]
+    assert next(x for x in s["checklist"]["flags"] if x["code"] == "outdated_cabinet")["acknowledged"]
+
+    fin = c.post(f"/api/projects/{pid}/finish").json()
+    assert fin["finished"] is False and fin["blocking_sections"]          # heat pump etc. still missing
+    reasons = " ".join(r for b in fin["blocking_sections"] for r in b["reasons"])
+    assert "outdated" not in reasons                                       # acknowledged flag no longer blocks
+    m = c.get(f"/api/projects/{pid}/export").json()["metrics"]
+    assert m["human_verified_pct"] > 0
+
+
+def test_bad_photo_names_are_refused():
+    pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
+    assert c.post(f"/api/projects/{pid}/ingest", data={"demo_photos": json.dumps(["../.env"])}).status_code == 400
+    assert c.get("/api/photos/..%2F.env").status_code in (400, 404)

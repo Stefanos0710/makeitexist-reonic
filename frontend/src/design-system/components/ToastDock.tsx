@@ -92,7 +92,7 @@ export const ToastDock: React.FC<ToastDockProps> = ({
           <button
             type="button"
             onClick={() => onExpandToast?.(activeToast)}
-            className={`reonic-tactile relative flex min-h-15 flex-1 cursor-pointer items-center gap-3 rounded-2xl border-2 border-b-[4px] px-3.5 py-2.5 text-left shadow-[0_10px_28px_rgba(7,27,113,0.28)] active:border-b-2 ${style.shell}`}
+            className={`reonic-tactile relative flex min-h-15 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl border-2 border-b-[4px] px-3.5 py-2.5 text-left shadow-[0_10px_28px_rgba(7,27,113,0.28)] active:border-b-2 ${style.shell}`}
           >
             {queuedCount > 0 && (
               <span className="absolute -top-3 left-3 rounded-full border-2 border-white bg-[#FFC043] px-2 py-0.5 text-[10px] font-extrabold text-[#071B71] shadow-xs">
