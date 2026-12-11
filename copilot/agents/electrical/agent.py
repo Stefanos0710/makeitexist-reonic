@@ -156,7 +156,7 @@ def retake_flags(ctx: VisitContext, obs: list[ElectricalObservation]) -> list[Fl
         else:
             what, titles = "to judge the meter cabinet", ["Meter cabinet replacement", "Photos of the meter cabinet"]
         ids = [i.id for t in titles for i in _by_title(ctx.checklist_items, t)]
-        flags.append(Flag(level="medium", code="retake_photo", text=f"{reason} {what}: please retake this photo.",
+        flags.append(Flag(level="high", code="retake_photo", text=f"{reason} {what}: please retake this photo.",
                           item_ids=ids, evidence=_photo_ev([o.file], by_file, DISPLAY_PROBLEM)))
     return flags
 

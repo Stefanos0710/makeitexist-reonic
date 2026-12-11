@@ -178,7 +178,7 @@ def run(ctx: VisitContext) -> AgentOutput:
         bad = [i for i in UNUSABLE if i in s.quality_issues]
         if bad and s.category not in OWNED_BY_AGENTS and s.category in SLOTS:
             title = SLOTS[s.category][0]
-            flags.append(Flag(level="medium", code="retake_photo",
+            flags.append(Flag(level="high", code="retake_photo",
                               text=f"{UNUSABLE[bad[0]]}: please retake the photo for '{title}'.",
                               item_ids=[iid for iid, _ in _slot_parts(ctx.checklist_items, s.category)],
                               evidence=[Evidence(type="photo", file=s.file, quote=s.description or None,
