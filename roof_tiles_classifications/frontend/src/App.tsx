@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Code2,
   Home,
+  Rotate3d,
   ShieldAlert,
   Sparkles,
   User,
@@ -20,6 +21,7 @@ import {
 } from "./api";
 import { CaptureBar } from "./components/CaptureBar";
 import { DebugModal } from "./components/DebugModal";
+import { Roof3DGallery } from "./components/Roof3DGallery";
 import { RoofChecklistCard } from "./components/RoofChecklistCard";
 import type {
   CardDecision,
@@ -62,6 +64,9 @@ export function App() {
     useState<Record<CardId, ReviewState>>(INITIAL_REVIEW_STATES);
 
   const [debugOpen, setDebugOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(() =>
+    new URLSearchParams(window.location.search).get("gallery") === "1"
+  );
 
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => setHealth(null));
@@ -298,19 +303,38 @@ export function App() {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setDebugOpen(true)}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-500 hover:border-slate-300 hover:text-slate-800"
-            title="Inspect Reonic JSON contract & 3-stage pipeline trace"
-          >
-            <Code2 className="h-3.5 w-3.5" />
-            JSON
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setGalleryOpen((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-extrabold transition ${
+                galleryOpen
+                  ? "border-sky-500 bg-sky-50 text-sky-800"
+                  : "border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-800"
+              }`}
+              title="Preview all 12 rotating 3D roof models"
+            >
+              <Rotate3d className="h-3.5 w-3.5" />
+              3D
+            </button>
+            <button
+              type="button"
+              onClick={() => setDebugOpen(true)}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-500 hover:border-slate-300 hover:text-slate-800"
+              title="Inspect Reonic JSON contract & 3-stage pipeline trace"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              JSON
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-5">
+      <main className={`mx-auto space-y-4 px-4 pt-5 ${galleryOpen ? "max-w-5xl" : "max-w-2xl"}`}>
+        {galleryOpen ? (
+          <Roof3DGallery onBack={() => setGalleryOpen(false)} />
+        ) : (
+        <>
         {/* Missing API Key Banner */}
         {health && !health.api_key_configured && (
           <div className="flex items-center gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-950">
@@ -525,6 +549,8 @@ export function App() {
             </span>
           </div>
         </div>
+        </>
+        )}
       </main>
 
       <DebugModal
