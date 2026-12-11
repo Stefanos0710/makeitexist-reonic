@@ -2,167 +2,239 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>3D site model</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#F3F1EC;font-family:Inter,system-ui,sans-serif}
-  #ui{position:absolute;left:12px;top:12px;display:flex;gap:6px;z-index:5}
-  #ui button{border:0;border-radius:999px;padding:8px 14px;font:600 12px Inter,system-ui,sans-serif;background:#e6e2da;color:#111;cursor:pointer}
+  html,body{margin:0;height:100%;overflow:hidden;background:#cdb89a;font-family:Inter,system-ui,sans-serif}
+  #ui{position:absolute;left:12px;top:12px;display:flex;gap:6px;z-index:5;flex-wrap:wrap}
+  #ui button{border:0;border-radius:999px;padding:8px 14px;font:600 12px Inter,system-ui,sans-serif;background:rgba(255,255,255,.75);
+    backdrop-filter:blur(8px);color:#111;cursor:pointer}
   #ui button.on{background:#111;color:#fff}
-  #legend{position:absolute;right:12px;bottom:12px;z-index:5;background:rgba(255,255,255,.86);backdrop-filter:blur(8px);
-    border-radius:14px;padding:10px 12px;font-size:12px;line-height:1.5;max-width:260px}
-  #legend b{font-weight:700}
+  #legend{position:absolute;right:12px;bottom:12px;z-index:5;background:rgba(255,255,255,.82);backdrop-filter:blur(10px);
+    border-radius:14px;padding:10px 12px;font-size:12px;line-height:1.5;max-width:270px}
+  #loading{position:absolute;inset:0;display:grid;place-items:center;font:600 13px Inter,sans-serif;color:#fff;background:#2a241d;z-index:9;transition:opacity .8s}
   .lbl{background:rgba(17,17,17,.82);color:#fff;padding:4px 8px;border-radius:999px;font:600 11px Inter,system-ui,sans-serif;white-space:nowrap}
   .lbl.warn{background:#E5484D}.lbl.ok{background:#2e9e5b}.lbl.mint{background:#A8EFC8;color:#111}
+  .nolabels .lbl{display:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js",
  "three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
-<div id="ui"><button id="ext" class="on">Exterior</button><button id="cut">Cut-away</button><button id="spin" class="on">Orbit</button></div>
+<div id="loading">Building the house from the conversation…</div>
+<div id="ui"><button id="ext" class="on">Exterior</button><button id="cut">Cut-away</button>
+  <button id="spin" class="on">Orbit</button><button id="lab" class="on">Labels</button></div>
 <div id="legend"></div>
 <script type="module">
-// Data-driven 3D site model: every element comes from the checklist (URL params), nothing decorative.
-// pitch orient(ew|ns) floors kwp panels dormers skylight antenna asbestos nd(neighbour m) door_w door_h(cm)
-// ceiling tank(m) status(filled|conflict|needs_human|missing) tile(colour)
+// Photoreal, data-driven site model. Geometry comes only from URL params (checklist + building facts):
+// pitch orient(ew|ns) floors kwp panels dormers skylight antenna asbestos status nd door_w door_h ceiling tank mode
+// Materials: Poly Haven CC0 textures + HDRI (polyhaven.com), loaded at runtime.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 const q = new URLSearchParams(location.search);
 const num = (k, d) => q.has(k) && q.get(k) !== '' && !isNaN(+q.get(k)) ? +q.get(k) : d;
 const P = {pitch: num('pitch', 30), orient: q.get('orient') || 'ew', floors: num('floors', 2), kwp: num('kwp', 10),
   panels: num('panels', 24), dormers: num('dormers', 1), skylight: num('skylight', 0), antenna: num('antenna', 0),
-  asbestos: num('asbestos', 0), nd: num('nd', 0), doorW: num('door_w', 0), doorH: num('door_h', 0),
-  ceiling: num('ceiling', 0), tank: num('tank', 0), status: q.get('status') || 'filled', tile: q.get('tile') || '#6f6a66'};
-const W = 10, D = 9, FH = 2.8, H = P.floors * FH, rise = Math.tan(P.pitch * Math.PI / 180) * W / 2;
+  asbestos: num('asbestos', 0), status: q.get('status') || 'filled', nd: num('nd', 0), doorW: num('door_w', 0),
+  doorH: num('door_h', 0), ceiling: num('ceiling', 0), tank: num('tank', 0)};
+const W = 10, D = 9, FH = 2.9, H = P.floors * FH + .4, rise = Math.tan(P.pitch * Math.PI / 180) * W / 2;
+const OH = .55;                                    // eaves overhang
 
-// ---------- scene
+// ---------- renderer, sky light
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#F3F1EC');
-scene.fog = new THREE.Fog('#F3F1EC', 45, 110);
-const cam = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .1, 400);
+const cam = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .1, 600);
 const ren = new THREE.WebGLRenderer({antialias: true});
 ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(innerWidth, innerHeight);
+ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.15;
+ren.outputColorSpace = THREE.SRGBColorSpace;
 ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(ren.domElement);
 const lab = new CSS2DRenderer(); lab.setSize(innerWidth, innerHeight);
 Object.assign(lab.domElement.style, {position: 'absolute', top: 0, pointerEvents: 'none'});
 document.body.appendChild(lab.domElement);
-scene.add(new THREE.HemisphereLight('#fff7ea', '#b9b2a5', 1.1));
-const sun = new THREE.DirectionalLight('#ffe6c4', 2.2);
-sun.position.set(22, 30, 26); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, {left: -30, right: 30, top: 30, bottom: -30}); scene.add(sun);
 
-const mat = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .85, ...o});
-const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-  b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; return b; };
-const label = (text, cls, pos) => { const el = document.createElement('div'); el.className = 'lbl ' + (cls || '');
-  el.textContent = text; const o = new CSS2DObject(el); o.position.copy(pos); scene.add(o); return o; };
+const manager = new THREE.LoadingManager(() => { const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); });
+new RGBELoader(manager).load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/qwantani_sunset_puresky_1k.hdr', t => {
+  t.mapping = THREE.EquirectangularReflectionMapping; scene.environment = t; scene.background = t;
+  scene.backgroundIntensity = 1.0; scene.environmentIntensity = 1.0;
+});
+const sun = new THREE.DirectionalLight('#ffcf98', 3.6);            // low golden-hour sun
+sun.position.set(26, 16, 30); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004;
+Object.assign(sun.shadow.camera, {left: -30, right: 30, top: 30, bottom: -30, far: 120}); scene.add(sun);
+scene.add(new THREE.HemisphereLight('#ffe9cf', '#5d6b3f', .35));
 
-const groundM = mat('#cfd8bf', {transparent: true}); const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), groundM);
-ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+// ---------- CC0 materials
+const TL = new THREE.TextureLoader(manager);
+const PH = (a, m) => `https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/${a}/${a}_${m}_1k.jpg`;
+function pbr(asset, rx, ry, extra = {}, maps = ['diff', 'nor_gl', 'arm']) {
+  const load = (m, srgb) => { const t = TL.load(PH(asset, m)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
+    t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const o = {roughness: 1, metalness: 0, ...extra};
+  if (maps.includes('diff')) o.map = load('diff', true);
+  if (maps.includes('nor_gl')) o.normalMap = load('nor_gl');
+  if (maps.includes('arm')) { const arm = load('arm'); o.aoMap = arm; o.roughnessMap = arm; }
+  return new THREE.MeshStandardMaterial(o);
+}
+const M = {
+  plaster: pbr('grey_plaster', 1.2, 1.2, {color: '#f4efe6', normalScale: new THREE.Vector2(.35, .35)}, ['nor_gl', 'arm']),
+  roof: pbr('grey_roof_tiles', 3, 4, {color: P.asbestos ? '#d8d4c8' : '#b9b6b2'}),
+  grass: pbr('grass_path_3', 30, 30, {color: '#6c8c43', normalScale: new THREE.Vector2(.8, .8)}, ['nor_gl', 'arm']),
+  paving: pbr('rectangular_paving', 3, 3),
+  soil: pbr('farm_soil', 1, 1),
+  hedge: pbr('forest_leaves_02', 2, 1, {color: '#3f5a2b'}, ['nor_gl', 'arm']),
+  frame: new THREE.MeshStandardMaterial({color: '#f6f4ef', roughness: .5}),
+  shutter: new THREE.MeshStandardMaterial({color: '#2f4a35', roughness: .6}),
+  glass: new THREE.MeshPhysicalMaterial({color: '#1d2a33', roughness: .04, metalness: .1, clearcoat: 1, envMapIntensity: 1.4}),
+  door: new THREE.MeshStandardMaterial({color: '#6b4a2e', roughness: .55}),
+  panel: new THREE.MeshPhysicalMaterial({color: '#0a0e16', roughness: .1, metalness: .35, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.5}),
+  alu: new THREE.MeshStandardMaterial({color: '#c9ccd1', roughness: .3, metalness: .9}),
+  white: new THREE.MeshStandardMaterial({color: '#f3f3f1', roughness: .35}),
+  dark: new THREE.MeshStandardMaterial({color: '#2b2e33', roughness: .5}),
+  gutter: new THREE.MeshStandardMaterial({color: '#8d8f92', roughness: .35, metalness: .8}),
+  concrete: new THREE.MeshStandardMaterial({color: '#bdb8ae', roughness: .9}),
+  trunk: new THREE.MeshStandardMaterial({color: '#5a4636', roughness: .9}),
+  leaf: pbr('forest_leaves_02', 2, 2, {color: '#3f672a'}, ['nor_gl']),
+  rhubarb: new THREE.MeshStandardMaterial({color: '#4f7a2e', roughness: .7}),
+};
 
-// ---------- house (ridge runs along z when roof faces east/west)
+const mesh = (geo, mat, x = 0, y = 0, z = 0, parent = scene) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+const box = (w, h, d, mat, x, y, z, parent) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const label = (text, cls, pos, parent = scene) => { const el = document.createElement('div'); el.className = 'lbl ' + (cls || '');
+  el.textContent = text; const o = new CSS2DObject(el); o.position.copy(pos); parent.add(o); return o; };
+
+// ---------- ground, garden
+const ground = mesh(new THREE.PlaneGeometry(220, 220), M.grass); ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
+mesh(new THREE.BoxGeometry(5, .06, D), M.paving, -W / 2 - 2.6, .03, 0);                    // terrace
+mesh(new THREE.BoxGeometry(1.6, .05, 14), M.paving, 0, .03, D / 2 + 7);                     // path
+box(.9, 1.3, 14, M.hedge, W / 2 + 1.5 + .45, .65, 2);                                     // hedge 1.5 m from the wall
+box(18, 1.2, .9, M.hedge, 2, .6, D / 2 + 14);
+box(2.4, .3, 1.3, M.soil, W / 2 - 1.2, .15, D / 2 + 2.6);                                    // rhubarb bed
+for (let i = 0; i < 6; i++) { const l = mesh(new THREE.SphereGeometry(.32, 16, 12), M.rhubarb, W / 2 - 2.1 + (i % 3) * .8, .45, D / 2 + 2.3 + Math.floor(i / 3) * .6);
+  l.scale.set(1.3, .45, 1.1); }
+function tree(x, z, s = 1) { mesh(new THREE.CylinderGeometry(.18 * s, .26 * s, 3.2 * s, 10), M.trunk, x, 1.6 * s, z);
+  [[0, 4.2, 0, 2.2], [1, 3.6, .6, 1.6], [-.9, 3.8, -.5, 1.7], [.3, 5.2, -.3, 1.5]].forEach(([dx, y, dz, r]) =>
+    mesh(new THREE.IcosahedronGeometry(r * s, 3), M.leaf, x + dx * s, y * s, z + dz * s)); }
+tree(-W / 2 - 8, D / 2 + 6, 1.15); tree(-W / 2 - 4, -D / 2 - 9, .95);
+
+// ---------- the house
 const house = new THREE.Group(); scene.add(house);
-const wallM = mat('#f6f1e8', {transparent: true});
-const walls = box(W, H, D, wallM, 0, H / 2, 0); house.add(walls);
-for (let f = 0; f < P.floors; f++) for (const s of [-1, 1]) for (let i = 0; i < 3; i++)   // windows
-  house.add(box(.05, 1.2, 1.1, mat('#3c4a52', {roughness: .3}), s * (W / 2 + .03), f * FH + 1.5, -3 + i * 3));
-const roofM = mat(P.asbestos ? '#c9c4b8' : P.tile);
-const roofG = new THREE.BufferGeometry();
-const v = [-W/2-.4,H,-D/2-.4,  0,H+rise,-D/2-.4,  0,H+rise,D/2+.4,  -W/2-.4,H,D/2+.4,
-            W/2+.4,H,-D/2-.4,  0,H+rise,-D/2-.4,  0,H+rise,D/2+.4,   W/2+.4,H,D/2+.4];
-roofG.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-roofG.setIndex([0,1,2, 0,2,3, 4,6,5, 4,7,6]); roofG.computeVertexNormals();
-const roof = new THREE.Mesh(roofG, roofM); roof.material.side = THREE.DoubleSide; roof.castShadow = true; house.add(roof);
-const gable = new THREE.BufferGeometry();   // gable triangles front/back
-gable.setAttribute('position', new THREE.Float32BufferAttribute([-W/2,H,D/2, W/2,H,D/2, 0,H+rise,D/2, -W/2,H,-D/2, 0,H+rise,-D/2, W/2,H,-D/2], 3));
-gable.computeVertexNormals(); house.add(new THREE.Mesh(gable, wallM));
-
-// panels on both faces (east/west), avoiding the dormer zone near the front
-const faceLen = Math.hypot(W / 2, rise), per = Math.ceil(P.panels / 2);
-const zFrom = -D / 2 + .7, zTo = P.dormers ? D / 2 - 3.0 : D / 2 - .7;            // keep clear of the dormer
-const cols = Math.max(1, Math.floor((zTo - zFrom) / 1.15)), rows = Math.ceil(per / cols);
-const panM = mat('#0f1a2a', {roughness: .22, metalness: .5});
-const cellZ = (zTo - zFrom) / cols, cellS = .8 / rows;                             // slope share per row
+box(W, H, D, M.plaster, 0, H / 2, 0, house);
+box(W + .06, .45, D + .06, M.concrete, 0, .22, 0, house);                                // plinth
+const gableShape = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(0, rise)]);
+for (const s of [-1, 1]) { const g = mesh(new THREE.ShapeGeometry(gableShape), M.plaster, 0, H, s * (D / 2 + .001), house);
+  if (s < 0) g.rotation.y = Math.PI; }
+// roof faces as thick tiled slabs with eaves overhang, gutters, ridge
+const faceLen = Math.hypot(W / 2, rise), slope = Math.atan2(rise, W / 2);
 for (const s of [-1, 1]) {
+  const f = box(faceLen + OH, .2, D + 2 * OH, M.roof, 0, 0, 0, house);
+  f.rotation.z = -s * slope;
+  f.position.set(s * (W / 4 + (OH / 2) * Math.cos(slope)), H + rise / 2 - (OH / 2) * Math.sin(slope) + .1, 0);
+  const gut = mesh(new THREE.CylinderGeometry(.09, .09, D + 2 * OH, 12), M.gutter, s * (W / 2 + OH * Math.cos(slope) + .05),
+    H - OH * Math.sin(slope) + .02, 0, house);
+  gut.rotation.x = Math.PI / 2;
+}
+box(.3, .3, D + 2 * OH, M.roof, 0, H + rise + .12, 0, house);                              // ridge
+// windows: frame, glass, mullion, sill, green shutters (as in the illustration)
+function windowAt(x, y, z, ry, w = 1.15, h = 1.45) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; house.add(g);
+  box(w + .14, h + .14, .12, M.frame, 0, 0, 0, g); box(w, h, .13, M.glass, 0, 0, .01, g);
+  box(.06, h, .14, M.frame, 0, 0, .01, g); box(w + .3, .08, .25, M.frame, 0, -h / 2 - .1, .08, g);
+  for (const s of [-1, 1]) box(w / 2 + .05, h + .05, .06, M.shutter, s * (w * .75 + .08), 0, .06, g);
+}
+for (let f = 0; f < P.floors; f++) {
+  const y = .4 + f * FH + 1.55;
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) windowAt(s * (W / 2 + .02), y, -2.8 + i * 2.8, s * Math.PI / 2);
+  for (const x of f === 0 ? [-3, 3] : [-3, 0, 3]) windowAt(x, y, D / 2 + .02, 0);
+}
+// front door + porch
+box(1.1, 2.2, .14, M.door, 0, 1.55, D / 2 + .03, house);
+box(1.6, .12, 1.0, M.concrete, 0, .3, D / 2 + .5, house);
+const porch = new THREE.Group(); porch.position.set(0, 3.05, D / 2 + .7); house.add(porch);
+for (const s of [-1, 1]) { const p = box(1.3, .12, 1.6, M.roof, s * .55, .25, 0, porch); p.rotation.z = -s * .45; }
+for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(.07, .07, 2.6, 10), M.frame, s * .95, -1.4, .6, porch);
+// dormers, skylight, antenna (only if mentioned)
+const roofPoint = (s, t, z, up = .12) => new THREE.Vector3(s * (W / 2) * (1 - t), H + rise * t + up, z);
+if (P.dormers) for (const s of [-1, 1]) {
+  const dm = new THREE.Group(); dm.position.copy(roofPoint(s, .38, D / 2 - 1.8, 0)); house.add(dm);
+  box(1.9, 1.5, 1.7, M.plaster, 0, .55, 0, dm); box(1.15, 1.05, .08, M.frame, 0, .55, .85, dm); box(1.0, .9, .1, M.glass, 0, .55, .87, dm);
+  for (const k of [-1, 1]) { const r = box(1.25, .12, 2.0, M.roof, k * .5, 1.45, .05, dm); r.rotation.z = -k * .55; }
+}
+if (P.skylight) { const sk = box(.9, .1, 1.2, M.glass, 0, 0, 0, house); sk.position.copy(roofPoint(1, .62, -1.2, .16)); sk.rotation.z = -slope; }
+if (P.antenna) { const a = roofPoint(0, 1, .6, .2); mesh(new THREE.CylinderGeometry(.04, .04, 2.6, 8), M.gutter, a.x, a.y + 1.3, a.z, house);
+  for (let i = 0; i < 3; i++) { const r = mesh(new THREE.CylinderGeometry(.02, .02, 1.3 - i * .3, 6), M.gutter, a.x, a.y + 1.9 + i * .35, a.z, house);
+    r.rotation.z = Math.PI / 2; } }
+// solar modules: glass + aluminium frame, both faces, clear of the dormer zone
+const per = Math.ceil(P.panels / 2), zFrom = -D / 2 + .5, zTo = P.dormers ? D / 2 - 3.1 : D / 2 - .5;
+const cols = Math.max(1, Math.floor((zTo - zFrom) / 1.15)), rows = Math.ceil(per / cols);
+const cellZ = (zTo - zFrom) / cols, cellS = .78 / rows;
+for (const s of [-1, 1]) { let placed = 0;
   const nrm = new THREE.Vector3(s * rise, W / 2, 0).normalize();
-  let placed = 0;
   for (let r = 0; r < rows && placed < per; r++) for (let c = 0; c < cols && placed < per; c++, placed++) {
-    const t = .1 + (r + .5) * cellS;                                               // 0 = eaves, 1 = ridge
-    const p = new THREE.Mesh(new THREE.BoxGeometry(.05, faceLen * cellS * .88, cellZ * .9), panM);
-    p.position.set(s * (W / 2) * (1 - t), H + rise * t, zFrom + (c + .5) * cellZ).addScaledVector(nrm, .07);
-    p.rotation.z = s * Math.atan2(W / 2, rise);                                    // slab normal -> roof normal
-    p.castShadow = true; house.add(p);
-  }
-}
-for (let i = 0; i < P.dormers; i++) for (const s of [-1, 1]) {           // dormers
-  const d = box(1.8, 1.4, 1.6, wallM, s * W / 4.2, H + rise * .42, D / 2 - 1.6); house.add(d);
-  house.add(box(2.0, .18, 1.8, roofM, s * W / 4.2, H + rise * .42 + .78, D / 2 - 1.6));
-}
-if (P.skylight) house.add(box(.9, .06, 1.2, mat('#7fa6c4', {roughness: .1}), W / 6, H + rise * .66 + .1, -1));
-if (P.antenna) { house.add(box(.06, 2.2, .06, mat('#555'), 0, H + rise + 1.1, 0)); house.add(box(1.4, .05, .05, mat('#555'), 0, H + rise + 1.9, 0)); }
-if (P.asbestos) label('⚠ Possible asbestos roof', 'warn', new THREE.Vector3(0, H + rise + 1.6, D / 2));
-label(`Roof pitch ${P.pitch}°${P.status === 'filled' ? '' : P.status === 'conflict' ? ' · 2 answers' : ' · check'}`, P.status === 'filled' ? 'mint' : 'warn', new THREE.Vector3(-W / 2 - .6, H + rise / 2 + .6, D / 2 + .6));
-label(`${P.panels} modules · ≈${P.kwp} kWp`, '', new THREE.Vector3(W / 2 + .4, H + rise * .6, 0));
+    const t = .1 + (r + .5) * cellS, pos = roofPoint(s, t, zFrom + (c + .5) * cellZ, .12).addScaledVector(nrm, .1);
+    const g = new THREE.Group(); g.position.copy(pos); g.rotation.z = s * Math.atan2(W / 2, rise); house.add(g);
+    box(.05, faceLen * cellS * .93, cellZ * .95, M.alu, 0, 0, 0, g); box(.06, faceLen * cellS * .88, cellZ * .9, M.panel, .01, 0, 0, g);
+  } }
 if (P.orient === 'ns') house.rotation.y = Math.PI / 2;
-const compass = label(P.orient === 'ew' ? 'E ⟶' : 'S ⟶', '', new THREE.Vector3(W / 2 + 6, .1, 0));
 
-// heat pump outdoor unit + distance to neighbour
-const hp = box(1.0, .9, .45, mat('#fafafa', {roughness: .5}), W / 2 + 1.8, .45, 2.2); scene.add(hp);
-scene.add(box(1.4, .12, .8, mat('#bdb7ab'), W / 2 + 1.8, .06, 2.2));
-label('Heat pump', '', new THREE.Vector3(W / 2 + 1.8, 1.5, 2.2));
+// heat pump outdoor unit on its pad + neighbour at the measured distance
+const hpX = W / 2 + 2.0, hpZ = D / 2 - 1.2;
+box(1.5, .14, .9, M.concrete, hpX, .07, hpZ);
+box(1.05, .85, .42, M.white, hpX, .58, hpZ);
+const fan = mesh(new THREE.CylinderGeometry(.3, .3, .03, 32), M.dark, hpX, .6, hpZ + .22); fan.rotation.x = Math.PI / 2;
 if (P.nd > 0) {
-  const nx = W / 2 + 1.8 + P.nd;
-  scene.add(box(8, 6, 8, mat('#ddd8ce'), nx + 4, 3, 2.2));
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(W / 2 + 2.3, .2, 2.2), new THREE.Vector3(nx, .2, 2.2)]),
-    new THREE.LineDashedMaterial({color: '#111', dashSize: .5, gapSize: .3})); line.computeLineDistances(); scene.add(line);
-  label(`${P.nd} m to neighbour`, P.nd < 5 ? 'warn' : 'ok', new THREE.Vector3(W / 2 + 1.8 + P.nd / 2, .9, 2.2));
+  const nx = hpX + P.nd + 5;
+  const nb = new THREE.Group(); nb.position.set(nx, 0, hpZ - 1); scene.add(nb);
+  box(9, 6.5, 8, M.plaster, 0, 3.25, 0, nb);
+  const nr = new THREE.MeshStandardMaterial({color: '#a5523b', roughness: .8});
+  for (const s of [-1, 1]) { const f = box(5.7, .18, 9, nr, s * 2.4, 8.0, 0, nb); f.rotation.z = -s * .62; }
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(hpX + .6, .25, hpZ), new THREE.Vector3(nx - 4.5, .25, hpZ)]),
+    new THREE.LineDashedMaterial({color: '#ffffff', dashSize: .5, gapSize: .3})); line.computeLineDistances(); scene.add(line);
+  label(`${P.nd} m to neighbour`, P.nd < 5 ? 'warn' : 'ok', new THREE.Vector3((hpX + nx - 4.5) / 2, 1, hpZ));
 }
+label('Heat pump', '', new THREE.Vector3(hpX, 1.5, hpZ));
+label(`Roof ${P.pitch}°${P.status === 'filled' ? '' : P.status === 'conflict' ? ' · 2 answers' : ' · check'}`, P.status === 'filled' ? 'mint' : 'warn',
+  new THREE.Vector3(-W / 2 - .6, H + rise / 2 + .6, D / 2 + .6));
+label(`${P.panels} modules · ≈${P.kwp} kWp`, '', new THREE.Vector3(W / 2 + .4, H + rise * .65, -1));
+if (P.asbestos) label('⚠ Possible asbestos roof', 'warn', new THREE.Vector3(0, H + rise + 2, D / 2));
 
-// basement (visible in cut-away): door + ceiling vs tank
+// basement for the cut-away: door, ceiling, tank
 const base = new THREE.Group(); base.visible = false; scene.add(base);
 const bh = P.ceiling || 2.2;
-base.add(box(W - .4, bh, D - .4, mat('#c9c2b5', {transparent: true, opacity: .35}), 0, -bh / 2, 0));
-if (P.doorW && P.doorH) {
-  base.add(box(.1, P.doorH / 100, P.doorW / 100, mat('#8b5e3c'), -W / 2 + .5, -bh + P.doorH / 200, -2));
-  base.add(label(`Door ${P.doorW}×${P.doorH} cm`, '', new THREE.Vector3(-W / 2 + .5, -bh + P.doorH / 100 + .3, -2)));
-}
-if (P.tank) {
-  const fits = !P.ceiling || P.tank <= P.ceiling - .05;
-  const tank = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, P.tank, 32),
-    mat(fits ? '#2e9e5b' : '#E5484D', {emissive: fits ? '#000' : '#5a0d10'}));
-  tank.position.set(1.5, -bh + P.tank / 2, 1); base.add(tank);
-  base.add(label(fits ? `Tank ${P.tank} m fits` : `Tank ${P.tank} m > ceiling ${P.ceiling} m → low tank`, fits ? 'ok' : 'warn',
-    new THREE.Vector3(1.5, .4, 1)));
-}
-if (P.ceiling) base.add(label(`Ceiling ${P.ceiling} m`, 'mint', new THREE.Vector3(-1.5, -.3, -1)));
-const groundCut = new THREE.Mesh(new THREE.PlaneGeometry(W + .2, D + .2), mat('#cfd8bf'));
-groundCut.rotation.x = -Math.PI / 2; groundCut.position.y = .01; scene.add(groundCut);
+box(W - .4, .1, D - .4, M.concrete, 0, -bh, 0, base);
+box(W - .4, bh, D - .4, new THREE.MeshStandardMaterial({color: '#cfc7b8', transparent: true, opacity: .25, depthWrite: false}), 0, -bh / 2, 0, base);
+if (P.doorW && P.doorH) { box(.12, P.doorH / 100, P.doorW / 100, M.door, -W / 2 + .5, -bh + P.doorH / 200, -2, base);
+  label(`Door ${P.doorW}×${P.doorH} cm`, '', new THREE.Vector3(-W / 2 + .5, -bh + P.doorH / 100 + .3, -2), base); }
+if (P.tank) { const fits = !P.ceiling || P.tank <= P.ceiling - .05;
+  mesh(new THREE.CylinderGeometry(.42, .42, P.tank, 40), new THREE.MeshStandardMaterial({color: fits ? '#f2f2f0' : '#E5484D',
+    emissive: fits ? '#000' : '#4a0b0d', roughness: .3}), 1.5, -bh + P.tank / 2, 1, base);
+  label(fits ? `Tank ${P.tank} m fits` : `Tank ${P.tank} m > ceiling ${P.ceiling} m → low tank`, fits ? 'ok' : 'warn', new THREE.Vector3(1.5, .5, 1), base); }
+if (P.ceiling) label(`Ceiling ${P.ceiling} m`, 'mint', new THREE.Vector3(-1.5, -.2, -1), base);
 
-// legend
-document.getElementById('legend').innerHTML =
-  `<b>Built from the checklist</b><br>Roof ${P.pitch}° · faces ${P.orient === 'ew' ? 'east + west' : 'south'} · ${P.floors} floors<br>` +
+document.getElementById('legend').innerHTML = `<b>Built from the conversation</b><br>Roof ${P.pitch}° · faces ${P.orient === 'ew' ? 'east + west' : 'south'} · ${P.floors} floors<br>` +
   `${P.panels} modules ≈ ${P.kwp} kWp` + (P.nd ? ` · neighbour ${P.nd} m` : '') +
-  (P.tank ? `<br>Basement: door ${P.doorW}×${P.doorH} cm, ceiling ${P.ceiling} m, tank ${P.tank} m` : '') +
-  `<br><span style="color:#6b6862">drag to rotate · scroll to zoom</span>`;
+  (P.tank ? `<br>Basement: door ${P.doorW}×${P.doorH} cm · ceiling ${P.ceiling} m · tank ${P.tank} m` : '') +
+  `<br><span style="color:#6b6862">Illustrative geometry · drag to rotate · scroll to zoom</span>`;
 
-// ---------- camera: fly-in, then orbit
+// ---------- camera, modes
 const controls = new OrbitControls(cam, ren.domElement);
-controls.target.set(0, H * .55, 0); controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = .8;
-controls.maxPolarAngle = Math.PI / 2.05; controls.minDistance = 8; controls.maxDistance = 90;
-const near = innerWidth / innerHeight < 1.7 ? 1.08 : 1;   // narrow frames (phone, app column): come closer
-const start = new THREE.Vector3(60, 45, 70), end = new THREE.Vector3(22, 17, 21).multiplyScalar(near);
-cam.position.copy(start); let t0 = performance.now();
+controls.target.set(0, H * .55, 0); controls.enableDamping = true; controls.autoRotate = true; controls.autoRotateSpeed = .6;
+controls.maxPolarAngle = Math.PI / 2.06; controls.minDistance = 8; controls.maxDistance = 80;
+const near = innerWidth / innerHeight < 1.7 ? 1.1 : 1;
+const start = new THREE.Vector3(55, 34, 62), end = new THREE.Vector3(20, 11, 23).multiplyScalar(near);
+cam.position.copy(start); const t0 = performance.now();
 function setMode(cut) {
-  wallM.opacity = cut ? .18 : 1; roofM.transparent = cut; roofM.opacity = cut ? .25 : 1; base.visible = cut;
-  groundCut.visible = !cut; groundM.opacity = cut ? .28 : 1; groundM.depthWrite = !cut; panM.transparent = cut; panM.opacity = cut ? .3 : 1;
-  controls.target.set(0, cut ? -.8 : H * .55, 0);
+  [M.plaster, M.roof, M.frame, M.glass, M.shutter, M.panel, M.alu, M.door].forEach(m => { m.transparent = cut; m.opacity = cut ? .16 : 1; m.depthWrite = !cut; });
+  M.grass.transparent = cut; M.grass.opacity = cut ? .25 : 1; M.grass.depthWrite = !cut;
+  base.visible = cut; controls.target.set(0, cut ? -.8 : H * .55, 0);
   document.getElementById('ext').classList.toggle('on', !cut); document.getElementById('cut').classList.toggle('on', cut);
 }
 document.getElementById('ext').onclick = () => setMode(false);
 document.getElementById('cut').onclick = () => setMode(true);
 document.getElementById('spin').onclick = e => { controls.autoRotate = !controls.autoRotate; e.target.classList.toggle('on'); };
+document.getElementById('lab').onclick = e => { document.body.classList.toggle('nolabels'); e.target.classList.toggle('on'); };
 if (q.get('mode') === 'cut') setMode(true);
 (function loop(now) {
-  const k = Math.min(1, (now - t0) / 2600), e = 1 - Math.pow(1 - k, 3);
+  const k = Math.min(1, (now - t0) / 3200), e = 1 - Math.pow(1 - k, 3);
   if (k < 1) cam.position.lerpVectors(start, end, e);
   controls.update(); ren.render(scene, cam); lab.render(scene, cam); requestAnimationFrame(loop);
 })(performance.now());

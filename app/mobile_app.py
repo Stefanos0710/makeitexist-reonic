@@ -351,8 +351,14 @@ def screen_house() -> None:
     roof_flags = [f for f in res.flags if f.level == "high" and re.search(r"asbestos|roof", f.text, re.I)]
     status = pitch_r.status if pitch_r else "missing"
 
-    # 1) the data-driven 3D model: roof, panels, heat pump, neighbour, basement access (cut-away)
-    components.iframe(building3d.house_url(bf, pitch, kwp, status, bool(roof_flags)), height=520)
+    # 1) interactive 3D model (from the conversation) or photo-real ElevenLabs views (illustrations)
+    gallery = Path(f"app/static/visits/{ss.visit}/gallery.json")
+    modes = ["3D · interactive"] + (["Photo-real views"] if gallery.exists() else [])
+    mode = st.segmented_control("View", modes, default=modes[0], key="house_mode", label_visibility="collapsed")
+    if mode == "Photo-real views":
+        components.iframe(f"/app/static/gallery.html?data=/app/static/visits/{ss.visit}/gallery.json", height=560)
+    else:
+        components.iframe(building3d.house_url(bf, pitch, kwp, status, bool(roof_flags)) + "&v=2", height=560)
 
     # 2) the numbers behind it, each from the conversation
     address = media.get("address", "Freising, Germany")
@@ -385,10 +391,6 @@ def screen_house() -> None:
         colour = building3d.STATUS_COLOUR["danger" if roof_flags else status]
         st.markdown("<div class='h2'>Location<small>OpenStreetMap 3D · demo address</small></div>", unsafe_allow_html=True)
         components.iframe(building3d.map_url(geo[0], geo[1], "The site", facts[:4], colour), height=320)
-    if media.get("image"):
-        st.markdown("<div class='h2'>After installation<small>illustration</small></div>"
-                    f"<div class='render stage' style='height:42vh'><img src='{src(media['image'])}'/>"
-                    "<div class='badge'>Illustration · ElevenLabs render</div></div>", unsafe_allow_html=True)
     dock("The house", "3D model from the conversation", "Checklist  →", lambda: go("checklist"), "house")
 
 
