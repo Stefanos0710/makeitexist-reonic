@@ -111,11 +111,20 @@ from the model and are approximate (pointing at the thing, not pixel-exact segme
 measures how well each model points (IoU with the golden boxes). Problems that concern the whole photo (too dark,
 blur) have no box and are listed as "whole photo".
 
-**Model.** Default `gpt-6.2-sol` (gpt-5 is deprecated and returns 404). Picked with `eval/compare_models.py` on 23
-photos: luna / terra / sol / astra all point at the right region for 84-88 % of the hand-drawn boxes and none
-guessed a number; sol and astra got every checklist value of our test visits right, sol at a quarter of astra's
-price (~$0.009 per photo). gpt-6-luna is ~18x cheaper and a good fit for plain photo sorting. Results are cached in
-`out/cache/`: delete it after changing the prompt.
+**Model.** Default `gpt-6.2-sol` (gpt-5 is deprecated and returns 404). Picked with `eval/compare_models.py`,
+first live run 2026-12-11 on 23 photos (16 electrical), ~$1.11 in total:
+
+| model | fields | critical fields | guessed numbers | boxes hit (IoU >= 0.3) | checklist values / status | median latency | $ / 100 photos |
+|---|---|---|---|---|---|---|---|
+| gpt-6-luna | 93% | 88% | 0 | 86% | 92% / 92% | 5.1 s | 0.05 |
+| gpt-6.1-terra | 93% | 88% | 0 | 84% | 92% / 92% | 5.8 s | 0.45 |
+| **gpt-6.2-sol** | 94% | 90% | 0 | 86% | **100% / 100%** | 6.1 s | 0.90 |
+| gpt-6.2-astra | 95% | 93% | 0 | 88% | 100% / 100% | 7.5 s | 3.44 |
+
+sol gets every checklist answer of our test visits right at a quarter of astra's price. terra never commits on
+"free meter space" (answers null), which turns a modern cabinet into "Not sure". gpt-6-luna is ~18x cheaper and
+fine for plain photo sorting. Flag recall is 92% for all models because the asbestos flag (roof agent) is not built
+yet. Results are cached in `out/cache/`: delete it after changing the prompt.
 
 **Any agent can use this:** set `region` / `box` (0-1 fractions, `[x_min, y_min, x_max, y_max]`) on your photo
 `Evidence` and `copilot.annotate.annotate(photos, items, flags)` draws it.
@@ -131,4 +140,8 @@ transcripts and the brief are **not committed** (public repo): `scripts/setup_da
 OneDrive folder/zip Reonic shared (photos downscaled to 1280 px). The checklist and our own labels are committed.
 
 ## Known limitations
+
+- Electrical vision: some non-electrical photos (existing PV roof, wall with a pipe) come back as
+  `other_electrical` instead of `not_electrical`; harmless for the answers, but they get no "not relevant" banner.
+
 _(fill in before submission: where it still fails)_
