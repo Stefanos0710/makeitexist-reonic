@@ -32,9 +32,15 @@ import {
   ToastDock,
   type ToastItem,
 } from "../design-system";
-import { CameraScreen } from "../components/CameraScreen";
+import {
+  CameraScreen,
+  type RealRoofCapturePayload,
+} from "../components/CameraScreen";
 import { SettingsAddressSheet } from "../components/SettingsAddressSheet";
 import { EngineerExportModal } from "../components/EngineerExportModal";
+import { Roof3DFieldCard } from "../components/roof/Roof3DFieldCard";
+import type { CardId } from "../components/roof/roofTypes";
+import { analyzeRoofLive } from "../api/roofApi";
 import type {
   CalloutFlag,
   CameraScenarioId,
@@ -200,7 +206,176 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     }));
   };
 
-  // --- SIMULATED ASYNC BACKGROUND PIPELINES ---
+  // --- REAL LIVE ROOF AI PIPELINE (POST /api/roof-tile/analyze) ---
+
+  const handleCaptureRealRoof = async (payload: RealRoofCapturePayload) => {
+    setCameraOpen(false);
+    const jobId = `roof-live-${Date.now()}`;
+
+    pushOrReplaceJob({
+      id: jobId,
+      kind: "analyzing",
+      eyebrow: "Live Roof Tile AI",
+      title: `Analyzing ${payload.label}…`,
+      subtitle: "Running OpenAI Vision + Text roof pipeline",
+      affectedItemIds: [],
+    });
+
+    try {
+      const res = await analyzeRoofLive({
+        file: payload.file,
+        presetId: payload.presetId,
+        transcript: payload.transcript,
+      });
+
+      // Stage 1 gatekeeper blocked (non-roof or too blurry to classify)
+      if (res.gatekeeper_blocked) {
+        supersedeAndResolveJob(jobId, {
+          kind: "warning",
+          eyebrow: "Roof Gatekeeper · Quality Check",
+          title: "! Roof photo unreadable",
+          subtitle: res.gatekeeper_message || "Retake closer roof photo",
+          affectedItemIds: [],
+          isBlurryRetake: true,
+        });
+        return;
+      }
+
+      const cardToItemId: Record<CardId, string> = {
+        tile_type: "roof_tile_type",
+        mossiness: "roof_mossiness",
+        roof_condition: "roof_condition",
+      };
+
+      const itemPatch: Record<string, Partial<ChecklistItemData>> = {};
+      const affectedIds: string[] = [];
+      let hasConflict = false;
+
+      for (const card of res.cards) {
+        const targetId = cardToItemId[card.card_id];
+        if (!targetId) continue;
+        affectedIds.push(targetId);
+
+        if (card.status === "conflict" && card.conflict) {
+          hasConflict = true;
+          itemPatch[targetId] = {
+            value: "Conflict — pick correct option",
+            status: "conflict",
+            confidence: card.confidence,
+            evidenceSummary: card.reasoning,
+            conflictChoices: [
+              {
+                sourceLabel: "Photo AI",
+                sourceType: "photo",
+                value: card.conflict.photo_value,
+              },
+              {
+                sourceLabel: "Note / Transcript",
+                sourceType: "transcript",
+                value: card.conflict.transcript_value,
+              },
+            ],
+          };
+        } else {
+          const picked = card.preselected_value ?? card.ai_suggested_value ?? undefined;
+          itemPatch[targetId] = {
+            value: picked,
+            status:
+              card.status === "filled" && card.can_one_tap_confirm
+                ? "ai_preliminary"
+                : "needs_review",
+            confidence: card.confidence,
+            evidenceSummary: card.reasoning,
+            conflictChoices: undefined,
+          };
+        }
+      }
+
+      patchItems(itemPatch);
+
+      // Map real asbestos alert + planner flags into CalloutBanner
+      const mappedFlags: CalloutFlag[] = [];
+      const visionModel = res.pipeline_trace?.model_vision || "Vision AI";
+
+      if (res.asbestos_alert?.triggered) {
+        mappedFlags.push({
+          id: "roof-flag-asbestos",
+          sectionId: "roof",
+          tone: "danger",
+          title: res.asbestos_alert.title || "Possible Asbestos Roof Detected",
+          tags: [
+            "ASBESTOS RISK",
+            `${Math.round(res.asbestos_alert.confidence * 100)}%`,
+            visionModel,
+          ],
+          details: res.asbestos_alert.message,
+        });
+      }
+
+      for (const f of res.flags ?? []) {
+        if (f.category === "asbestos" && res.asbestos_alert?.triggered) continue;
+        if (f.level === "low") continue;
+        mappedFlags.push({
+          id: `roof-flag-${f.id}`,
+          sectionId: "roof",
+          tone: f.level === "high" ? "danger" : "gold",
+          title: f.title,
+          tags: [f.category.replace(/_/g, " ").toUpperCase(), visionModel],
+          details: f.text,
+        });
+      }
+
+      const topCallout = mappedFlags[0];
+      if (mappedFlags.length > 0) {
+        onUpdateVisit((prev) => ({
+          ...prev,
+          flags: [
+            ...mappedFlags,
+            ...prev.flags.filter((existing) => existing.sectionId !== "roof"),
+          ],
+        }));
+      }
+
+      const tileCard = res.cards.find((c) => c.card_id === "tile_type");
+      const tilePick = tileCard?.preselected_value ?? tileCard?.ai_suggested_value;
+
+      supersedeAndResolveJob(jobId, {
+        kind: hasConflict || topCallout?.tone === "danger" ? "conflict" : "ready",
+        eyebrow: `Live Roof AI · ${visionModel}`,
+        title: hasConflict
+          ? "Roof Conflict · Photo vs. Note"
+          : tilePick
+          ? `Roof: ${tilePick}`
+          : "Roof Analysis Ready",
+        subtitle: hasConflict
+          ? "1 conflict · Tap to pick"
+          : `${affectedIds.length} 3D roof items · Tap to confirm`,
+        affectedItemIds: affectedIds,
+        callout: topCallout,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Roof backend unreachable";
+      supersedeAndResolveJob(jobId, {
+        kind: "warning",
+        eyebrow: "Roof AI Error",
+        title: "Roof AI unavailable",
+        subtitle: msg,
+        affectedItemIds: [],
+        callout: {
+          id: `roof-err-${Date.now()}`,
+          sectionId: "roof",
+          tone: "gold",
+          title: "Live Roof AI could not run",
+          summary: msg,
+          tags: ["Check OPENAI_API_KEY", "Backend :8000"],
+          details:
+            "Make sure roof_tiles_classifications/backend is running on port 8000 with a valid OPENAI_API_KEY in roof_tiles_classifications/backend/.env.",
+        },
+      });
+    }
+  };
+
+  // --- SIMULATED ASYNC BACKGROUND PIPELINES (Teammates' Domains) ---
 
   const triggerAddressAnalysis = (address: string) => {
     onUpdateVisit((prev) => ({ ...prev, address, updatedAt: "Just now" }));
@@ -498,44 +673,88 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     subtitle: j.subtitle,
   }));
 
-  const renderRow = (item: ChecklistItemData) => (
-    <ChecklistRow
-      key={item.id}
-      icon={itemIcon(item.id)}
-      label={item.label}
-      value={item.value}
-      placeholder={item.placeholder}
-      inputKind={item.inputKind}
-      options={item.options}
-      status={item.status}
-      confidence={item.confidence}
-      evidenceSummary={item.evidenceSummary}
-      editableValue={item.editableValue ?? true}
-      conflictChoices={item.conflictChoices}
-      onConfirm={() => patchItems({ [item.id]: { status: "human_confirmed" } })}
-      onChangeValue={(next) =>
-        patchItems({
-          [item.id]: {
-            value: next,
-            status: "human_confirmed",
-            conflictChoices: undefined,
-          },
-        })
-      }
-      onResolveConflict={(chosen) =>
-        patchItems({
-          [item.id]: {
-            value: chosen,
-            status: "human_confirmed",
-            conflictChoices: undefined,
-          },
-        })
-      }
-    />
-  );
+  const ROOF_ITEM_TO_3D_CARD: Record<string, CardId> = {
+    roof_tile_type: "tile_type",
+    roof_mossiness: "mossiness",
+    roof_condition: "roof_condition",
+  };
+
+  const renderRow = (item: ChecklistItemData) => {
+    const card3d = ROOF_ITEM_TO_3D_CARD[item.id];
+    if (card3d && item.options) {
+      return (
+        <Roof3DFieldCard
+          key={item.id}
+          cardId={card3d}
+          icon={itemIcon(item.id)}
+          label={item.label}
+          options={item.options}
+          value={item.value}
+          status={item.status}
+          confidence={item.confidence}
+          evidenceSummary={item.evidenceSummary}
+          conflictChoices={item.conflictChoices}
+          onSelect={(opt) =>
+            patchItems({
+              [item.id]: {
+                value: opt,
+                status: "human_confirmed",
+                conflictChoices: undefined,
+              },
+            })
+          }
+          onConfirm={() => patchItems({ [item.id]: { status: "human_confirmed" } })}
+          onResolveConflict={(chosen) =>
+            patchItems({
+              [item.id]: {
+                value: chosen,
+                status: "human_confirmed",
+                conflictChoices: undefined,
+              },
+            })
+          }
+        />
+      );
+    }
+
+    return (
+      <ChecklistRow
+        key={item.id}
+        icon={itemIcon(item.id)}
+        label={item.label}
+        value={item.value}
+        placeholder={item.placeholder}
+        inputKind={item.inputKind}
+        options={item.options}
+        status={item.status}
+        confidence={item.confidence}
+        evidenceSummary={item.evidenceSummary}
+        editableValue={item.editableValue ?? true}
+        conflictChoices={item.conflictChoices}
+        onConfirm={() => patchItems({ [item.id]: { status: "human_confirmed" } })}
+        onChangeValue={(next) =>
+          patchItems({
+            [item.id]: {
+              value: next,
+              status: "human_confirmed",
+              conflictChoices: undefined,
+            },
+          })
+        }
+        onResolveConflict={(chosen) =>
+          patchItems({
+            [item.id]: {
+              value: chosen,
+              status: "human_confirmed",
+              conflictChoices: undefined,
+            },
+          })
+        }
+      />
+    );
+  };
 
   const buildingItem = visit.items.find((i) => i.id === "building_type");
-  const roofTileItem = visit.items.find((i) => i.id === "roof_tile_type");
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 px-4 pt-4 pb-32 sm:px-6">
@@ -666,14 +885,14 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         </div>
       </SectionCard>
 
-      {/* SECTION 03: ROOF & 3D GEOMETRY */}
+      {/* SECTION 03: ROOF & 3D GEOMETRY (LIVE AI + ROTATING 3D SWATCHES) */}
       <SectionCard
-        eyebrow="Section 03 · Roof & 3D Agent"
+        eyebrow="Section 03 · Live Roof AI & 3D Swatches"
         title="Roof Tiles & Condition"
         subtitle={
           visit.exteriorAngles > 0
             ? `360° Exterior: ${visit.exteriorAngles}/4 sides`
-            : "Tap tile or snap roof photo"
+            : "Tap any 3D swatch or snap a real roof photo"
         }
         icon={<CubeFocus size={22} weight="bold" />}
         iconTone="royal"
@@ -682,35 +901,20 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         collapsible
       >
         <div className="space-y-3">
-          {/* Quick visual tile picker */}
-          <div>
-            <p className="mb-2 text-xs font-extrabold tracking-wide text-[#586A9C] uppercase">
-              Quick Roof Tile Selection
-            </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {["Beaver tail", "Flat tile", "Pantile", "Frankfurt pan tile", "Other"].map(
-                (tile) => (
-                  <OptionTile
-                    key={tile}
-                    label={tile}
-                    aiRecommended={
-                      roofTileItem?.value === tile && roofTileItem.status === "ai_preliminary"
-                    }
-                    confirmed={
-                      roofTileItem?.value === tile && roofTileItem.status === "human_confirmed"
-                    }
-                    onClick={() =>
-                      patchItems({
-                        roof_tile_type: { value: tile, status: "human_confirmed" },
-                      })
-                    }
-                  />
-                )
-              )}
-            </div>
-          </div>
+          {visit.flags
+            .filter((f) => f.sectionId === "roof")
+            .map((flag) => (
+              <CalloutBanner
+                key={flag.id}
+                tone={flag.tone}
+                title={flag.title}
+                tags={flag.tags}
+                summary={flag.summary}
+                details={flag.details}
+              />
+            ))}
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {itemsBySection.roof.map(renderRow)}
           </div>
         </div>
@@ -944,6 +1148,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         open={cameraOpen}
         onClose={() => setCameraOpen(false)}
         onCaptureScenario={handleCaptureScenario}
+        onCaptureRealRoof={handleCaptureRealRoof}
       />
 
       {/* SETTINGS & ADDRESS MAP PIN SHEET */}

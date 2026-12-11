@@ -58,20 +58,25 @@ Sampled directly from the Reonic Hackathon brand theme (`src/design-system/token
 
 ---
 
-## 3. Core UX & Interaction Rules
+## 3. Core UX & Interaction Rules (HARD INVARIANTS)
 
 1. **Golden Rule (Never Block Capture):**
    - Any interaction can be abandoned at any moment to snap a photo or edit another section.
    - All unreviewed AI updates, blurry photo retakes, conflicts, and 360° exterior nudges live in **`ToastDock`** at the bottom.
-   - Every review dialog opens upward via **`ReviewSheet`** when tapping the toast and can always be compacted (`Minimize` / `Keep in queue`) right back into the toast without losing progress.
+   - Every review dialog opens upward via **`ReviewSheet`** when tapping the toast and can always be compacted (`Minimize` / `Keep AI`) right back into the toast without losing progress.
    - **`CameraFab`** stays pinned bottom-right at all times.
-2. **Yellow vs. Green Approval Semantics:**
+2. **Toast Queue = Live Step-by-Step Todo List (NOT Generic Notifications!):**
+   - **STRICTLY FORBIDDEN:** Never push meaningless status toasts (`"Saved!"`, `"Uploaded!"`, `"Done!"`). Every toast MUST map to real unresolved `affectedItemIds`, `isBlurryRetake`, `is360Prompt`, or a real `callout` flag.
+   - **Expandable Queue:** The bottom-left Stack button fans out the entire pending queue so the user can tackle steps in any order.
+   - **Two-Way Sync & Superseding:** `syncedToastStack` derives remaining items live from `visit.items`. Confirming/resolving an item in the Root Checklist shrinks or removes its toast automatically. When a newer conflict or extraction touches an item, `supersedeAndResolveJob()` strips that item from older toasts and deletes any older `"Needs verification"` toast that now has 0 items left.
+3. **Instant Visual Intuitiveness (Zero Paragraphs):**
+   - Every `<ChecklistRow>` uses a **2-part anatomy**: explicit Field Header on top + **directly tappable typed input box** below (`inputKind="date"` with calendar icon + quick quarters/date picker, `inputKind="select"` with tactile option pills, `inputKind="text"` with inline edit).
+   - Conflicts MUST render as side-by-side **`VS` cards** (`[🎤 Transcript] VS [📷 Photo AI]`), never text paragraphs.
+   - `<CalloutBanner>` uses 2–3 short scannable `tags` chips (`No SLS Switch`, `Legacy Fuses`, `Cabinet Upgrade`) + `?` button for full technical details.
+4. **Yellow vs. Green Approval Semantics:**
    - `ai_preliminary` → **Solar Gold (`#FFC043`)** chip + yellow-tinted row. Allowed at project finish, clearly marked as AI-filled.
    - `human_confirmed` → **Confirmed Green (`#16A34A`)** chip + green-tinted row. Triggered only when the user taps **Confirm**, edits a value, or resolves a conflict.
    - Dismissing/minimizing a sheet NEVER silently marks items as `human_confirmed`.
-3. **Decluttered by Default:**
-   - Confidence renders cleanly inside `<ConfidenceChip confidence={0.93} />` (`93%`).
-   - Evidence quotes, photo filenames, and technical norms stay hidden behind the collapsible `"Details & evidence"` toggle in `<ChecklistRow>` or the `?` button in `<CalloutBanner>`.
 
 ---
 

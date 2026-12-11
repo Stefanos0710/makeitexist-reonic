@@ -38,7 +38,30 @@ Load the team UX skill whenever implementing or modifying an agent, API endpoint
 
 ---
 
-## 3. Hard Repo Invariants
+## 3. Hard UI & Design System Invariants (ZERO-TOLERANCE FOR ALL UI AGENTS)
+
+> **READ THIS BEFORE TOUCHING ANY FILE IN `frontend/`.** Violations of these rules break the unified app and will be reverted.
+
+1. **NEVER Create Meaningless / Generic Toast Notifications:**
+   - `ToastDock` is **NOT** a notification bar for `"Saved!"`, `"File uploaded!"`, `"Processing complete!"`, or generic status popups.
+   - A toast in `ToastDock` is **ONLY** an actionable, unresolved review task in the expandable step-by-step queue (`affectedItemIds`, `isBlurryRetake`, `is360Prompt`, or a real `callout` flag).
+   - **Mandatory Live Two-Way Sync:** Every toast MUST derive its remaining items from live `visit.items`. If the user confirms/edits/resolves an item in the Root Checklist, the toast count MUST shrink immediately and **auto-disappear** when 0 items remain.
+   - **Mandatory Superseding:** When a newer source contradicts or updates an item (e.g. a transcript contradicts an earlier photo), the new unified **Conflict** toast MUST strip that `item_id` from older toasts and **delete** any older `"Needs verification"` toast that now has 0 items left. Never leave stale duplicate toasts in the stack.
+2. **NEVER Invent Convoluted Random Fields or Cluttered Paragraphs:**
+   - Every checklist item MUST map to a real Reonic checklist field inside one of the 5 sections (`building`, `site_geo`, `roof`, `electrical`, `voice_heating`). Do NOT dump debug fields, raw JSON blobs, or random extra checkboxes onto the screen.
+   - **Scan-in-1-Second Rule:** Dialogs, conflicts, and callouts MUST be immediately clear **without reading paragraphs**:
+     - Every field uses `<ChecklistRow>`'s **2-part anatomy**: explicit Field Header on top + **directly tappable typed input box** below (`inputKind="date"` with calendar icon + presets, `inputKind="select"` with pill options, `inputKind="text"` with inline edit). Never hide editing behind a tiny separate icon only.
+     - Conflicts MUST use the visual side-by-side **`VS` cards** (`[🎤 Transcript] VS [📷 Photo AI]`), never text paragraphs.
+     - Callouts MUST use `<CalloutBanner>` with 2–3 short `tags` chips + expandable `?` button for technical details.
+3. **NEVER Breach the Design System (`frontend/src/design-system`):**
+   - **Colors:** Use ONLY `REONIC_COLORS` (`#071B71` Navy, `#13288A` Royal Blue, `#FFC043` Solar Gold, `#FFFFFF` White, `#F2F5FC` Light Canvas, `#16A34A` Confirmed Green, `#DC2626` Alert Red). Never invent random purples, teals, or custom gradients.
+   - **Icons:** Use ONLY `@phosphor-icons/react` with `weight="bold"`. Never mix thin-stroke icon sets or unstyled raw SVGs.
+   - **Components:** ALWAYS import `Button`, `CameraFab`, `IconBadge`, `StatusBadge`, `ConfidenceChip`, `SectionCard`, `CalloutBanner`, `OptionTile`, `ChecklistRow`, `ToastDock`, `ReviewSheet` from `frontend/src/design-system`. Never style raw `<button>` or custom modals by hand.
+   - **Golden Rule Reference Implementation:** Follow `frontend/src/screens/ChecklistHomeScreen.tsx` (specifically `handleCaptureRealRoof` + `supersedeAndResolveJob` + `syncedToastStack`) as the exact template when integrating your agent (`electrical`, `site_geo`, `voice`).
+
+---
+
+## 4. Hard Repo Invariants
 
 - **Shared contract:** Do NOT rename fields in `copilot/schema.py` without team agreement.
 - **Tracing:** Always import `openai` and `observe` from `copilot.tracing` (never directly) so Aditya's Langfuse tracing works automatically.

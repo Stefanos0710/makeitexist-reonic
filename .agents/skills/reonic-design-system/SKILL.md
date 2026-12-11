@@ -1,37 +1,64 @@
 ---
 name: reonic-design-system
-description: Design system, brand color tokens, heavy-stroke Phosphor Bold icon rules, and reusable React UI primitives for the Reonic Site Visit Copilot frontend. Load this skill whenever creating or editing UI screens, modals, checklists, or domain cards so all teammate screens stay 100% visually and behaviorally consistent.
+description: Strict Design System, brand color tokens, heavy-stroke Phosphor Bold icon rules, reusable React UI primitives, and hard UX anti-patterns for the Reonic Site Visit Copilot frontend. Load this skill BEFORE creating or editing any UI screen, toast, modal, checklist row, or domain integration.
 ---
 
-# Reonic Site Visit Copilot — UI Design System Skill
+# Reonic Site Visit Copilot — Strict UI Design System & Integration Skill
 
-Use this skill whenever building or modifying any frontend screen or component in `frontend/`.
+**Load this skill before touching any file in `frontend/`.** Every teammate's domain (`roof`, `electrical`, `site_geo`, `voice`) MUST plug into this exact system without deviating.
 
-## Mandatory Visual & Interaction Rules
+---
 
-1. **Exact Brand Palette (from Reonic slide theme):**
-   - Primary Deep Navy: `#071B71` (lip/border `#04104A`)
-   - Secondary Royal Blue: `#13288A` (hover `#1C36AD`)
-   - Solar Gold Accent: `#FFC043` (lip/border `#D4920E`, soft `#FFF6DC`)
-   - Crisp White cards `#FFFFFF` on light outdoor-readable canvas `#F2F5FC`
-   - Semantic Confirmed Green `#16A34A` and Alert Red `#DC2626`
-   - Import `REONIC_COLORS` from `src/design-system` — never invent ad-hoc brand hex codes.
+## 1. STRICTLY FORBIDDEN ANTI-PATTERNS (DO NOT DO THESE)
 
-2. **Heavy-Stroke Icons (`@phosphor-icons/react`):**
-   - Always use `@phosphor-icons/react` with `weight="bold"`. Do not mix thin-stroke icon packs.
-   - Wrap section and row icons in `<IconBadge>` so framing and contrast stay uniform.
+1. **NO Meaningless / Generic Toast Notifications:**
+   - NEVER push toasts like `"Photo uploaded!"`, `"Changes saved!"`, `"Address updated!"`, or `"Success!"`.
+   - `ToastDock` is an **expandable step-by-step review queue**, NOT a notification banner. Every toast MUST represent an unresolved review task (`affectedItemIds`, `isBlurryRetake`, `is360Prompt`, or a real `callout` flag).
+2. **NO Stale / Unsynced Toasts:**
+   - NEVER leave a toast in the queue after its items are confirmed/resolved in the Root Checklist.
+   - NEVER show BOTH an older `"Needs verification"` toast AND a newer `"Conflict"` toast for the same item. Always use `supersedeAndResolveJob()` so newer extractions/conflicts strip claimed `item_id`s from older toasts and delete empty superseded toasts.
+3. **NO Convoluted Random Items or Walls of Text:**
+   - NEVER add arbitrary debug cards, multi-paragraph explanations, or non-schema fields directly into checklist sections.
+   - Every checklist field MUST use `<ChecklistRow>` with explicit `inputKind` (`"text" | "date" | "select"`), a directly tappable value box, and concise labels.
+   - Every conflict MUST render as visual side-by-side **`VS` cards** (zero sentences to read).
+   - Every alert MUST render as `<CalloutBanner>` with 2–3 short `tags` chips and put technical norm text inside `details` behind the `?` button.
+4. **NO Design System Breaches:**
+   - NEVER write raw `<button>`, custom CSS colors outside `REONIC_COLORS`, thin-stroke icon libraries (`lucide-react`, Heroicons, raw SVGs), or blocking center modals.
+   - ALWAYS import primitives from `frontend/src/design-system` and icons from `@phosphor-icons/react` with `weight="bold"`.
 
-3. **Heavy Tactile Buttons & Clear Sectioning:**
-   - Always use `<Button>` (heavy 2px border + 4px tactile bottom lip, 40–56px touch targets) instead of raw `<button>`.
-   - Group every domain checklist or form block inside `<SectionCard>` (`surface="light"` for checklists, `surface="navy"` for hero/project banners).
+---
 
-4. **Reuse Canonical Primitives (Do Not Rebuild):**
-   - `src/design-system/index.ts` exports: `Button`, `CameraFab`, `SectionCard`, `IconBadge`, `StatusBadge`, `ConfidenceChip`, `CalloutBanner`, `OptionTile`, `ChecklistRow`, `ToastDock`, `ReviewSheet`.
-   - Every checklist item row MUST use `<ChecklistRow>` (with `evidenceSummary` collapsed by default).
-   - Critical domain warnings (e.g. outdated electrical cabinet, 360° exterior capture nudge) MUST use `<CalloutBanner>` with `details` behind the `?` button.
-   - All async review dialogs MUST expand from `<ToastDock>` via `<ReviewSheet>` and support minimizing back to the toast at any moment (Golden Rule).
+## 2. Exact Brand Palette & Typography
 
-5. **Reference & Live Preview:**
-   - Full API reference: `frontend/DESIGN_SYSTEM.md`
-   - Interactive component playground: `frontend/src/design-system/DesignSystemShowcase.tsx` (`npm run dev` in `frontend/` → `http://127.0.0.1:5174/`)
-   - Full UX flow & Golden Rule contract: `.agents/skills/reonic-ux-workflow/SKILL.md`
+- **Primary Deep Navy:** `#071B71` (lip/border `#04104A`)
+- **Secondary Royal Blue:** `#13288A` (hover `#1C36AD`, soft `#E6ECFF`, border `#C7D4F5`)
+- **Solar Gold Accent:** `#FFC043` (lip/border `#D4920E`, soft `#FFF6DC`, border `#F3C85C`)
+- **Pure White Cards:** `#FFFFFF` on **Field Light Canvas** `#F2F5FC`
+- **Semantic States:** Confirmed Green `#16A34A` (`soft: #E7F9EE`), Alert Red `#DC2626` (`soft: #FEE8E8`)
+- **Font:** `Plus Jakarta Sans` (`font-extrabold` for headers/values/buttons, `font-semibold` for hints)
+- **Tactile Physics:** `border-2` + `border-b-[4px]` + `.reonic-tactile` (`40–56px` touch targets).
+
+---
+
+## 3. Exact Integration Recipe for Teammates (Electrical / Site Geo / Voice)
+
+Follow `handleCaptureRealRoof` in `frontend/src/screens/ChecklistHomeScreen.tsx` verbatim:
+
+1. **Trigger from `CameraScreen` or Section Action** → close full-screen capture immediately so the user returns to the Home Checklist (Golden Rule).
+2. **Push an `"analyzing"` job** into `toastStack` via `pushOrReplaceJob({ id, kind: "analyzing", ... })`.
+3. **Call your backend endpoint** (proxied via `frontend/vite.config.ts`).
+4. **Patch `visit.items`** via `patchItems(...)` mapping your backend outputs to real `item.id`s with `status`:
+   - `confidence >= 0.70` → `"ai_preliminary"` (Solar Gold ✓)
+   - `confidence < 0.70` → `"needs_review"` (no pre-selected value)
+   - Source mismatch → `"conflict"` + `conflictChoices: [sourceA, sourceB]`
+   - Critical incompatibility → `"outdated"` + `CalloutFlag` with `tags` & `details`
+5. **Resolve the toast via `supersedeAndResolveJob(jobId, { kind, title, subtitle, affectedItemIds, callout })`**:
+   - Automatically removes superseded items from older toasts, deletes empty older toasts, and stays live-synced with `visit.items` via `syncedToastStack`.
+
+---
+
+## 4. Canonical References
+
+- Complete TypeScript props & token table: `frontend/DESIGN_SYSTEM.md`
+- Reference live integration (Roof AI + 3D swatches): `frontend/src/screens/ChecklistHomeScreen.tsx` & `frontend/src/components/roof/Roof3DFieldCard.tsx`
+- Interactive component playground: `frontend/src/design-system/DesignSystemShowcase.tsx` (`npm run dev` in `frontend/` → `http://127.0.0.1:5174/`)
