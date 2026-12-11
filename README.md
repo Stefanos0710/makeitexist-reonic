@@ -31,7 +31,7 @@ copilot/
   annotate.py            draws evidence boxes on photos (red flag / green answer / dimmed = not relevant)
   agents/
     base.py              VisitContext (input) and AgentOutput (items + flags)
-    photo_sorter/        Donghyun + Benno: photo -> category, checklist slot, quality
+    photo_sorter/        Donghyun: photo -> category, checklist slot, quality   (implemented)
     electrical/          Donghyun: meter cabinet, meters, service connection box   (implemented)
     roof/                Benno (3D part: Harismitha): tile type, moss, condition, asbestos (implemented)
     site_geo/            Stefano: Maps / Solar API, neighbours, property type
@@ -65,6 +65,16 @@ tests/                   pytest, runs offline without API keys
 
 Every agent returns `ItemResult` from [`copilot/schema.py`](copilot/schema.py):
 `{item_id, value, status: filled|missing|conflict|needs_human, confidence, evidence[], note}`.
+
+Team rules from [`docs/DEMO_WORKFLOW_SPEC.md`](docs/DEMO_WORKFLOW_SPEC.md) that the contract carries:
+- **Confidence gate 0.70** (`CONFIDENCE_GATE`): below it don't pre-select. `value=None`, `needs_human`, top-2
+  candidates in the note. The YAML rule engine applies it automatically (`engine.gate`).
+- `ItemResult.review_state` (`ai_estimate` | `confirmed_by_user` | `corrected_by_user`) and
+  `acknowledged_evidence_refs` are set by the API on human review; agents leave the defaults.
+- `Flag.code` (stable id for the UI, e.g. `outdated_cabinet`, `retake_photo`), `Flag.explanation` (the "?" details),
+  `Flag.append_note = {item_id, text}` (1-tap "Add to further notes"). `level: high` = critical, must be acknowledged
+  before Finish.
+- `Evidence.region` / `Evidence.box` (optional): where on the photo. `copilot/annotate.py` draws it.
 
 ## Setup
 
@@ -111,6 +121,23 @@ part of which photo a flag comes from. The sales rep sees what to retake, the en
 from the model and are approximate (pointing at the thing, not pixel-exact segmentation); `compare_models.py`
 measures how well each model points (IoU with the golden boxes). Problems that concern the whole photo (too dark,
 blur) have no box and are listed as "whole photo".
+
+**Spec alignment (`docs/DEMO_WORKFLOW_SPEC.md`).**
+- Beat 4: a meter photo made unreadable by glare / blur / darkness gets a `retake_photo` flag ("Too much glare to
+  read the meter number: please retake this photo.") pointing at the glare box, and `Meter number` becomes
+  `needs_human` (not `missing`, the photo exists). The photo sorter does the same for photo slots no agent owns.
+- Beat 5: wooden board or screw-in fuses -> ONE high callout `outdated_cabinet`: "Energy system appears to be heavily
+  outdated and incompatible", the reasons in `explanation`, every reason's box as evidence, and an `append_note`
+  for *More information about the building* (the example checklist has no electrical notes field).
+- Gate: "Meter change needed? = No" for a digital meter (60 %) and "Meter cabinet replacement = Not sure" (40 %)
+  are no longer pre-selected; they become `needs_human` with candidates.
+- `Meter cabinet number` (required) is read if a label is readable, else `missing` with what to photograph.
+
+**Photo sorter** (`copilot/agents/photo_sorter/`, step 1). One cheap vision call per photo (`detail: low`) ->
+category + quality issues -> `ctx.photo_labels` with the checklist slots. Domain agents skip photos the sorter put in
+another domain. The sorter fills only the photo slots no agent owns (heating system + nameplate, heat pump
+locations, wall penetrations, scaffolding). Offline (`SORTER_OFFLINE=1` or no key) it reads
+`data/images/LABELS.csv`. Model: `OPENAI_SORTER_MODEL`, default = `OPENAI_VISION_MODEL`.
 
 **Model.** Default `gpt-6.2-sol` (gpt-5 is deprecated and returns 404). Picked with `eval/compare_models.py`,
 first live run 2026-12-11 on 23 photos (16 electrical), ~$1.11 in total:
