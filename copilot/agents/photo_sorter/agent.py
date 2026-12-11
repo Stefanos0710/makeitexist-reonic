@@ -169,9 +169,17 @@ def run(ctx: VisitContext) -> AgentOutput:
         for iid, pid in _slot_parts(ctx.checklist_items, s.category):
             slots[iid][pid].append(s.file)
             ev[iid].append(Evidence(type="photo", file=s.file, quote=s.description or None, source_agent="photo_sorter"))
-    items = [ItemResult(item_id=iid, value={k: sorted(v) for k, v in parts.items()}, status="filled",
-                        confidence=0.85, evidence=ev[iid], source_agent="photo_sorter")
-             for iid, parts in slots.items()]
+    unusable = {s.file for s in sorted_ if any(i in UNUSABLE for i in s.quality_issues)}
+    items = []
+    for iid, parts in slots.items():
+        files = [f for v in parts.values() for f in v]
+        if all(f in unusable for f in files):   # AGENTS.md: unusable photo -> retake flag + item needs_human
+            items.append(ItemResult(item_id=iid, value={k: sorted(v) for k, v in parts.items()}, status="needs_human",
+                                    confidence=0.85, evidence=ev[iid], source_agent="photo_sorter",
+                                    note="Photo unusable (see the retake request): please retake it."))
+        else:
+            items.append(ItemResult(item_id=iid, value={k: sorted(v) for k, v in parts.items()}, status="filled",
+                                    confidence=0.85, evidence=ev[iid], source_agent="photo_sorter"))
 
     flags = []
     for s in sorted_:
@@ -179,6 +187,8 @@ def run(ctx: VisitContext) -> AgentOutput:
         if bad and s.category not in OWNED_BY_AGENTS and s.category in SLOTS:
             title = SLOTS[s.category][0]
             flags.append(Flag(level="high", code="retake_photo",
+                              explanation="The technician plans the installation from this photo. Retake it sharp, "
+                                          "with enough light and the whole subject in the frame.",
                               text=f"{UNUSABLE[bad[0]]}: please retake the photo for '{title}'.",
                               item_ids=[iid for iid, _ in _slot_parts(ctx.checklist_items, s.category)],
                               evidence=[Evidence(type="photo", file=s.file, quote=s.description or None,

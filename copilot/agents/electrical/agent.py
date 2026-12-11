@@ -153,11 +153,15 @@ def retake_flags(ctx: VisitContext, obs: list[ElectricalObservation]) -> list[Fl
         reason = UNUSABLE[found[0]] + (f" ({', '.join(found)})" if len(found) > 1 else "")
         if o.photo_type == "meter_closeup":
             what, titles = "to read the meter number", ["Meter number", "Photo of meter 1.8.0 (readable meter number and reading)"]
+            why = ("The grid operator registration needs the exact meter number and reading. Digits are never "
+                   "guessed: retake straight on, without flash, so no reflection covers the display.")
         else:
             what, titles = "to judge the meter cabinet", ["Meter cabinet replacement", "Photos of the meter cabinet"]
+            why = ("Whether the cabinet must be replaced (board, fuses, free meter place) can't be judged on this "
+                   "photo. Retake with the door open, the whole cabinet in the frame and enough light.")
         ids = [i.id for t in titles for i in _by_title(ctx.checklist_items, t)]
         flags.append(Flag(level="high", code="retake_photo", text=f"{reason} {what}: please retake this photo.",
-                          item_ids=ids, evidence=_photo_ev([o.file], by_file, DISPLAY_PROBLEM)))
+                          explanation=why, item_ids=ids, evidence=_photo_ev([o.file], by_file, DISPLAY_PROBLEM)))
     return flags
 
 

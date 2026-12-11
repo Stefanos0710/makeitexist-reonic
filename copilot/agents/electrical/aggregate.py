@@ -67,6 +67,8 @@ def aggregate(obs: list[ElectricalObservation]) -> tuple[dict, dict[str, list[di
             reasons.append("no free meter place"); backing += src["free_meter_space"]
         if is_old and any("ferraris" in o.meter_types for o in cab):
             reasons.append("electromechanical (Ferraris) meter")
+        if is_old and any(o.has_rcd is False for o in cab) and not any(o.has_rcd for o in cab):
+            reasons.append("no RCD (residual current device)")
         facts["outdated"] = is_old
         facts["outdated_reasons"] = ", ".join(reasons)
         src["outdated"] = backing

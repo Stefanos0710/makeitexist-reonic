@@ -38,6 +38,9 @@ def test_unusable_photo_gets_a_retake_flag(monkeypatch):
         PhotoSort(file=OIL_BOILER, category="heating_system", quality_issues=["blur"], confidence=0.8)])
     out = sorter.run(VisitContext(checklist_items=CL, photos=[IMG / OIL_BOILER]))
     f = out.flags[0]
+    assert f.level == "high" and f.explanation                                     # AGENTS.md beat 4
+    slot = next(r for r in out.items if TITLE[r.item_id] == "Photos of the current heating system")
+    assert slot.status == "needs_human" and "retake" in slot.note                  # photo exists but is unusable
     assert f.code == "retake_photo" and "too blurry" in f.text.lower() and f.evidence[0].file == OIL_BOILER
 
 

@@ -45,7 +45,7 @@ def test_old_house_cabinet_needs_replacement_and_fuse_not_guessed():
     t = flag_text(flags)
     callout = [f for f in flags if f.code == "outdated_cabinet"]      # spec beat 5: one red callout, reasons inside
     assert len(callout) == 1 and callout[0].level == "high"
-    assert "wooden board" in t and "screw-in fuses" in t
+    assert "wooden board" in t and "screw-in fuses" in t and "no rcd" in t   # AGENTS.md beat 5 reasons
     assert callout[0].append_note and "outdated" in callout[0].append_note.text
     assert "closed cover" in t and "not guessed" in t               # Reonic: flag, don't invent
     assert not any(ROOF == e.file for r in items.values() for e in r.evidence)
@@ -76,6 +76,7 @@ def test_two_meters_left_to_human_and_bad_photos_flagged():
     assert "2 meters" in t and "not readable" in t
     retake = [f for f in flags if f.code == "retake_photo"]          # spec beat 4: retake, pointing at the glare
     assert len(retake) == 1 and "glare" in retake[0].text.lower()
+    assert retake[0].level == "high" and retake[0].explanation        # AGENTS.md: high + "?" text
     assert [(e.file, e.region) for e in retake[0].evidence] == [(GLARE, "glare")]
     num = items["Meter number"]
     assert num.status == "needs_human" and "retake" in num.note.lower()   # not 'missing': the photo exists
