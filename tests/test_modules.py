@@ -175,8 +175,8 @@ def test_buildings_efh_is_filled_only_with_option_ids(monkeypatch):
     assert pt["status"] == "filled" and pt["confidence"] == contract.GOOD and pt["value"] == {"kind": "radio", "partId": "p-1", "text": "Single-family house"}
     gap = by_id(items, "a2aa5384")
     assert gap["value"]["partId"] == "p-2" and gap["status"] == "filled" and gap["confidence"] == contract.GOOD   # 7.4 m: measured, clear of the 5/10 m edges
-    near_edge = by_id(buildings.to_items({**raw, "nearest_neighbour_m": 9.2}, geo), "a2aa5384")
-    assert near_edge["status"] == "needs_human" and near_edge["value"]["partId"] == "p-2"                       # 0.8 m from the 10 m edge: a human decides
+    near_edge = by_id(buildings.to_items({**raw, "nearest_neighbour_m": 9.5}, geo), "a2aa5384")
+    assert near_edge["status"] == "needs_human" and near_edge["value"]["partId"] == "p-2"                       # 0.5 m from the 10 m edge: a human decides
     assert by_id(buildings.to_items({**raw, "match": "nearest"}, geo), "a2aa5384")["status"] == "needs_human"   # identity not confirmed
 
 
@@ -422,3 +422,193 @@ def test_site_plans_are_photo_suggestions_never_filled():
 
 def test_site_plans_missing_without_data():
     assert all(i["status"] == "missing" for i in buildings._site_plans(None, "", False))
+
+
+# ---------- building facts and scaffolding as filled ----------
+def _raw(**over):
+    base = {"match": "solar_box", "match_offset_m": 0.0, "attached": False, "nearest_neighbour_m": 9.0, "radius_m": 100,
+            "sides": {"north": 15, "south": 6.0, "east": 3.0, "west": 15},
+            "building": {"function": "Residential house", "roof_form": "Gable roof", "floors": 2, "height_m": 9.0, "eave_m": 6.0, "footprint_m2": 110.0}}
+    return {**base, **over}
+
+
+def _bmap(monkeypatch):
+    monkeypatch.setattr(contract, "_map", lambda: {"all_parts": {"bd6aa2b7": {"parts": [{"text": "Yes", "partId": "y"}, {"text": "No", "partId": "n"}]}}})
+
+
+def test_building_facts_filled_only_when_identity_confirmed():
+    geo = geo_for(DEMO[1])
+    ok = by_id(buildings.to_items(_raw(), geo), "c492d8da")
+    assert ok["status"] == "filled" and ok["confidence"] == contract.GOOD and ok["value"]["kind"] == "freetext"
+    assert by_id(buildings.to_items(_raw(match="nearest"), geo), "c492d8da")["status"] == "needs_human"
+    no_h = _raw(); no_h["building"] = {**no_h["building"], "height_m": None}
+    assert by_id(buildings.to_items(no_h, geo), "c492d8da")["status"] == "needs_human"
+
+
+def test_scaffolding_yes_filled_for_a_detached_house_with_room(monkeypatch):
+    _bmap(monkeypatch)
+    geo = geo_for(DEMO[1])
+    sc = by_id(buildings.to_items(_raw(), geo), "bd6aa2b7")
+    assert sc["status"] == "filled" and sc["value"]["text"] == "Yes" and sc["confidence"] == contract.GOOD
+    for bad in (_raw(attached=True), _raw(match="nearest"), _raw(sides={"north": 15, "south": 3, "east": 3, "west": 2}),   # attached / identity / one roomy side at most
+                _raw(building={**_raw()["building"], "eave_m": 15.0}), _raw(nearest_neighbour_m=4.0)):
+        i = by_id(buildings.to_items(bad, geo), "bd6aa2b7")
+        assert i["status"] == "needs_human" and (i["value"] is None or i["value"]["text"] == "Yes")
+
+
+# ---------- model3d (DSM -> height grid, roof face planes) ----------
+def _tif(arr):
+    import io as _io
+    import tifffile
+    b = _io.BytesIO()
+    tifffile.imwrite(b, arr, compression="deflate")
+    return b.getvalue()
+
+
+def _gable(noise=0.03, hc_error=0.0):
+    """A 10 x 8 m house, ridge east-west at 8 m, 40 degree faces, a 1 m chimney; surface in metres above the ground, x east, n north."""
+    import numpy as np
+    px, W, H = 0.25, 120, 120
+    x = (np.arange(W) - (W - 1) / 2) * px
+    n = -(np.arange(H) - (H - 1) / 2) * px
+    X, N = np.meshgrid(x, n)
+    t = np.tan(np.radians(40))
+    inside = (np.abs(X) <= 5) & (np.abs(N) <= 4)
+    rel = np.where(inside, 8 - t * np.abs(N), 0.0)
+    rel[(np.abs(X - 2) < 0.5) & (np.abs(N - 2) < 0.5)] += 1.0                  # chimney on the north face
+    rel = rel + np.random.default_rng(1).normal(0, noise, rel.shape)
+    segs = [{"pitch": 40, "az": 180, "xc": 0, "nc": -2, "hc": 8 - 2 * t + hc_error, "area": 52, "sun": 1100},
+            {"pitch": 40, "az": 0, "xc": 0, "nc": 2, "hc": 8 - 2 * t + hc_error, "area": 52, "sun": 800}]
+    return rel.astype(np.float32), inside.astype(np.uint8), px, segs, X, N
+
+
+def test_model3d_fit_faces_recovers_the_planes_and_leaves_the_chimney_alone():
+    import numpy as np
+    from maps_agent import model3d
+    rel, inside, px, segs, X, N = _gable()
+    grid, fitted, faces = model3d.fit_faces(rel, inside, px, segs)
+    assert [f["id"] for f in faces] == [1, 2]
+    south, north = faces
+    assert abs(south["pitch_deg"] - 40) < 0.8 and abs(south["azimuth_deg"] - 180) < 1.5 and abs(north["azimuth_deg"] % 360) < 1.5 or abs(north["azimuth_deg"] - 360) < 1.5
+    assert south["rmse_m"] < 0.06 and north["rmse_m"] < 0.1 and south["sun_kwh_kw"] == 1100
+    assert abs(south["area_m2"] - 10 * 4 / np.cos(np.radians(40))) < 3                      # about 52 m2
+    i, j = np.argmin(abs(X[0] - 0)), np.argmin(abs(N[:, 0] - (-2)))
+    assert grid[j, i] == 1                                                                   # a south-face pixel belongs to face 1
+    ci, cj = np.argmin(abs(X[0] - 2)), np.argmin(abs(N[:, 0] - 2))
+    assert grid[cj, ci] == 0 and fitted[cj, ci] == rel[cj, ci]                               # chimney: no face, measured height kept
+    assert np.abs(fitted - rel)[grid > 0].max() < 0.2                                        # fitted plane stays on the measured surface
+
+
+def test_model3d_fit_tolerates_a_wrong_solar_plane_height():
+    from maps_agent import model3d
+    rel, inside, px, segs, *_ = _gable(hc_error=0.3)           # Solar plane 30 cm off: the refit corrects it
+    _, _, faces = model3d.fit_faces(rel, inside, px, segs)
+    assert len(faces) == 2 and all(f["rmse_m"] < 0.12 for f in faces)
+
+
+def test_model3d_no_segments_no_faces():
+    from maps_agent import model3d
+    rel, inside, px, _, *_ = _gable()
+    grid, fitted, faces = model3d.fit_faces(rel, inside, px, [])
+    assert faces == [] and grid.max() == 0
+
+
+def test_model3d_target_region_is_the_component_under_the_roof_box():
+    import numpy as np
+    from maps_agent import model3d
+    mask = np.zeros((60, 60), np.uint8)
+    mask[10:20, 10:20] = 1                                     # target
+    mask[40:55, 40:55] = 1                                     # bigger building elsewhere, must not be picked
+    px = 0.25
+    x = lambda i: (i - 29.5) * px                              # noqa: E731
+    hint = (x(10), -(19 - 29.5) * px, x(19), -(10 - 29.5) * px)  # x0, n0, x1, n1 around the first block
+    t = model3d.target_region(mask, px, hint)
+    assert t[15, 15] == 1 and t[45, 45] == 0 and t.sum() == 100
+
+
+def test_model3d_decode_and_pack_heights_relative_to_the_ground():
+    import base64
+    import numpy as np
+    from maps_agent import model3d
+    rel, inside, px, segs, *_ = _gable(noise=0)
+    dsm = (rel + 520).astype(np.float32)
+    dsm[0, 0] = np.nan                                          # nodata hole
+    r, mask, rgb, ground, invalid = model3d._decode(_tif(dsm), _tif(np.zeros((120, 120, 3), np.uint8)), _tif(inside))
+    assert abs(ground - 520) < 0.05 and 0 < invalid < 0.01 and abs(r[0, 0]) < 0.1   # hole becomes flat ground, not invented relief
+    out = model3d.pack(r, mask, rgb, ground, {"w": 120, "h": 120}, px, (-5, -4, 5, 4), segs)
+    h = np.frombuffer(base64.b64decode(out["heights_b64"]), dtype="<i2").reshape(120, 120) / 100
+    assert abs(h.max() - 8.0) < 0.15 and len(out["faces"]) == 2 and out["rgb"].startswith("data:image/jpeg;base64,") and out["target_max_m"] >= 7.8
+
+
+def test_model3d_rejects_empty_or_mismatched_layers():
+    import numpy as np
+    from maps_agent import model3d
+    nan = np.full((4, 4), np.nan, dtype=np.float32)
+    with pytest.raises(contract.NoData):
+        model3d._decode(_tif(nan), _tif(np.zeros((4, 4, 3), np.uint8)), _tif(np.zeros((4, 4), np.uint8)))
+    with pytest.raises(contract.NoData):
+        model3d._decode(_tif(np.ones((4, 4), np.float32)), _tif(np.zeros((5, 4, 3), np.uint8)), _tif(np.zeros((4, 4), np.uint8)))
+
+
+# ---------- building facts and scaffolding as filled ----------
+def _raw(**over):
+    base = {"match": "solar_box", "match_offset_m": 0.0, "attached": False, "nearest_neighbour_m": 9.0, "radius_m": 100,
+            "sides": {"north": 15, "south": 6.0, "east": 3.0, "west": 15},
+            "building": {"function": "Residential house", "roof_form": "Gable roof", "floors": 2, "height_m": 9.0, "eave_m": 6.0, "footprint_m2": 110.0}}
+    return {**base, **over}
+
+
+def _bmap(monkeypatch):
+    monkeypatch.setattr(contract, "_map", lambda: {"all_parts": {"bd6aa2b7": {"parts": [{"text": "Yes", "partId": "y"}, {"text": "No", "partId": "n"}]}}})
+
+
+def test_building_facts_filled_only_when_identity_confirmed():
+    geo = geo_for(DEMO[1])
+    ok = by_id(buildings.to_items(_raw(), geo), "c492d8da")
+    assert ok["status"] == "filled" and ok["confidence"] == contract.GOOD and ok["value"]["kind"] == "freetext"
+    assert by_id(buildings.to_items(_raw(match="nearest"), geo), "c492d8da")["status"] == "needs_human"
+    no_h = _raw(); no_h["building"] = {**no_h["building"], "height_m": None}
+    assert by_id(buildings.to_items(no_h, geo), "c492d8da")["status"] == "needs_human"
+
+
+def test_scaffolding_yes_filled_for_a_detached_house_with_room(monkeypatch):
+    _bmap(monkeypatch)
+    geo = geo_for(DEMO[1])
+    sc = by_id(buildings.to_items(_raw(), geo), "bd6aa2b7")
+    assert sc["status"] == "filled" and sc["value"]["text"] == "Yes" and sc["confidence"] == contract.GOOD
+    for bad in (_raw(attached=True), _raw(match="nearest"), _raw(sides={"north": 15, "south": 3, "east": 3, "west": 2}),   # attached / identity / one roomy side at most
+                _raw(building={**_raw()["building"], "eave_m": 15.0}), _raw(nearest_neighbour_m=4.0)):
+        i = by_id(buildings.to_items(bad, geo), "bd6aa2b7")
+        assert i["status"] == "needs_human" and (i["value"] is None or i["value"]["text"] == "Yes")
+
+
+# ---------- model3d (DSM -> height grid) ----------
+def _tif(arr):
+    import io as _io
+    import tifffile
+    b = _io.BytesIO()
+    tifffile.imwrite(b, arr, compression="deflate")
+    return b.getvalue()
+
+
+def test_model3d_local_ground_follows_a_sloping_site():
+    import numpy as np
+    from maps_agent import model3d
+    rel, inside, px, segs, X, N = _gable(noise=0)
+    slope = (1.5 + 0.12 * (-N)).astype(np.float32)         # terrain 1.5 m above the crop minimum at the house, rising towards the north
+    rel2 = np.where(inside > 0, rel + 1.5 + 0.12 * 0, rel + slope)   # building stands on that ground, plus ground elsewhere
+    off = model3d.local_ground(rel2, inside, inside, px)
+    assert 0.5 < off < 1.9                                  # ground around the house (low percentile of a sloped ring), not 0
+    assert model3d.local_ground(rel2, inside, np.zeros_like(inside), px) == 0.0
+
+
+def test_model3d_pack_references_heights_to_the_ground_around_the_house():
+    import base64
+    import numpy as np
+    from maps_agent import model3d
+    rel, inside, px, segs, *_ = _gable(noise=0)
+    lifted = np.where(inside > 0, rel + 3.0, 3.0).astype(np.float32)     # whole scene 3 m above "ground 0" of the crop
+    segs = [{**s, "hc": s["hc"] + 3.0} for s in segs]
+    out = model3d.pack(lifted, inside, __import__("PIL.Image", fromlist=["Image"]).new("RGB", (120, 120)), 0.0, {"w": 120, "h": 120}, px, (-5, -4, 5, 4), segs)
+    h = np.frombuffer(base64.b64decode(out["heights_b64"]), dtype="<i2").reshape(120, 120) / 100
+    assert abs(out["ground_local_offset_m"] - 3.0) < 0.1 and abs(h.max() - 8.0) < 0.2 and len(out["faces"]) == 2

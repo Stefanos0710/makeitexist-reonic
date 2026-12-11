@@ -230,3 +230,13 @@ def test_pv_sources_disagree_needs_review(monkeypatch):
 
 def test_pv_imprecise_geocode_downgrades(monkeypatch):
     assert _pv("DETECTION_STATUS_NO_ARRAYS_DETECTED", False, monkeypatch=monkeypatch, precise=False)["status"] == "needs_human"
+
+
+def test_error_notes_never_contain_api_keys(monkeypatch):
+    _live_with_fixture_geocode(monkeypatch)
+
+    async def boom(client, geo):
+        raise RuntimeError("Client error for url 'https://x.googleapis.com/v1/a?radius=3&key=AIzaSECRET123&view=1'")
+    monkeypatch.setattr(solar, "fetch", boom)
+    d = asyncio.run(dossier.build_dossier(DEMO[1]))
+    assert "AIzaSECRET123" not in str(d) and "key=REDACTED" in d["raw"]["errors"]["solar"]

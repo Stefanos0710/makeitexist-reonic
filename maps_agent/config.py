@@ -41,4 +41,8 @@ def timeout_for(module):
     asks a model twice, the Bavarian WMS servers (heritage, priors) are sometimes slow."""
     if "MODULE_TIMEOUT_S" in os.environ:
         return timeout()
-    return {"vision": 30.0, "heritage": 15.0, "priors": 15.0}.get(module, timeout())
+    return {"vision": 30.0, "heritage": 15.0, "priors": 15.0, "geocode": 15.0, "solar": 15.0, "model3d": 30.0}.get(module, timeout())
+
+
+def lod3d_dir():
+    return Path(os.getenv("LOD3D_DIR") or ROOT / "data" / "lod2_3d")

@@ -41,9 +41,9 @@ Mock demo addresses (only these have fixtures for `MAPS_MOCK=1`, matched exactly
 | Item | Id | Module | Kind |
 |---|---|---|---|
 | Property type | `95a7efc3` | buildings | `filled` for a clear detached house or block, otherwise suggestion |
-| More information about the building | `c492d8da` | buildings | facts from LoD2 |
+| More information about the building | `c492d8da` | buildings | measured LoD2 facts, `filled` when the Solar roof confirms the building |
 | Distance to neighbouring buildings | `a2aa5384` | buildings | bucket from footprints, `filled` away from bucket edges |
-| Can scaffolding be put up? | `bd6aa2b7` | buildings | suggestion from the distance and eaves height |
+| Can scaffolding be put up? | `bd6aa2b7` | buildings | `Yes` is `filled` for a detached building (eaves at most 12 m, two sides with 4+ m free), otherwise suggestion; never `filled` with `No` |
 | Ownership | `f2e029d6` | buildings | guess for a detached single-family house, otherwise `missing` |
 | Heat pump location outdoors | `aaa8f15f` | buildings | photo plan: free space per compass side |
 | Scaffolding area | `b3d365c5` | buildings | photo plan: sides with room for scaffolding |
@@ -115,7 +115,18 @@ An item is `filled` only when evidence settles it and its option id exists in `c
 | Existing PV | Solar API detector and the aerial-image check agree (both "no PV" or detector sees PV) |
 | Is the building listed | The monument list has an entry with the same address (Yes), or no hit at the address point and the roof centre (No) |
 | Property type | LoD2 says residential, building identity confirmed by the Solar roof, and it is clearly a detached house (at most 2 storeys, at most 300 m²) or a block (4+ storeys) |
-| Neighbour distance | Building identity confirmed and the measured distance is at least 1.5 m away from a bucket edge (5/10/20/50 m) |
+| Neighbour distance | Building identity confirmed and the measured distance is at least 0.75 m away from a bucket edge (5/10/20/50 m) |
 | Solar thermal | "No" only, from the sharp 10 cm Solar image, two model runs agree with confidence 0.8 or more |
 
-Never `filled` (by design, no open source holds it): desired system size, ownership, hot water, meter cabinet, scaffolding, tile type, photo plan, free-text info. They stay suggestions for the site visit.
+Also `filled`: the building facts (storeys, height, roof form, footprint) and a scaffolding "Yes" under the rules in the table above. Best case on clean detached houses: 8 of 16.
+
+Never `filled` (by design, no open source holds it): desired system size, ownership, hot water, meter cabinet, tile type (the model's guess), and the three photo plans. They stay suggestions for the site visit.
+
+
+## 3D roof model
+
+`maps_agent/model3d.py` fetches the Google Solar API Data Layers (DSM elevation, RGB, building mask) around the roof and sends a compact height grid in `raw.model3d`
+(int16 centimetres above the local ground, 25 cm per pixel for roofs up to about 40 m). It is not a checklist item. The page renders it with three.js
+(loaded from a CDN, needs internet) in three modes: aerial image, roof faces coloured by the *measured* slope direction with pitch labels from the Solar API, and height.
+The target building is the mask area connected to the LoD2 outline. Trees, cars, fences and sheds are flattened because the vertical image smears over steep sides.
+Layers are cached 30 days like the other Solar data. Decoder: `tifffile` (PIL misreads Google's float32 GeoTIFF).

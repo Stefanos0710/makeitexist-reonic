@@ -9,7 +9,7 @@ import re
 
 import httpx
 
-from . import buildings, config, geocode, grid_operator, heritage, priors, solar, vision
+from . import buildings, config, geocode, grid_operator, heritage, model3d, priors, solar, vision
 from .contract import GOOD, HIGH, LOW, MEDIUM, ROOT, NoData, derived, fid, maps, missing, radio_opt, settle
 
 MODULES = {"solar": solar, "buildings": buildings, "grid_operator": grid_operator,
@@ -34,6 +34,11 @@ def fixture(address, module):
     return None
 
 
+def redact(text):
+    """httpx errors quote the request URL, which carries API keys (?key=...): never let them reach notes, errors or logs."""
+    return re.sub(r"(key|api_key|apikey|token)=[^&\s'\"]+", r"\1=REDACTED", text, flags=re.I)
+
+
 async def _call(name, mod, client, arg, address):
     """-> (raw | None, Fehlertext | None). Wirft nie."""
     try:
@@ -46,7 +51,7 @@ async def _call(name, mod, client, arg, address):
     except NoData as e:
         return None, f"{name}: {e}"
     except Exception as e:  # noqa: BLE001 - any module may fail, the rest keeps running
-        return None, f"{name}: error {type(e).__name__}: {e}"
+        return None, f"{name}: error {type(e).__name__}: {redact(str(e))}"
 
 
 def _all_missing(mod, note):
@@ -59,7 +64,7 @@ async def _module(name, mod, client, geo, address):
         try:
             return raw, mod.to_items(raw, geo), None
         except Exception as e:  # noqa: BLE001
-            err = f"{name}: evaluation failed ({type(e).__name__}: {e})"
+            err = f"{name}: evaluation failed ({type(e).__name__}: {redact(str(e))})"
             return raw, _all_missing(mod, err), err  # raw data stays for debugging
     err = err or f"{name}: empty response, no data for this address"
     return None, _all_missing(mod, err), err
@@ -137,7 +142,7 @@ async def build_dossier(address):
             try:
                 geo = geocode.parse(graw)
             except Exception as e:  # noqa: BLE001
-                err = f"geocode: Auswertung fehlgeschlagen ({type(e).__name__}: {e})"
+                err = f"geocode: Auswertung fehlgeschlagen ({type(e).__name__}: {redact(str(e))})"
         raw["geocode"] = graw
         if geo:
             lic.append(geocode.LICENSE)
@@ -145,8 +150,16 @@ async def build_dossier(address):
             solar_res = await _module("solar", solar, client, geo, address)
             box = solar.building_box(solar_res[0]) if solar_res[0] else None
             geo = dataclasses.replace(geo, hint=box) if box else geo
+            m3d_task = None if config.mock() else asyncio.create_task(_call("model3d", model3d, client, (geo, solar_res[0]), address))  # extra for the 3D view, not an item
             rest = await asyncio.gather(*(_module(n, m, client, geo, address) for n, m in MODULES.items() if n != "solar"))
             results = [solar_res, *rest]
+            if m3d_task:
+                m3d, m3d_err = await m3d_task
+                raw["model3d"] = m3d
+                if m3d_err:
+                    errors["model3d"] = m3d_err
+                if m3d:
+                    lic.append(model3d.LICENSE)
         else:
             errors["geocode"] = err or "geocode: empty response, address not found"
             why = f"Geocoding failed ({errors['geocode']}), no lookups without coordinates"
@@ -166,6 +179,7 @@ async def build_dossier(address):
     _crosscheck(items, raw)
     if geo:
         _resolve_pv(items, raw, geo)
+    raw["model3d"] = raw.get("model3d")
     return {"stage": "pre_visit", "mode": "mock" if config.mock() else "live", "address": address,
             "geo": geo and {"formatted": geo.formatted, "lat": geo.lat, "lng": geo.lng, "plz": geo.plz,
                             "city": geo.city, "state": geo.state, "precise": geo.precise, "hint": geo.hint, "view": geo.view_bbox()},

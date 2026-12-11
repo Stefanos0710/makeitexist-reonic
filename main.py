@@ -32,6 +32,11 @@ def index():
     return FileResponse(ROOT / "web" / "index.html")
 
 
+@app.get("/viewer3d.js")
+def viewer3d():
+    return FileResponse(ROOT / "web" / "viewer3d.js", media_type="text/javascript")
+
+
 @app.post("/maps/dossier")
 async def dossier(req: DossierRequest):
     d = await build_dossier(req.address.strip())
