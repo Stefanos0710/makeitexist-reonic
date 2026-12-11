@@ -1,0 +1,102 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Before You Leave · the house</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap">
+<style>
+  /* VaxVerify START Hack look: sepia-darkened footage, viewfinder grid, outlined chips, huge cream caps */
+  :root{--cream:#f4ecdc;--ink:#14110e;--mint:#A8EFC8;--coral:#FF9473;--amber:#FFD66B;--red:#E5484D}
+  html,body{margin:0;height:100%;background:#1a1612;color:var(--cream);font-family:Inter,'Helvetica Neue',Arial,sans-serif;overflow:hidden}
+  .shot{position:absolute;inset:0;opacity:0;transition:opacity .9s ease}
+  .shot.on{opacity:1}
+  .shot video,.shot img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:sepia(.35) saturate(.75) brightness(.62) contrast(1.05)}
+  .shot.on img.bg,.shot.on video{animation:push 9s ease-out forwards}
+  @keyframes push{from{transform:scale(1.03)}to{transform:scale(1.12)}}
+  .grid{position:absolute;inset:0;pointer-events:none;z-index:2;
+    background:linear-gradient(90deg,transparent calc(12% - 1px),rgba(244,236,220,.14) 12%,transparent calc(12% + 1px),transparent calc(88% - 1px),rgba(244,236,220,.14) 88%,transparent calc(88% + 1px)),
+               linear-gradient(0deg,transparent calc(20% - 1px),rgba(244,236,220,.14) 20%,transparent calc(20% + 1px),transparent calc(80% - 1px),rgba(244,236,220,.14) 80%,transparent calc(80% + 1px))}
+  header{position:absolute;left:12%;right:12%;top:22px;z-index:5}
+  .row1{display:flex;justify-content:space-between;align-items:center}
+  .logo{display:flex;align-items:center;gap:12px;font-weight:500;letter-spacing:.32em;font-size:clamp(14px,2.2vw,22px)}
+  .logo i{width:24px;height:24px;border:1.5px solid var(--cream);border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px}
+  .tagline{font-size:11px;font-weight:700;letter-spacing:.06em}
+  .row2{display:flex;align-items:center;gap:6px;margin-top:14px}
+  .row2 .rule{flex:1;height:1px;background:rgba(244,236,220,.75);margin:0 10px}
+  .ch{border:1px solid rgba(244,236,220,.8);padding:4px 7px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;background:transparent;color:var(--cream)}
+  .ch.on{background:var(--cream);color:var(--ink)}
+  .tag{background:var(--cream);color:var(--ink);padding:5px 8px;font-size:10px;font-weight:800;letter-spacing:.04em}
+  .credit{position:absolute;right:12%;bottom:22px;z-index:5;border:1px solid rgba(244,236,220,.8);padding:4px 7px;font-size:10px;font-weight:800;letter-spacing:.06em}
+  .body{position:absolute;left:12%;right:12%;top:26%;z-index:4}
+  h1{margin:0 0 18px;font-weight:900;font-size:clamp(40px,7.4vw,96px);line-height:.92;letter-spacing:-.01em;text-transform:uppercase;text-shadow:0 2px 30px rgba(0,0,0,.35)}
+  h1 em{font-family:'Instrument Serif',serif;font-weight:400;text-transform:none;letter-spacing:0}
+  h1 .w{display:inline-block;opacity:0;transform:translateY(30%);filter:blur(8px);transition:all .7s cubic-bezier(.2,.8,.2,1)}
+  .shot.on h1 .w{opacity:1;transform:none;filter:none}
+  .chips{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+  .c{display:flex;gap:10px;align-items:center;border:1px solid rgba(244,236,220,.75);background:rgba(20,17,14,.45);backdrop-filter:blur(4px);
+     padding:7px 10px;font-size:clamp(12px,1.5vw,15px);font-weight:700;letter-spacing:.02em;cursor:pointer;opacity:0;transform:translateX(-14px);transition:all .6s cubic-bezier(.2,.8,.2,1)}
+  .shot.on .c{opacity:1;transform:none}
+  .c::before{content:"";width:22px;height:1px;background:var(--cream)}
+  .c.warn{border-color:var(--red);background:rgba(229,72,77,.85)}.c.warn::before{background:#fff}
+  .c.conflict{border-color:var(--coral);color:var(--coral)}
+  .c .q{display:none;font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:16px;color:#fff;margin-left:6px}
+  .c.open .q{display:inline}
+  .cmp{position:absolute;left:12%;right:12%;bottom:60px;z-index:4;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.cmp::-webkit-scrollbar{display:none}
+  .cmp .k{flex:0 0 auto;width:120px;opacity:.7;background:rgba(20,17,14,.6);border:1px solid rgba(244,236,220,.4);transition:.3s}
+  .cmp .k.on{opacity:1;border-color:var(--mint);box-shadow:0 0 0 2px var(--mint)}
+  .cmp .k img,.cmp .k video{display:block;width:100%;height:68px;object-fit:cover}
+  .cmp .k span{display:block;font-size:10px;font-weight:800;padding:4px 6px;text-transform:uppercase;letter-spacing:.04em}
+  .bar{position:absolute;left:12%;right:12%;bottom:14px;z-index:5;display:flex;gap:4px}
+  .bar i{flex:1;height:2px;background:rgba(244,236,220,.25);overflow:hidden}.bar i b{display:block;height:100%;width:0;background:var(--cream)}
+  .bar i.on b{animation:fill var(--dur) linear forwards}@keyframes fill{to{width:100%}}
+  @media (max-width:640px){header,.body,.cmp,.bar{left:6%;right:6%}.credit{right:6%}.row2 .rule,.tagline{display:none}}
+</style></head><body>
+<div class="grid"></div>
+<header><div class="row1"><div class="logo"><i>✓</i>BEFORE YOU LEAVE</div><div class="tagline">EVIDENCE BEFORE YOU LEAVE</div></div>
+  <div class="row2" id="nav"></div></header>
+<div id="shots"></div>
+<div class="bar" id="bar"></div>
+<script>
+// ?data=/app/static/visits/<visit>/house.json  [&render=1 → window.render(t) seeks, no autoplay]
+const DUR = 7000, q = new URLSearchParams(location.search), RENDER = q.has('render');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let shots = [], idx = 0, timer, paused = RENDER;
+document.documentElement.style.setProperty('--dur', DUR + 'ms');
+const media = (m, kind, cls = '') => kind === 'video' || /\.mp4$/.test(m)
+  ? (cls ? `<video class="${cls}" src="${esc(m)}" muted loop playsinline preload="auto"></video>`
+         : `<video src="${esc(m)}#t=2" muted playsinline preload="metadata"></video>`)   // compare thumbnails: a still frame
+  : `<img class="${cls}" src="${esc(m)}">`;
+const words = t => t.split(/(<em>.*?<\/em>)/).flatMap(p => p.startsWith('<em>') ? [p] : p.split(' ').filter(Boolean).map(esc))
+  .map((w, i) => `<span class="w" style="transition-delay:${.1 + i * .09}s">${w}</span>`).join(' ');
+fetch(q.get('data')).then(r => r.json()).then(d => { shots = d.shots; build(); show(0); window.ready = true; });
+function build() {
+  const S = document.getElementById('shots'), N = document.getElementById('nav'), B = document.getElementById('bar');
+  shots.forEach((s, i) => {
+    const el = document.createElement('div'); el.className = 'shot'; el.id = 's' + i;
+    const chips = (s.chips || []).map((c, k) => `<div class="c ${c.status === 'warn' ? 'warn' : c.status === 'conflict' ? 'conflict' : ''}" style="transition-delay:${.6 + k * .14}s">`
+      + `${esc(c.text)}${c.quote ? `<span class="q">“${esc(c.quote)}”${c.meta ? ' · ' + esc(c.meta) : ''}</span>` : ''}</div>`).join('');
+    const cmp = s.compare ? `<div class="cmp">${s.compare.map(k => `<div class="k ${k.on ? 'on' : ''}">${media(k.media, '', '')}<span>${esc(k.label)}</span></div>`).join('')}</div>` : '';
+    el.innerHTML = media(s.media, s.kind, 'bg') + `<div class="body"><h1>${words(s.title)}</h1><div class="chips">${chips}</div></div>${cmp}`
+      + `<div class="credit">${esc(s.credit)}</div>`;
+    el.querySelectorAll('.c').forEach(c => c.onclick = () => c.classList.toggle('open'));
+    S.appendChild(el);
+    const b = document.createElement('button'); b.className = 'ch'; b.textContent = s.tab; b.onclick = () => { paused = true; show(i); }; N.appendChild(b);
+    const bi = document.createElement('i'); bi.innerHTML = '<b></b>'; B.appendChild(bi);
+  });
+  const rule = document.createElement('div'); rule.className = 'rule'; N.appendChild(rule);
+  const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = 'REONIC × CSEE × OPENAI'; N.appendChild(tag);
+}
+function show(i) {
+  idx = (i + shots.length) % shots.length;
+  document.querySelectorAll('.shot').forEach((e, k) => { e.classList.toggle('on', k === idx);
+    e.querySelectorAll('video').forEach(v => { if (k === idx && !RENDER) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); }); });
+  document.querySelectorAll('.ch').forEach((e, k) => e.classList.toggle('on', k === idx));
+  document.querySelectorAll('#bar i').forEach((e, k) => { e.classList.remove('on'); void e.offsetWidth; e.classList.toggle('on', k === idx && !paused); });
+  clearTimeout(timer); if (!paused) timer = setTimeout(() => show(idx + 1), DUR);
+}
+// frame-exact capture for the pitch film: render(t) shows shot floor(t/7) with its videos at the right time
+window.render = t => { const i = Math.floor(t * 1000 / DUR) % shots.length; if (i !== idx) show(i);
+  document.querySelectorAll('#s' + i + ' video').forEach(v => v.currentTime = (t * 1000 % DUR) / 1000 % (v.duration || 6)); };
+let sx = null;
+addEventListener('touchstart', e => sx = e.touches[0].clientX);
+addEventListener('touchend', e => { if (sx !== null && Math.abs(e.changedTouches[0].clientX - sx) > 50) { paused = true; show(idx + (e.changedTouches[0].clientX < sx ? 1 : -1)); } sx = null; });
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') { paused = true; show(idx + 1); } if (e.key === 'ArrowLeft') { paused = true; show(idx - 1); } });
+</script></body></html>

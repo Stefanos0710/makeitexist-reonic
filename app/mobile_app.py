@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
-from app import building3d  # noqa: E402
+from app import building3d, house_story  # noqa: E402
 from copilot.agents.base import VisitContext  # noqa: E402
 from copilot.agents.voice import agent as voice  # noqa: E402
 from copilot.agents.voice import assistant, building, simulate  # noqa: E402
@@ -388,9 +388,15 @@ def screen_house() -> None:
 
     # 1) interactive 3D model (from the conversation) or photo-real ElevenLabs views (illustrations)
     gallery = Path(f"app/static/visits/{ss.visit}/gallery.json")
-    modes = ["3D · interactive"] + (["Photo-real views"] if gallery.exists() else [])
+    have_media = Path("app/static/house/clips/outside.mp4").exists()       # scripts/fetch_house_media.py
+    modes = (["The house"] if have_media else []) + ["3D · analysis"] + (["Photo-real"] if gallery.exists() else [])
     mode = st.segmented_control("View", modes, default=modes[0], key="house_mode", label_visibility="collapsed")
-    if mode == "Photo-real views":
+    if mode == "The house":
+        # stock footage + Reonic sample photos + this visit's specs as callouts (app/house_story.py)
+        house_story.build(ss.visit, transcript(), res, bf)
+        components.iframe(f"/app/static/house/index.html?data=/app/static/visits/{ss.visit}/house.json&v={len(ss.notes)}",
+                          height=560)
+    elif mode == "Photo-real":
         components.iframe(f"/app/static/gallery.html?data=/app/static/visits/{ss.visit}/gallery.json", height=560)
     else:
         components.iframe(building3d.house_url(bf, pitch, kwp, status, bool(roof_flags)) + "&v=2", height=560)

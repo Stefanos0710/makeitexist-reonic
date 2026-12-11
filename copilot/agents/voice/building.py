@@ -17,7 +17,7 @@ from copilot.agents.voice.extract import Segment, _fmt, build_segments, offline
 from copilot.tracing import MODEL, observe
 
 CACHE = Path("out/cache/building")
-VERSION = "b2"
+VERSION = "b3"
 
 
 class Fact(BaseModel):
@@ -43,13 +43,26 @@ class BuildingFacts(BaseModel):
     room_ceiling_height_m: Fact     # room where the indoor unit / tank will stand
     tank_required_height_m: Fact    # height a standard tank needs, if mentioned
     neighbour_distance_m: Fact      # outdoor unit to neighbouring building
+    # for the house sequence (which clip / photo to show)
+    roof_tile_type: Literal["beaver tail", "flat tile", "pantile", "frankfurt pan tile", "corrugated fibre cement",
+                            "slate", "metal", "flat roof", "other", "unknown"]
+    roof_tile_quote: str
+    heating_type: Literal["gas boiler", "oil boiler", "electric", "district heating", "heat pump", "other", "unknown"]
+    heating_quote: str
+    meter_cabinet: Literal["old - needs replacement", "modern", "unknown"]
+    meter_cabinet_quote: str
+    active_meters: Fact
+    scaffold_notes: str             # where scaffolding can stand, as said ("" if not discussed)
+    scaffold_quote: str
 
 
 SYSTEM = """From a site-visit conversation, extract the building geometry a 3D model needs.
 Only what is said or measured in the conversation; null / "unknown" otherwise. Convert spoken numbers
 ("seventy-two wide" -> 72 cm, "two oh two" -> 2.02 m, "about fourteen metres" -> 14).
 room_ceiling_height_m is the ceiling of the boiler / technical room where the new indoor unit and tank will stand
-(usually measured in the basement), NOT a living-room ceiling measured earlier for the heat-load estimate. Every non-null value needs a
+(usually measured in the basement), NOT a living-room ceiling measured earlier for the heat-load estimate.
+roof_tile_type: what the tiles ARE (if the household guesses wrong and the consultant corrects it, take the correction).
+meter_cabinet "old - needs replacement" only if said (old cabinet, screw fuses, no space, "has to go"). Every non-null value needs a
 VERBATIM quote copied from the conversation (keep it short). Never guess."""
 
 
@@ -65,8 +78,11 @@ def _verified(facts: BuildingFacts, segs: list[Segment]) -> BuildingFacts:
     for k, v in data.items():
         if isinstance(v, dict) and v.get("quote") and _norm(v["quote"]) not in text:
             data[k] = {**v, **({"value": None} if "value" in v else {"present": None}), "quote": ""}
-    if data["roof_orientation_quote"] and _norm(data["roof_orientation_quote"]) not in text:
-        data["roof_orientation"], data["roof_orientation_quote"] = "unknown", ""
+    for field, quote, empty in [("roof_orientation", "roof_orientation_quote", "unknown"),
+                                ("roof_tile_type", "roof_tile_quote", "unknown"), ("heating_type", "heating_quote", "unknown"),
+                                ("meter_cabinet", "meter_cabinet_quote", "unknown"), ("scaffold_notes", "scaffold_quote", "")]:
+        if data[quote] and _norm(data[quote]) not in text:
+            data[field], data[quote] = empty, ""
     return BuildingFacts(**data)
 
 
