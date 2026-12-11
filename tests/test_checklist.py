@@ -15,11 +15,23 @@ def test_flatten_has_fillable_items():
 
 def test_rule_engine_old_cabinet():
     ctx = VisitContext(checklist_items=CL)
-    out = evaluate("electrical", {"fuse_type": "screw", "board_material": "wood", "hak_photo": False}, ctx)
+    out = evaluate("electrical", {"fuse_type": "screw", "board_material": "wood", "hak_photo": False,
+                                  "outdated": True, "outdated_reasons": "wooden board, screw-in fuses"}, ctx)
     vals = [i.value for i in out.items]
     assert vals == ["Yes"]
-    assert any(f.level == "high" for f in out.flags)
+    callout = next(f for f in out.flags if f.code == "outdated_cabinet")       # spec beat 5: one red callout
+    assert callout.level == "high" and "screw-in fuses" in callout.explanation
+    note_item = next(i for i in CL if i.title == "More information about the building")
+    assert callout.append_note.item_id == note_item.id and "outdated" in callout.append_note.text
     assert any("service connection box" in f.text for f in out.flags)
+
+
+def test_confidence_gate_below_70_is_not_preselected():
+    """Spec section 2: < 0.70 -> empty value, needs_human, top-2 candidates named."""
+    ctx = VisitContext(checklist_items=CL)
+    out = evaluate("electrical", {"has_ferraris": False}, ctx)          # digital meter rule: 'No' at 0.6
+    r = out.items[0]
+    assert r.value is None and r.status == "needs_human" and "No / Yes" in r.note
 
 
 def test_conflict_detected():

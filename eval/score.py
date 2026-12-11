@@ -23,7 +23,7 @@ def score(output: dict, expected: dict) -> dict:
         status_ok += got.get("status") == exp.get("status", "filled")
         if not same:
             misses.append({"item_id": iid, "expected": exp.get("value"), "got": v})
-    flag_text = " ".join(f["text"].lower() for f in output.get("flags", []))
+    flag_text = " ".join(f"{f['text']} {f.get('explanation') or ''}".lower() for f in output.get("flags", []))
     must = expected.get("must_flag", [])
     flag_hits = [m for m in must if m.lower() in flag_text]
     n = max(len(exp_items), 1)

@@ -7,8 +7,8 @@
   },
   "c72e7218-9c14-4299-84a9-f85a80aee8dc": {
    "title": "Meter change needed?",
-   "value": "No",
-   "status": "filled"
+   "value": null,
+   "status": "needs_human"
   },
   "2541a74d-d6fb-4c29-b866-1a159bdac688": {
    "title": "Photo of meter 1.8.0 (readable meter number and reading)",

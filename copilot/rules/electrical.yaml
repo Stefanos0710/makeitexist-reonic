@@ -22,7 +22,6 @@ rules:
       item: "Meter cabinet replacement"
       value: "Yes"
       confidence: 0.9
-      flag: {level: high, text: "Meter cabinet mounted on a wooden board: outdated, replacement needed before PV / heat pump."}
 
   - id: screw_fuses
     priority: 3
@@ -31,7 +30,6 @@ rules:
       item: "Meter cabinet replacement"
       value: "Yes"
       confidence: 0.85
-      flag: {level: high, text: "Screw-in fuses in the meter cabinet: old installation, replacement likely needed."}
 
   - id: no_free_meter_space
     priority: 3
@@ -40,6 +38,30 @@ rules:
       item: "Meter cabinet replacement"
       value: "Yes"
       confidence: 0.7
+
+  # Beat 5 of docs/DEMO_WORKFLOW_SPEC.md: ONE red callout for an outdated system (the reasons go in the "?"
+  # explanation, the boxes of every reason are its evidence), plus a 1-tap note for the engineer.
+  - id: outdated_system
+    priority: 4
+    when: [{fact: outdated, equals: true}]
+    then:
+      item: "Meter cabinet replacement"
+      value: "Yes"
+      confidence: 0.9
+      flag:
+        level: high
+        code: outdated_cabinet
+        text: "Energy system appears to be heavily outdated and incompatible"
+        explanation: "Seen on the photos: {outdated_reasons}. Cabinets like this have to be replaced before PV, a heat pump or a wallbox can be connected; the grid operator will not accept them."
+        append_note:
+          item: "More information about the building"
+          text: "Electrical: meter cabinet heavily outdated ({outdated_reasons}). Cabinet replacement needed before PV / heat pump installation."
+
+  - id: no_free_meter_space_only
+    when:
+      - {fact: free_meter_space, equals: false}
+      - {fact: outdated, equals: false}
+    then:
       flag: {level: medium, text: "No free meter place in the cabinet (needed for a second / bidirectional meter)."}
 
   - id: modern_cabinet
@@ -61,7 +83,7 @@ rules:
       value: "Not sure"
       status: needs_human
       confidence: 0.4
-      note: "Photo doesn't show enough to decide (free meter space / board unclear). An electrician should check."
+      note: "The photos don't show enough to decide (free meter place / board unclear). An electrician should check."
 
   # ---------------- Meter change needed? (Radio: Yes / No)
   - id: ferraris_meter
@@ -132,11 +154,6 @@ rules:
       flag: {level: low, text: "Existing wallbox found: include it in the load calculation and energy management."}
 
   # ---------------- Photo quality (planning documentation)
-  - id: photo_reflection
-    when: [{fact: q_reflection, equals: true}]
-    then:
-      flag: {level: low, text: "Reflection on a meter photo: reading not usable. Retake at an angle without flash."}
-
   - id: photo_dark
     when: [{fact: q_too_dark, equals: true}]
     then:

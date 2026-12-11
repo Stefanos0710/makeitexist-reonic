@@ -15,6 +15,7 @@ Field guide:
   clearly full; null if you cannot tell.
 - meter_location: the room the cabinet is in (basement, hallway, garage, utility room) if the surroundings show it.
   Never a position inside the cabinet ("left of the fuses" is wrong). null if the photo doesn't show the room.
+- meter_cabinet_number: a number / ID printed on a label of the meter cabinet, only if clearly readable.
 - obis_code / meter_reading_kwh / meter_number: copy exactly as printed, only if clearly readable. If the display
   is unreadable (glare, blur) leave null and add the quality issue.
 - service connection box: cover_closed=true if the cover hides the fuses. main_fuse_a only if a rating is

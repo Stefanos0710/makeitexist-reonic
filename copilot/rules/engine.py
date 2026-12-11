@@ -11,7 +11,11 @@ Rule format (see electrical.yaml):
       status: filled | needs_human | missing   (default filled)
       confidence: 0.8
       note: "text, may use {fact}"
-      flag: {level: high|medium|low, text: "may use {fact}"}
+      flag: {level: high|medium|low, text: "may use {fact}", code: outdated_cabinet,    # code etc. optional
+             explanation: "may use {fact}", append_note: {item: "<Freetext item title>", text: "..."}}
+
+Confidence gate (team rule, copilot/schema.py): an answer with confidence < 0.70 is not pre-selected. The item
+becomes needs_human with an empty value and the top-2 candidates in the note.
 """
 from __future__ import annotations
 
@@ -20,7 +24,7 @@ from pathlib import Path
 
 import yaml
 
-from copilot.schema import Evidence, Flag, ItemResult
+from copilot.schema import CONFIDENCE_GATE, Evidence, Flag, ItemResult, NoteSuggestion
 
 RULES_DIR = Path(__file__).parent
 
@@ -53,6 +57,19 @@ def load_rules(name: str) -> list[dict]:
     return yaml.safe_load((RULES_DIR / f"{name}.yaml").read_text())["rules"]
 
 
+def gate(res: ItemResult, options: list[str] = ()) -> ItemResult:
+    """Below CONFIDENCE_GATE: don't pre-select. Empty value, needs_human, top-2 candidates in the note."""
+    if res.value in (None, "", [], {}) or res.confidence >= CONFIDENCE_GATE:
+        return res
+    v = res.value
+    cands = ([o for o in options if o != "Not sure"] if v == "Not sure"
+             else [v] + [o for o in options if o not in (v, "Not sure")])[:2] if isinstance(v, str) else []
+    pct = f"{res.confidence:.0%}"
+    note = (f"Not sure enough to pre-fill ({pct} < 70%)." + (f" Top candidates: {' / '.join(cands)}." if cands else "")
+            + (f" {res.note}" if res.note else "") + " Please confirm.")
+    return res.model_copy(update={"value": None, "status": "needs_human", "note": note})
+
+
 def photo_evidence(refs: list, source_agent: str) -> list[Evidence]:
     """refs: file names, or dicts {file, region?, box?, note?} (a region on the photo). Deduplicated, stable order."""
     out, seen = [], set()
@@ -72,8 +89,10 @@ def evaluate(name: str, facts: dict, ctx=None, fact_sources: dict[str, list] | N
     from copilot.agents.base import AgentOutput
 
     title_to_ids: dict[str, list[str]] = defaultdict(list)
+    options: dict[str, list[str]] = {}
     for i in (ctx.checklist_items if ctx else []):
         title_to_ids[i.title].append(i.id)
+        options[i.id] = [p.get("text") for p in i.parts if p.get("text")]
     fact_sources = fact_sources or {}
     fmt = _Safe({k: v for k, v in facts.items()})
 
@@ -94,10 +113,17 @@ def evaluate(name: str, facts: dict, ctx=None, fact_sources: dict[str, list] | N
                 res = ItemResult(item_id=iid, value=t.get("value"), status=t.get("status", "filled"),
                                  confidence=t.get("confidence", 0.7), evidence=ev, source_agent=name,
                                  note=t["note"].format_map(fmt) if t.get("note") else None)
+                res = gate(res, options.get(iid, []))
                 prio = r.get("priority", 0)
                 if iid not in best or prio > best[iid][0]:
                     best[iid] = (prio, res)
         if "flag" in t:
-            flags.append(Flag(level=t["flag"]["level"], text=t["flag"]["text"].format_map(fmt), evidence=ev,
-                              item_ids=ids))
+            fl = t["flag"]
+            note = None
+            if fl.get("append_note"):
+                target = (title_to_ids.get(fl["append_note"]["item"]) or [fl["append_note"]["item"]])[0]
+                note = NoteSuggestion(item_id=target, text=fl["append_note"]["text"].format_map(fmt))
+            flags.append(Flag(level=fl["level"], text=fl["text"].format_map(fmt), evidence=ev, item_ids=ids,
+                              code=fl.get("code"), append_note=note,
+                              explanation=fl["explanation"].format_map(fmt) if fl.get("explanation") else None))
     return AgentOutput(items=[r for _, r in best.values()], flags=flags)

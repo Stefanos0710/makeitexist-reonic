@@ -67,6 +67,8 @@ class ElectricalObservation(BaseModel):
     free_meter_space: Optional[bool] = None   # empty slot / blank panel for an extra meter
     meter_location: Optional[str] = Field(None, description="The ROOM the cabinet is in (basement, hallway, garage, "
                                           "utility room), only if the photo shows it. Not a position inside the cabinet.")
+    meter_cabinet_number: Optional[str] = Field(None, description="ID / number printed on the meter cabinet, only "
+                                                "if clearly readable. Never guessed.")
     # --- meter close-up
     obis_code: Optional[Literal["1.8.0", "2.8.0"]] = None
     meter_reading_kwh: Optional[str] = None   # only if readable, never guessed

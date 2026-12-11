@@ -34,10 +34,11 @@ def _flag(out, words):
 
 def test_flags_point_at_the_region_they_come_from(tmp_path):
     _, out = _run(tmp_path, OLD_CABINET, HAK_CLOSED, GLARE, ROOF)
-    for words, region, file in [("wooden board", "wooden_board", OLD_CABINET),
-                                ("screw-in fuses", "screw_fuses", OLD_CABINET),
-                                ("closed cover", "closed_cover", HAK_CLOSED),
-                                ("reflection", "glare", GLARE)]:
+    callout = [e for e in _flag(out, "outdated").evidence if e.type == "photo"]
+    assert {(e.file, e.region) for e in callout} == {(OLD_CABINET, "wooden_board"), (OLD_CABINET, "screw_fuses"),
+                                                    (OLD_CABINET, "meter_cabinet")}   # board, fuses, full cabinet
+    for words, region, file in [("closed cover", "closed_cover", HAK_CLOSED),
+                                ("glare", "glare", GLARE)]:
         ev = [e for e in _flag(out, words).evidence if e.type == "photo"]
         assert [(e.file, e.region) for e in ev] == [(file, region)], words
         assert len(ev[0].box) == 4 and ev[0].box[0] < ev[0].box[2]
@@ -52,7 +53,7 @@ def test_annotate_marks_problems_red_and_irrelevant_photos(tmp_path):
     assert irrelevant == {ROOF}
     marks, notes = collect(out.items, out.flags, TITLE, context)
     kinds = {m.region: m.kind for m in marks[OLD_CABINET]}
-    assert kinds["screw_fuses"] == kinds["wooden_board"] == "problem"
+    assert kinds["screw_fuses"] == kinds["wooden_board"] == "problem"   # behind the outdated-system callout
     assert kinds["meter_ferraris"] == "evidence"                       # backs 'Meter change needed? = Yes'
     assert any("too dark" in n.lower() for n in notes[HAK_CLOSED])
     written = annotate(photos, out.items, out.flags, tmp_path / "ann", TITLE, context, irrelevant)

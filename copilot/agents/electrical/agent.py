@@ -23,7 +23,7 @@ from copilot.agents.electrical.schema import ElectricalObservation
 from copilot.agents.electrical.vision import observe_all
 from copilot.checklist import FlatItem
 from copilot.rules.engine import evaluate
-from copilot.schema import Evidence, ItemResult, PhotoLabel
+from copilot.schema import Evidence, Flag, ItemResult, PhotoLabel
 from copilot.tracing import observe
 
 ELECTRICAL_CATEGORIES = {"meter_cabinet_open", "meter_reading", "service_connection_box", "existing_wallbox"}
@@ -59,6 +59,22 @@ def fill_direct(ctx: VisitContext, obs: list[ElectricalObservation], facts: dict
 
     text_item("Meter number", "meter_number", "Meter number not readable on any photo. Ask for a close-up of the meter.")
     text_item("Meter location", "meter_location", "Meter location not visible from the photos.")
+    cab_no = next((o for o in obs if o.meter_cabinet_number), None)
+    for it in _by_title(items, "Meter cabinet number"):
+        out.append(ItemResult(item_id=it.id, value=cab_no.meter_cabinet_number if cab_no else None,
+                              status="filled" if cab_no else "missing", confidence=0.8 if cab_no else 0.0,
+                              evidence=_photo_ev([cab_no.file], by_file) if cab_no else [],
+                              note=None if cab_no else "No cabinet number readable on the photos. Ask for a close-up "
+                                                       "of the label on the cabinet.", source_agent="electrical"))
+    # Beat 4: the meter photo exists but quality hides the number -> not "missing", the human has to retake it
+    blurred = [o for o in unusable_photos(obs) if o.photo_type == "meter_closeup"]
+    if blurred and not facts.get("meter_number"):
+        for r in out:
+            if r.item_id in {i.id for i in _by_title(items, "Meter number")}:
+                r.status = "needs_human"
+                r.evidence = _photo_ev([o.file for o in blurred], by_file, DISPLAY_PROBLEM)
+                r.note = "Meter photo present but not readable (" + ", ".join(
+                    sorted({i for o in blurred for i in o.quality_issues})) + "). Please retake."
 
     def slot(title, files, missing_note, unreadable=False, tiers=()):
         for it in _by_title(items, title):
@@ -107,6 +123,43 @@ def fill_direct(ctx: VisitContext, obs: list[ElectricalObservation], facts: dict
     return out
 
 
+UNUSABLE = {"blur": "Too blurry", "reflection": "Too much glare", "too_dark": "Too dark", "too_bright": "Too bright",
+            "obstructed": "Partly hidden"}
+DISPLAY_PROBLEM = [("glare", "obstruction"), ("meter_display",)]
+
+
+def unusable_photos(obs: list[ElectricalObservation]) -> list[ElectricalObservation]:
+    """Photos whose job failed because of quality: a meter close-up without a readable reading, or a cabinet photo
+    where neither board nor fuses can be judged. (A closed cover is not a quality problem: own flag.)"""
+    out = []
+    for o in obs:
+        bad = set(o.quality_issues) & set(UNUSABLE)
+        if not bad:
+            continue
+        if o.photo_type == "meter_closeup" and not o.meter_reading_kwh:
+            out.append(o)
+        elif o.photo_type == "meter_cabinet_open" and o.board_material == "unknown" and o.fuse_type == "none_visible":
+            out.append(o)
+    return out
+
+
+def retake_flags(ctx: VisitContext, obs: list[ElectricalObservation]) -> list[Flag]:
+    """Beat 4 of docs/DEMO_WORKFLOW_SPEC.md: one 'please retake' flag per unusable photo, pointing at the problem
+    region, linked to the items that photo should have filled."""
+    by_file = {o.file: o for o in obs}
+    flags = []
+    for o in unusable_photos(obs):
+        reason = next(UNUSABLE[i] for i in UNUSABLE if i in o.quality_issues)
+        if o.photo_type == "meter_closeup":
+            what, titles = "to read the meter number", ["Meter number", "Photo of meter 1.8.0 (readable meter number and reading)"]
+        else:
+            what, titles = "to judge the meter cabinet", ["Meter cabinet replacement", "Photos of the meter cabinet"]
+        ids = [i.id for t in titles for i in _by_title(ctx.checklist_items, t)]
+        flags.append(Flag(level="medium", code="retake_photo", text=f"{reason} {what}: please retake this photo.",
+                          item_ids=ids, evidence=_photo_ev([o.file], by_file, DISPLAY_PROBLEM)))
+    return flags
+
+
 def _labels(obs: list[ElectricalObservation]) -> list[PhotoLabel]:
     cat = {"meter_cabinet_open": "meter_cabinet_open", "meter_cabinet_closed": "meter_cabinet_open",
            "meter_closeup": "meter_reading", "service_connection_box": "service_connection_box",
@@ -128,13 +181,15 @@ def annotation_context(obs: list[ElectricalObservation]):
 @observe(name="electrical")
 def run(ctx: VisitContext) -> AgentOutput:
     photos = [Path(p) for p in ctx.photos]
-    if ctx.photo_labels:  # photo_sorter ran: only look at electrical photos
-        keep = {l.file for l in ctx.photo_labels if l.category in ELECTRICAL_CATEGORIES}
-        photos = [p for p in photos if p.name in keep]
+    labels = list(ctx.photo_labels)   # snapshot: other agents append to ctx.photo_labels in parallel
+    if labels:  # skip only photos the photo_sorter explicitly put in a non-electrical category
+        known = {l.file for l in labels}
+        mine = {l.file for l in labels if l.category in ELECTRICAL_CATEGORIES}
+        photos = [p for p in photos if p.name not in known or p.name in mine]
     obs = observe_all(photos)
     facts, sources = aggregate(obs)
     decided = evaluate("electrical", facts, ctx, sources)
     direct = fill_direct(ctx, obs, facts)
-    if not ctx.photo_labels:
-        ctx.photo_labels.extend(_labels(obs))
-    return AgentOutput(items=decided.items + direct, flags=decided.flags)
+    have = {l.file for l in ctx.photo_labels}
+    ctx.photo_labels.extend(l for l in _labels(obs) if l.file not in have)
+    return AgentOutput(items=decided.items + direct, flags=decided.flags + retake_flags(ctx, obs))

@@ -9,6 +9,11 @@ from typing import Literal, Optional, Union
 from pydantic import BaseModel, Field
 
 Status = Literal["filled", "missing", "conflict", "needs_human"]
+# docs/DEMO_WORKFLOW_SPEC.md section 2: who stands behind a filled value (UI: yellow / green / green "Edited")
+ReviewState = Literal["ai_estimate", "confirmed_by_user", "corrected_by_user"]
+# Agreed team rule (spec section 2): an AI answer is only pre-selected at confidence >= 0.70. Below that the value
+# stays empty, status needs_human, and the note names the top candidates.
+CONFIDENCE_GATE = 0.70
 
 
 class Evidence(BaseModel):
@@ -32,13 +37,26 @@ class ItemResult(BaseModel):
     evidence: list[Evidence] = []
     note: Optional[str] = None
     source_agent: Optional[str] = None
+    # spec section 2/4: set by the API / UI on human review; agents leave the defaults
+    review_state: ReviewState = "ai_estimate"
+    acknowledged_evidence_refs: list[str] = []   # photo files / transcript segments the human saw when confirming
+
+
+class NoteSuggestion(BaseModel):
+    """Text a flag offers to append to a Freetext item (UI: 1-tap "Add to further notes")."""
+    item_id: str
+    text: str
 
 
 class Flag(BaseModel):
-    level: Literal["high", "medium", "low"]
+    level: Literal["high", "medium", "low"]   # high = critical: must be acknowledged before Finish
     text: str
     item_ids: list[str] = []
     evidence: list[Evidence] = []
+    # optional, for the UI (spec beats 4 + 5)
+    code: Optional[str] = None                 # stable id, e.g. "outdated_cabinet", "retake_photo"
+    explanation: Optional[str] = None          # the "?" details under a callout
+    append_note: Optional[NoteSuggestion] = None
 
 
 class PhotoLabel(BaseModel):

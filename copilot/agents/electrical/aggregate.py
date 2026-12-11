@@ -56,6 +56,21 @@ def aggregate(obs: list[ElectricalObservation]) -> tuple[dict, dict[str, list[di
         put("free_meter_space", free, [o for o in cab if o.free_meter_space is not None and o.free_meter_space == free],
             [("free_meter_space",), ("meter_cabinet",)])
 
+        # Beat 5 callout: wooden board or screw fuses = outdated system; the other findings are listed with it
+        reasons, backing = [], []
+        if facts["board_material"] == "wood":
+            reasons.append("wooden board"); backing += src["board_material"]
+        if old:
+            reasons.append("screw-in fuses"); backing += src["fuse_type"]
+        is_old = bool(reasons)
+        if is_old and free is False:
+            reasons.append("no free meter place"); backing += src["free_meter_space"]
+        if is_old and any("ferraris" in o.meter_types for o in cab):
+            reasons.append("electromechanical (Ferraris) meter")
+        facts["outdated"] = is_old
+        facts["outdated_reasons"] = ", ".join(reasons)
+        src["outdated"] = backing
+
         most = max(o.meter_count for o in cab)
         put("meter_count", most, [o for o in cab if o.meter_count and o.meter_count == most], [METERS])
         loc = next((o.meter_location for o in cab if o.meter_location), None)

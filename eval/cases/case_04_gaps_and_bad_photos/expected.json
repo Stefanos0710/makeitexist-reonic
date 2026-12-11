@@ -31,7 +31,8 @@
  },
  "must_flag": [
   "2 meters",
-  "reflection",
-  "not readable"
+  "glare",
+  "not readable",
+  "outdated and incompatible"
  ]
 }

@@ -31,7 +31,7 @@ def visit(*files):
 
 
 def flag_text(flags):
-    return " | ".join(f.text for f in flags).lower()
+    return " | ".join(f"{f.text} {f.explanation or ''}" for f in flags).lower()
 
 
 def test_old_house_cabinet_needs_replacement_and_fuse_not_guessed():
@@ -43,7 +43,10 @@ def test_old_house_cabinet_needs_replacement_and_fuse_not_guessed():
     assert items["Meters need merging?"].value == "No"
     assert items["Photo of the service connection box"].value  # slot filled with the closed box photo
     t = flag_text(flags)
+    callout = [f for f in flags if f.code == "outdated_cabinet"]      # spec beat 5: one red callout, reasons inside
+    assert len(callout) == 1 and callout[0].level == "high"
     assert "wooden board" in t and "screw-in fuses" in t
+    assert callout[0].append_note and "outdated" in callout[0].append_note.text
     assert "closed cover" in t and "not guessed" in t               # Reonic: flag, don't invent
     assert not any(ROOF == e.file for r in items.values() for e in r.evidence)
 
@@ -51,7 +54,8 @@ def test_old_house_cabinet_needs_replacement_and_fuse_not_guessed():
 def test_modern_house_no_replacement_but_small_main_fuse():
     items, flags, _ = visit(MODERN, DIGITAL_CLOSEUP, HAK_35A)
     assert items["Meter cabinet replacement"].value == "No"
-    assert items["Meter change needed?"].value == "No"
+    change = items["Meter change needed?"]                           # digital meter: 'No' only at 0.6 -> gate
+    assert change.value is None and change.status == "needs_human" and "No / Yes" in change.note
     m = items["Photo of meter 1.8.0 (readable meter number and reading)"]
     assert m.status == "filled" and list(m.value.values()) == [[DIGITAL_CLOSEUP]]
     t = flag_text(flags)
@@ -69,13 +73,19 @@ def test_two_meters_left_to_human_and_bad_photos_flagged():
     q = items["Photo quality check"]
     assert "No distracting reflections" not in q.value and GLARE in q.note
     t = flag_text(flags)
-    assert "2 meters" in t and "reflection" in t and "not readable" in t
+    assert "2 meters" in t and "not readable" in t
+    retake = [f for f in flags if f.code == "retake_photo"]          # spec beat 4: retake, pointing at the glare
+    assert len(retake) == 1 and "glare" in retake[0].text.lower()
+    assert [(e.file, e.region) for e in retake[0].evidence] == [(GLARE, "glare")]
+    num = items["Meter number"]
+    assert num.status == "needs_human" and "retake" in num.note.lower()   # not 'missing': the photo exists
 
 
 def test_unclear_cabinet_is_not_sure_and_missing_photos_flagged():
     items, flags, _ = visit(UNCLEAR)
     rep = items["Meter cabinet replacement"]
-    assert rep.value == "Not sure" and rep.status == "needs_human"
+    assert rep.value is None and rep.status == "needs_human"         # 0.4 < gate: candidates, no pre-selection
+    assert "Yes / No" in rep.note
     assert items["Photo of the service connection box"].status == "missing"
     assert items["Meter number"].status == "missing"
     assert "missing photo: service connection box" in flag_text(flags)
