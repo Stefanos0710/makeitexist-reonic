@@ -29,6 +29,8 @@ ITEM_TYPES = {
     "6c27d96c": "Radio",     # Desired system size in kWp
     "bd6aa2b7": "Radio",     # Can scaffolding be put up
     "f2e029d6": "Radio",     # Ownership
+    "aaa8f15f": "Image",     # Heat pump location outdoors
+    "b3d365c5": "Image",     # Scaffolding area
 }
 
 

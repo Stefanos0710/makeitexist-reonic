@@ -2,7 +2,7 @@
 
 ## Maps agent: pre-visit dossier (Site Visit Copilot)
 
-Enter an address, get 14 pre-filled checklist items plus a site plan.
+Enter an address, get 16 pre-filled checklist items plus a site plan.
 `POST /maps/dossier {"address": "..."}` returns `{stage, mode, address, geo, items[], raw{}, licenses[]}`.
 `items` are `ItemAnswer`s (`stage: "pre_visit"`, `agent: "maps"`). The agent never writes into the checklist, it only suggests.
 No hit, error or timeout (8 s per module) becomes `missing` with a `note`, never an invented value.
@@ -12,7 +12,7 @@ No hit, error or timeout (8 s per module) becomes `missing` with a `note`, never
 ```bash
 pip install -r requirements.txt
 cp .env.example .env        # enter keys; MAPS_MOCK=1 = offline demo, MAPS_MOCK=0 = live
-uvicorn main:app --reload   # browser: http://127.0.0.1:8000 (enter an address, get the 14 items)
+uvicorn main:app --reload   # browser: http://127.0.0.1:8000 (enter an address, get the 16 items)
 python -m pytest -q
 ```
 
@@ -36,26 +36,31 @@ Live examples with clean data (detached houses, Solar and LoD2 agree, tiles impo
 Mock demo addresses (only these have fixtures for `MAPS_MOCK=1`, matched exactly after normalisation): `Marienplatz 8, 80331 München`,
 `Prinzregentenstraße 60, 81675 München`, `Werner-Heisenberg-Allee 25, 80939 München`.
 
-### The 14 items
+### The 16 items
 
 | Item | Id | Module | Kind |
 |---|---|---|---|
-| Property type | `95a7efc3` | buildings | suggestion (single-family / multi-family / semi-detached) |
+| Property type | `95a7efc3` | buildings | `filled` for a clear detached house or block, otherwise suggestion |
 | More information about the building | `c492d8da` | buildings | facts from LoD2 |
-| Distance to neighbouring buildings | `a2aa5384` | buildings | bucket from footprints |
-| Can scaffolding be put up? | `bd6aa2b7` | buildings | weak hint |
+| Distance to neighbouring buildings | `a2aa5384` | buildings | bucket from footprints, `filled` away from bucket edges |
+| Can scaffolding be put up? | `bd6aa2b7` | buildings | suggestion from the distance and eaves height |
 | Ownership | `f2e029d6` | buildings | guess for a detached single-family house, otherwise `missing` |
-| Is the building listed | `e38f2040` | heritage | BLfD WMS, never `filled` |
+| Heat pump location outdoors | `aaa8f15f` | buildings | photo plan: free space per compass side |
+| Scaffolding area | `b3d365c5` | buildings | photo plan: sides with room for scaffolding |
+| Is the building listed | `e38f2040` | heritage | BLfD WMS, `filled` on an address match or a clean no-hit |
 | Roof pitch | `faf31360` | solar | Solar API |
 | Photos of the roof surfaces | `1aa2942f` | solar | photo plan from roof segments |
 | Desired system size in kWp | `6c27d96c` | solar | upper bound only, the customer's wish decides |
-| Existing PV system | `0c08e347` | solar | Solar API `DETECTED_ARRAYS`, hint only |
+| Existing PV system | `0c08e347` | solar + vision | Solar `DETECTED_ARRAYS` plus aerial-image check |
 | How is hot water supplied | `b4da743f` | priors | prior from the census block |
 | Meter cabinet replacement | `9e18fc3f` | priors | prior from the construction period |
-| Tile type | `d9a11fbf` | vision | suggestion from DOP20 |
-| Solar thermal system | `1de0a7b5` | vision | suggestion from DOP20 |
+| Tile type | `d9a11fbf` | vision | suggestion from the aerial image |
+| Solar thermal system | `1de0a7b5` | vision | `filled` for a sure "No", suggestion otherwise |
 
-The response of `/maps/dossier` contains exactly these 14 items in this order (plus `title`). By design almost everything is `needs_human`
+Checked and left out: the other checklist items are customer wishes, photos of the meter or heating system, or meter details that no open source holds.
+OpenStreetMap was tested as an extra source (Overpass was unreliable and the house had only `building=yes`) and the Marktstammdatenregister has no coordinates or street for small PV units, so neither is used.
+
+The response of `/maps/dossier` contains exactly these 16 items in this order (plus `title`). By design almost everything is `needs_human`
 or `missing`: `filled` only for what is measured (roof pitch at HIGH imagery quality).
 
 ### How the right building is found
@@ -98,3 +103,19 @@ Not connected: Marktstammdatenregister fallback, PVGIS, ALKIS, Solaratlas, Stree
 3. Grid operator item: the checklist has none. If one asks for it, set its id in `GRID_OPERATOR_ITEM_IDS`.
 
 Licence notices for every source used are in the `licenses` field of the response.
+
+
+## When an item is `filled` (no human review)
+
+An item is `filled` only when evidence settles it and its option id exists in `checklist_map.json`; everything else stays a suggestion (`needs_human`) or `missing`.
+
+| Item | `filled` when |
+|---|---|
+| Roof pitch | Solar API imagery quality HIGH |
+| Existing PV | Solar API detector and the aerial-image check agree (both "no PV" or detector sees PV) |
+| Is the building listed | The monument list has an entry with the same address (Yes), or no hit at the address point and the roof centre (No) |
+| Property type | LoD2 says residential, building identity confirmed by the Solar roof, and it is clearly a detached house (at most 2 storeys, at most 300 m²) or a block (4+ storeys) |
+| Neighbour distance | Building identity confirmed and the measured distance is at least 1.5 m away from a bucket edge (5/10/20/50 m) |
+| Solar thermal | "No" only, from the sharp 10 cm Solar image, two model runs agree with confidence 0.8 or more |
+
+Never `filled` (by design, no open source holds it): desired system size, ownership, hot water, meter cabinet, scaffolding, tile type, photo plan, free-text info. They stay suggestions for the site visit.

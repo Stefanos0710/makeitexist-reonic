@@ -5,7 +5,7 @@ import pytest
 from conftest import DEMO, assert_valid, by_id
 from fastapi.testclient import TestClient
 
-from maps_agent import buildings, dossier, geocode, grid_operator, heritage, priors, solar, vision
+from maps_agent import buildings, contract, dossier, geocode, grid_operator, heritage, priors, solar, vision
 from main import app
 
 client = TestClient(app)
@@ -37,7 +37,7 @@ def test_gate_demo_scenarios():
     v = post(DEMO[1])  # Villa Stuck: Solar HIGH
     assert by_id(v["items"], "faf31360")["status"] == "filled"
     a = post(DEMO[2])  # Arena: no heritage hit, Solar BASE only
-    assert by_id(a["items"], "e38f2040")["status"] == "missing"
+    assert by_id(a["items"], "e38f2040")["status"] == "needs_human"  # no hit, but the roof centre is unknown: kept as suggestion
     assert by_id(a["items"], "faf31360")["status"] == "needs_human"
 
 
@@ -51,13 +51,13 @@ def test_modules_without_fixture_or_key_are_honest_missing(monkeypatch):
     assert all(i["status"] == "missing" and "OPENAI_API_KEY" in i["note"] for i in items) and "OPENAI_API_KEY" in err
 
 
-def test_api_returns_the_14_items_in_order():
+def test_api_returns_the_16_items_in_order():
     from fastapi.testclient import TestClient
 
     import main
     d = TestClient(main.app).post("/maps/dossier", json={"address": DEMO[1]}).json()
     assert [i["item_id"] for i in d["items"]] == list(main.ITEM_ORDER)  # mock map empty: prefix ids
-    assert len(main.ITEM_ORDER) == 14 and all(i["title"] for i in d["items"])
+    assert len(main.ITEM_ORDER) == 16 and all(i["title"] for i in d["items"])
     assert TestClient(main.app).get("/").status_code == 200
 
 
@@ -134,7 +134,7 @@ def test_exception_gives_missing_and_others_still_run(monkeypatch, mod):
     mine = [i for i in d["items"] if i["item_id"] in mod.ITEMS]
     assert all(i["status"] == "missing" and "RuntimeError: kaputt" in i["note"] for i in mine)
     if mod is not heritage:  # a failed module does not take the others down
-        assert "No hit in the BLfD" in by_id(d["items"], "e38f2040")["note"]
+        assert "No monument" in by_id(d["items"], "e38f2040")["note"]
 
 
 def test_geocode_timeout_blocks_everything_honestly(monkeypatch):
@@ -190,3 +190,43 @@ def test_imprecise_geocode_downgrades_location_bound_items(monkeypatch):
     assert_valid(items)
     p = by_id(items, "faf31360")
     assert p["status"] == "needs_human" and p["confidence"] <= 0.3 and "approximate only" in p["note"]
+
+
+# ---------- existing PV: Solar detector + vision ----------
+def _pv(det, vis=None, conf=0.9, monkeypatch=None, precise=True):
+    contract_map = {"all_parts": {"0c08e347": {"parts": [{"text": "Yes", "partId": "y"}, {"text": "No", "partId": "n"}]}}}
+    monkeypatch.setattr(contract, "_map", lambda: contract_map)
+    raw = {"solar": {"detectedArrays": {"detectionStatus": det}, "imageryDate": {"year": 2024}},
+           "vision": {"answer": {"pv_visible": vis, "pv_confidence": conf}} if vis is not None else None}
+    items = [contract.missing("0c08e347", "x")]
+    geo = geocode.Geo(48.1, 11.6, "x", "80331", "München", "Bayern", "S", "1", precise)
+    dossier._resolve_pv(items, raw, geo)
+    assert_valid(items)
+    return items[0]
+
+
+def test_pv_both_say_no_is_filled_no(monkeypatch):
+    i = _pv("DETECTION_STATUS_NO_ARRAYS_DETECTED", False, monkeypatch=monkeypatch)
+    assert i["status"] == "filled" and i["value"]["text"] == "No" and i["confidence"] == contract.GOOD
+
+
+def test_pv_detector_alone_says_no_is_only_a_suggestion(monkeypatch):
+    i = _pv("DETECTION_STATUS_NO_ARRAYS_DETECTED", None, monkeypatch=monkeypatch)
+    assert i["status"] == "needs_human" and i["value"]["text"] == "No"
+
+
+def test_pv_detected_is_filled_yes_and_stronger_when_vision_agrees(monkeypatch):
+    only = _pv("DETECTION_STATUS_ARRAYS_DETECTED", None, monkeypatch=monkeypatch)
+    both = _pv("DETECTION_STATUS_ARRAYS_DETECTED", True, monkeypatch=monkeypatch)
+    assert only["status"] == both["status"] == "filled" and only["value"]["text"] == "Yes"
+    assert only["confidence"] == contract.GOOD and both["confidence"] == contract.HIGH
+
+
+def test_pv_sources_disagree_needs_review(monkeypatch):
+    assert _pv("DETECTION_STATUS_NO_ARRAYS_DETECTED", True, monkeypatch=monkeypatch)["status"] == "needs_human"   # vision sees PV
+    assert _pv("DETECTION_STATUS_ARRAYS_DETECTED", False, conf=0.9, monkeypatch=monkeypatch)["status"] == "needs_human"  # detector sees PV
+    assert _pv("DETECTION_STATUS_NO_ARRAYS_DETECTED", False, conf=0.3, monkeypatch=monkeypatch)["status"] == "needs_human"  # unsure vision
+
+
+def test_pv_imprecise_geocode_downgrades(monkeypatch):
+    assert _pv("DETECTION_STATUS_NO_ARRAYS_DETECTED", False, monkeypatch=monkeypatch, precise=False)["status"] == "needs_human"

@@ -34,3 +34,11 @@ def require_key(name):
 
 def openai_model():
     return require_key("OPENAI_MODEL")
+
+
+def timeout_for(module):
+    """MODULE_TIMEOUT_S, when set, applies to every module. Otherwise slow modules get more than the 8 s default: vision fetches an image and
+    asks a model twice, the Bavarian WMS servers (heritage, priors) are sometimes slow."""
+    if "MODULE_TIMEOUT_S" in os.environ:
+        return timeout()
+    return {"vision": 30.0, "heritage": 15.0, "priors": 15.0}.get(module, timeout())

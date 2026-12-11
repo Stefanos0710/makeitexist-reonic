@@ -27,6 +27,7 @@ PROMPT = ("Vertical aerial image of one house (the building in the centre). Answ
           '{"tile_type": one of %s or null, "tile_confidence": 0..1, "tile_color": text, '
           '"solar_thermal": true/false/null, "solar_thermal_confidence": 0..1, '
           '"pv_visible": true/false/null, "pv_confidence": 0..1, "evidence": short text, "roof_visible": true/false}. '
+          "Every *_confidence says how sure you are of YOUR ANSWER (1 = certain), also when the answer is false or null, not the probability of true. "
           "solar_thermal means thermal collectors for hot water (usually 1-3 small panels, often with a tank symbol or pipes), NOT photovoltaic. "
           "pv_visible means photovoltaic modules (dark blue or black grid-patterned rectangles on the roof). "
           "A uniformly dark roof covering (slate, dark tiles, bitumen) is NOT photovoltaic: PV shows a regular grid of cell lines or module frames, "

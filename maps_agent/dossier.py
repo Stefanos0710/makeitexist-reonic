@@ -40,9 +40,9 @@ async def _call(name, mod, client, arg, address):
         if config.mock():
             raw = fixture(address, name)  # {} = deliberately empty answer, None = fixture missing
             return raw, None if raw is not None else f"{name}: mock mode, no fixture for this address"
-        return await asyncio.wait_for(mod.fetch(client, arg), config.timeout()), None
+        return await asyncio.wait_for(mod.fetch(client, arg), config.timeout_for(name)), None
     except asyncio.TimeoutError:
-        return None, f"{name}: timeout after {config.timeout():g} s"
+        return None, f"{name}: timeout after {config.timeout_for(name):g} s"
     except NoData as e:
         return None, f"{name}: {e}"
     except Exception as e:  # noqa: BLE001 - any module may fail, the rest keeps running
@@ -130,7 +130,7 @@ def _resolve_pv(items, raw, geo):
 
 async def build_dossier(address):
     raw, errors, items, lic = {}, {}, [], []
-    async with httpx.AsyncClient(timeout=config.timeout(), headers={"User-Agent": UA}, follow_redirects=True) as client:
+    async with httpx.AsyncClient(timeout=config.timeout_for("vision"), headers={"User-Agent": UA}, follow_redirects=True) as client:
         graw, err = await _call("geocode", geocode, client, address, address)
         geo = None
         if graw:

@@ -1,5 +1,6 @@
 """Per module: one test with a fixture, plus empty/error cases (must return missing)."""
 import asyncio
+import dataclasses
 import json
 import os
 import time
@@ -160,19 +161,38 @@ def test_buildings_fixture_marienplatz_attached_suggests_semi():
     assert pt["confidence"] == contract.LOW and "Suggestion semi" in pt["note"] and "terraced" in pt["note"]
 
 
-def test_buildings_efh_suggestion_needs_part_id(monkeypatch):
-    raw = {"match": "contains", "match_offset_m": 0.0, "attached": False, "nearest_neighbour_m": 7.4, "radius_m": 100,
+def test_buildings_efh_is_filled_only_with_option_ids(monkeypatch):
+    raw = {"match": "solar_box", "match_offset_m": 0.0, "attached": False, "nearest_neighbour_m": 7.4, "radius_m": 100,
            "building": {"function": "Residential house", "roof_form": "Gable roof", "floors": 2, "height_m": 9.0, "eave_m": 6.0, "footprint_m2": 110.0}}
     geo = geo_for(DEMO[1])
-    pt = by_id(buildings.to_items(raw, geo), "95a7efc3")
-    assert pt["value"] is None and pt["status"] == "needs_human" and "Suggestion efh" in pt["note"]
-    # partId entered -> real radio value
-    monkeypatch.setattr(contract, "_map", lambda: {"parts": {"95a7efc3": {"efh": {"text": "Einfamilienhaus", "partId": "p-1"}},
+    pt = by_id(buildings.to_items(raw, geo), "95a7efc3")     # empty map: no partId, stays a suggestion
+    assert pt["value"] is None and pt["status"] == "needs_human" and "option id missing" in pt["note"]
+    monkeypatch.setattr(contract, "_map", lambda: {"parts": {"95a7efc3": {"efh": {"text": "Single-family house", "partId": "p-1"}},
                                                              "a2aa5384": {"5-10": {"text": "5-10 m", "partId": "p-2"}}}})
     items = buildings.to_items(raw, geo)
     assert_valid(items)
-    assert by_id(items, "95a7efc3")["value"] == {"kind": "radio", "partId": "p-1", "text": "Einfamilienhaus"}
-    assert by_id(items, "a2aa5384")["value"]["partId"] == "p-2"  # 7,4 m -> 5-10
+    pt = by_id(items, "95a7efc3")
+    assert pt["status"] == "filled" and pt["confidence"] == contract.GOOD and pt["value"] == {"kind": "radio", "partId": "p-1", "text": "Single-family house"}
+    gap = by_id(items, "a2aa5384")
+    assert gap["value"]["partId"] == "p-2" and gap["status"] == "filled" and gap["confidence"] == contract.GOOD   # 7.4 m: measured, clear of the 5/10 m edges
+    near_edge = by_id(buildings.to_items({**raw, "nearest_neighbour_m": 9.2}, geo), "a2aa5384")
+    assert near_edge["status"] == "needs_human" and near_edge["value"]["partId"] == "p-2"                       # 0.8 m from the 10 m edge: a human decides
+    assert by_id(buildings.to_items({**raw, "match": "nearest"}, geo), "a2aa5384")["status"] == "needs_human"   # identity not confirmed
+
+
+def test_buildings_property_type_not_filled_when_unclear(monkeypatch):
+    monkeypatch.setattr(contract, "_map", lambda: {"parts": {"95a7efc3": {"efh": {"text": "S", "partId": "p-1"}, "mfh": {"text": "M", "partId": "p-3"}}}})
+    base = {"match": "solar_box", "match_offset_m": 0.0, "attached": False, "nearest_neighbour_m": 9.0, "radius_m": 100,
+            "building": {"function": "Residential house", "roof_form": "Gable roof", "floors": 2, "height_m": 9.0, "eave_m": 6.0, "footprint_m2": 110.0}}
+    def pt(**over):
+        raw = {**base, **{k: v for k, v in over.items() if k != "b"}, "building": {**base["building"], **over.get("b", {})}}
+        return by_id(buildings.to_items(raw, geo_for(DEMO[1])), "95a7efc3")
+    assert pt()["status"] == "filled"
+    assert pt(b={"footprint_m2": 400.0})["status"] == "needs_human"           # too big for a single-family house
+    assert pt(b={"function": "Building (31001_9998)"})["status"] == "needs_human"  # LoD2 does not say residential
+    assert pt(match="nearest")["status"] == "needs_human"                      # building identity uncertain
+    assert pt(b={"floors": 6})["status"] == "filled" and pt(b={"floors": 6})["value"]["partId"] == "p-3"   # tall block = multi-family
+    assert pt(b={"floors": 3})["status"] == "needs_human"                      # 3 storeys: ambiguous
 
 
 def test_buildings_bucket_edges():
@@ -256,24 +276,45 @@ def test_heritage_service_exception_raises():
         heritage.parse_gml("<ServiceExceptionReport><ServiceException>kaputt</ServiceException></ServiceExceptionReport>")
 
 
-def test_heritage_hit_is_always_needs_human_not_official():
-    items = heritage.to_items(fixture(DEMO[0], "heritage"), geo_for(DEMO[0]))
-    assert_valid(items)
-    h = items[0]
-    assert h["status"] == "needs_human" and h["confidence"] == contract.LOW and "Not official" in h["note"]
+def _map_with(item_id, *texts):
+    return {"all_parts": {item_id: {"parts": [{"text": t, "partId": f"id-{t}"} for t in texts]}}}
+
+
+def test_heritage_hit_with_matching_address_is_filled_yes(monkeypatch):
+    monkeypatch.setattr(contract, "_map", lambda: _map_with("e38f2040", "Yes", "No"))
+    h = heritage.to_items(fixture(DEMO[0], "heritage"), geo_for(DEMO[0]))[0]   # monument "Marienplatz 8" at Marienplatz 8
+    assert_valid([h])
+    assert h["status"] == "filled" and h["value"]["text"] == "Yes" and h["confidence"] == contract.HIGH
     assert "D-1-62-000-4288" in h["note"] and "geoportal.bayern.de/bayernatlas/denkmal?location=80331;Marienplatz;8" in h["note"]
+
+
+def test_heritage_hit_without_option_ids_stays_a_suggestion():
+    h = heritage.to_items(fixture(DEMO[0], "heritage"), geo_for(DEMO[0]))[0]   # empty map in tests
+    assert h["status"] == "needs_human" and h["value"] is None and "option id missing" in h["note"]
+
+
+def test_heritage_monument_under_another_address_needs_review(monkeypatch):
+    monkeypatch.setattr(contract, "_map", lambda: _map_with("e38f2040", "Yes", "No"))
+    raw = {"hits": [{"layer": "einzeldenkmalO", "aktennummer": "D-1", "adresse": "Marienplatz 9"}], "deeplink": None}
+    h = heritage.to_items(raw, geo_for(DEMO[0]))[0]
+    assert h["status"] == "needs_human" and "different address" in h["note"]
 
 
 def test_heritage_ensemble_only():
     raw = {"hits": [{"layer": "bauensembleO", "aktennummer": "E-1-62-000-1"}], "deeplink": None}
-    h = heritage.to_items(raw, None)[0]
+    h = heritage.to_items(raw, geo_for(DEMO[0]))[0]
     assert h["status"] == "needs_human" and "Ensemble E-1-62-000-1" in h["note"]
 
 
-def test_heritage_no_hit_is_missing_never_no():
-    h = heritage.to_items(fixture(DEMO[2], "heritage"), geo_for(DEMO[2]))[0]
-    assert_valid([h])
-    assert h["status"] == "missing" and h["value"] is None and "NOT" in h["note"]
+def test_heritage_no_hit_is_filled_no_only_when_the_roof_was_checked(monkeypatch):
+    monkeypatch.setattr(contract, "_map", lambda: _map_with("e38f2040", "Yes", "No"))
+    raw = {"hits": [], "deeplink": None}
+    g = geo_for(DEMO[2])
+    plain = heritage.to_items(raw, g)[0]
+    assert plain["status"] == "needs_human" and plain["value"]["text"] == "No"        # building identity not confirmed
+    with_roof = heritage.to_items(raw, dataclasses.replace(g, hint=(48.2, 11.6, 48.2001, 11.6001)))[0]
+    assert_valid([with_roof])
+    assert with_roof["status"] == "filled" and with_roof["value"]["text"] == "No" and with_roof["confidence"] == contract.GOOD
 
 
 # ---------- priors (Energie-Atlas) ----------
@@ -297,7 +338,7 @@ def test_priors_new_block_and_no_data():
     assert "No" in by_id(items, "9e18fc3f")["note"] and by_id(items, "b4da743f")["status"] == "missing"
 
 
-# ---------- vision (DOP20 + OpenAI) ----------
+# ---------- vision (aerial image + OpenAI) ----------
 def test_vision_needs_key_and_model(monkeypatch):
     with pytest.raises(contract.NoData, match="OPENAI_API_KEY"):
         asyncio.run(vision.fetch(None, GEO()))
@@ -306,17 +347,35 @@ def test_vision_needs_key_and_model(monkeypatch):
         asyncio.run(vision.fetch(None, GEO()))
 
 
-def test_vision_only_suggests():
-    raw = {"model": "m", "answer": {"tile_type": "Pantile", "tile_color": "rot", "solar_thermal": False, "roof_visible": True}}
-    items = vision.to_items(raw, GEO())
-    assert_valid(items)
-    t, st = by_id(items, "d9a11fbf"), by_id(items, "1de0a7b5")
-    assert t["value"] is None and t["status"] == "needs_human" and "Pantile" in t["note"]
-    assert st["value"] is None and st["status"] == "needs_human" and "No" in st["note"]
+def test_vision_agreement_between_runs():
+    a = {"tile_type": "Pantile", "tile_confidence": 0.8, "solar_thermal": False, "solar_thermal_confidence": 0.9, "pv_visible": False, "pv_confidence": 0.9, "roof_visible": True}
+    b = {**a, "tile_type": "Flat tile", "solar_thermal_confidence": 0.7, "pv_visible": True}
+    m = vision._agree([a, b])
+    assert m["tile_type"] is None and m["pv_visible"] is None and m["pv_confidence"] == 0      # runs disagree: no claim
+    assert m["solar_thermal"] is False and m["solar_thermal_confidence"] == 0.7              # agree: lowest confidence
+
+
+def test_vision_solar_thermal_no_is_filled_only_on_the_sharp_image(monkeypatch):
+    monkeypatch.setattr(contract, "_map", lambda: _map_with("1de0a7b5", "Yes", "No"))
+    ans = {"tile_type": "Pantile", "tile_confidence": 0.8, "tile_color": "red", "solar_thermal": False, "solar_thermal_confidence": 0.9, "roof_visible": True}
+    sharp = vision.to_items({"model": "m", "image": "solar_rgb", "answer": ans}, GEO())
+    assert_valid(sharp)
+    st, t = by_id(sharp, "1de0a7b5"), by_id(sharp, "d9a11fbf")
+    assert st["status"] == "filled" and st["value"]["text"] == "No" and st["confidence"] == contract.GOOD
+    assert t["status"] == "needs_human" and "Pantile" in t["note"]                            # tile type is never filled
+    assert by_id(vision.to_items({"model": "m", "image": "dop20", "answer": ans}, GEO()), "1de0a7b5")["status"] == "needs_human"
+    assert by_id(vision.to_items({"model": "m", "image": "solar_rgb", "answer": {**ans, "solar_thermal_confidence": 0.5}}, GEO()), "1de0a7b5")["status"] == "needs_human"
+
+
+def test_vision_collectors_seen_stays_a_suggestion(monkeypatch):
+    monkeypatch.setattr(contract, "_map", lambda: _map_with("1de0a7b5", "Yes", "No"))
+    ans = {"tile_type": None, "solar_thermal": True, "solar_thermal_confidence": 0.95, "roof_visible": True, "evidence": "two panels"}
+    st = by_id(vision.to_items({"model": "m", "image": "solar_rgb", "answer": ans}, GEO()), "1de0a7b5")
+    assert st["status"] == "needs_human" and st["value"]["text"] == "Yes"
 
 
 def test_vision_unknown_tile_and_hidden_roof():
-    raw = {"model": "m", "answer": {"tile_type": "Schiefer", "solar_thermal": None, "roof_visible": True}}
+    raw = {"model": "m", "image": "dop20", "answer": {"tile_type": "Schiefer", "solar_thermal": None, "roof_visible": True}}
     assert all(i["status"] == "missing" for i in vision.to_items(raw, GEO()))
     assert all(i["status"] == "missing" for i in vision.to_items({"model": "m", "answer": {"roof_visible": False}}, GEO()))
 
@@ -338,3 +397,28 @@ def test_buildings_ownership_and_scaffold():
     assert "restrictions" in by_id(items, "bd6aa2b7")["note"]
     mfh = buildings.to_items({**raw, "building": {**raw["building"], "floors": 4}}, GEO())
     assert by_id(mfh, "f2e029d6")["status"] == "missing"
+
+
+# ---------- site plans (side clearance, outdoor heat pump, scaffolding) ----------
+def test_side_clearance_per_compass_side():
+    from shapely.geometry import box
+    house = box(0, 0, 10, 8)
+    others = [box(14, 0, 20, 8),          # 4 m east
+              box(-3, 11, 13, 20)]        # 3 m north
+    sides = buildings.side_clearance(house, others)
+    assert sides == {"north": 3.0, "south": buildings.SIDE_REACH_M, "east": 4.0, "west": buildings.SIDE_REACH_M}
+
+
+def test_site_plans_are_photo_suggestions_never_filled():
+    items = buildings._site_plans({"north": 3.0, "south": 15, "east": 4.0, "west": 1.0}, "", False)
+    assert_valid(items)
+    hp, sc = by_id(items, "aaa8f15f"), by_id(items, "b3d365c5")
+    assert hp["status"] == sc["status"] == "needs_human" and hp["value"] is None and sc["value"] is None
+    assert "start on the south side" in hp["note"] and "3 m to the neighbour" in hp["note"]
+    tie = by_id(buildings._site_plans({"north": 15, "south": 15, "east": 4.0, "west": 1.0}, "", False), "aaa8f15f")
+    assert "north, south sides are all open" in tie["note"]
+    assert "south, east, north" in sc["note"] and "west" not in sc["note"].split("(")[0]   # west has only 1 m
+
+
+def test_site_plans_missing_without_data():
+    assert all(i["status"] == "missing" for i in buildings._site_plans(None, "", False))

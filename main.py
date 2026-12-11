@@ -11,9 +11,10 @@ from maps_agent.dossier import build_dossier
 
 app = FastAPI(title="Maps-Agent (Pre-Visit-Dossier)")
 
-# The 14 checklist items the Maps agent pre-fills (order = display order)
+# The 16 checklist items the Maps agent pre-fills (order = display order)
 ITEM_ORDER = ("95a7efc3", "c492d8da", "a2aa5384", "bd6aa2b7", "f2e029d6", "e38f2040", "faf31360",
-              "1aa2942f", "6c27d96c", "0c08e347", "b4da743f", "9e18fc3f", "d9a11fbf", "1de0a7b5")
+              "1aa2942f", "6c27d96c", "0c08e347", "b4da743f", "9e18fc3f", "d9a11fbf", "1de0a7b5",
+              "aaa8f15f", "b3d365c5")
 
 
 def _titles():

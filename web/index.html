@@ -65,7 +65,7 @@
 <body>
 <main>
   <h1>Maps agent: pre-visit dossier</h1>
-  <p class="sub">Enter an address and pre-fill 14 checklist items. Suggestions only, not a replacement for the site visit.</p>
+  <p class="sub">Enter an address and pre-fill 16 checklist items. Suggestions only, not a replacement for the site visit.</p>
   <form id="f">
     <input id="addr" placeholder="Street number, postcode city" autocomplete="off" required minlength="3">
     <button id="go">Create dossier</button>
@@ -82,7 +82,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const LABEL = {filled:"filled", needs_human:"needs review", missing:"missing", conflict:"conflict", not_applicable:"n/a"};
 const COL = {filled:"#16844a", needs_human:"#c77700", missing:"#8a93a0", conflict:"#c0392b", not_applicable:"#8a93a0"};
 const GROUPS = [
-  ["Building and surroundings", ["95a7efc3", "c492d8da", "a2aa5384", "bd6aa2b7", "f2e029d6", "e38f2040"]],
+  ["Building and surroundings", ["95a7efc3", "c492d8da", "a2aa5384", "bd6aa2b7", "b3d365c5", "aaa8f15f", "f2e029d6", "e38f2040"]],
   ["Roof and photovoltaics", ["faf31360", "1aa2942f", "6c27d96c", "0c08e347"]],
   ["Heating, electricity and roof details", ["b4da743f", "9e18fc3f", "d9a11fbf", "1de0a7b5"]],
 ];

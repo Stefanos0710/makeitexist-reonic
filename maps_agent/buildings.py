@@ -17,7 +17,7 @@ from shapely.strtree import STRtree
 from . import config
 from .contract import GOOD, HIGH, LOW, MEDIUM, NoData, derived, freetext, item, maps, missing, radio, radio_opt, settle
 
-ITEMS = ("95a7efc3", "c492d8da", "a2aa5384", "f2e029d6", "bd6aa2b7")
+ITEMS = ("95a7efc3", "c492d8da", "a2aa5384", "f2e029d6", "bd6aa2b7", "aaa8f15f", "b3d365c5")
 LICENSE = "Building data: © Bayerische Vermessungsverwaltung (LDBV), LoD2-BY (footprint, height, roof form), CC BY 4.0"
 RADIUS_M = 100       # search radius for neighbours
 NEAREST_MAX_M = 25   # geocoded point outside every footprint: nearest footprint only up to here
@@ -70,6 +70,24 @@ def _rings(g, kx, ky, lat, lng):
     return [[[round(x / kx + lng, 6), round(y / ky + lat, 6)] for x, y in p.exterior.coords] for p in polys]
 
 
+EDGE_MARGIN_M = 0.75  # LoD2 footprints come from the cadastre, accurate to about 0.3 m; double that as margin to a bucket edge
+ROOMY_SIDE_M = 4  # free depth that counts as room for scaffolding plus a working strip
+SIDE_REACH_M = 15  # free depth is measured up to this distance from each side of the building's bounding box
+
+
+def side_clearance(target, others):
+    """Free depth in metres to the nearest other building, per compass side, measured straight out from the target's bounding box
+    (SIDE_REACH_M = open). The plot boundary is not known, so this is the space between buildings, not the free garden."""
+    x0, y0, x1, y1 = target.bounds
+    corridors = {"north": (box(x0, y1, x1, y1 + SIDE_REACH_M), lambda b: b[1] - y1), "south": (box(x0, y0 - SIDE_REACH_M, x1, y0), lambda b: y0 - b[3]),
+                 "east": (box(x1, y0, x1 + SIDE_REACH_M, y1), lambda b: b[0] - x1), "west": (box(x0 - SIDE_REACH_M, y0, x0, y1), lambda b: x0 - b[2])}
+    out = {}
+    for name, (corridor, depth) in corridors.items():
+        hits = [depth(g.intersection(corridor).bounds) for g in others if g.intersects(corridor)]
+        out[name] = round(max(0.0, min(hits)), 1) if hits else SIDE_REACH_M
+    return out
+
+
 def query(feats, geoms, tree, lat, lng, hint=None):
     """Target building + distance to the nearest neighbour in metres (local projection, error << 1 dm).
 
@@ -119,6 +137,7 @@ def query(feats, geoms, tree, lat, lng, hint=None):
         "nearest_neighbour_m": None if nn is None else round(nn, 1),  # None = none within the radius
         "attached": any(d <= ATTACHED_M and _partner(feats[i].get("properties", {})) for d, i in others),
         "radius_m": RADIUS_M, "viz": viz,
+        "sides": side_clearance(target, [polys[i] for _, i in others]),
     }
 
 
@@ -165,17 +184,24 @@ def to_items(raw, geo):
              ("Building height", None if b.get("height_m") is None else f"{b['height_m']:g} m"),
              ("Eaves height", None if b.get("eave_m") is None else f"{b['eave_m']:g} m"),
              ("Roof form", b.get("roof_form")), ("Footprint", f"{b['footprint_m2']:g} m²")]
-    info = item("c492d8da", freetext("\n".join(f"- {k}: {v if v is not None else 'not in LoD2'}" for k, v in facts)),
-                "needs_human", LOW if fuzzy else MEDIUM, ev + [maps("lod2_by:floors"), maps("lod2_by:height_m")],
-                f"{where}From LoD2-BY (height usually accurate to 20-30 cm). To be confirmed on site; year of construction is missing.")
+    solid = not fuzzy and raw["match"] == "solar_box" and b.get("floors") is not None and b.get("height_m") is not None
+    info = settle("c492d8da", freetext("\n".join(f"- {k}: {v if v is not None else 'not in LoD2'}" for k, v in facts)),
+                  "filled" if solid else "needs_human", GOOD if solid else (LOW if fuzzy else MEDIUM), ev + [maps("lod2_by:floors"), maps("lod2_by:height_m")],
+                  f"{where}Measured building geometry from LoD2-BY (height usually accurate to 20-30 cm), same building as the Solar roof. "
+                  + ("" if solid else "Building identity or storey/height data not confirmed, please check. ") + "Year of construction is not in the data.")
 
     key = bucket(nn)
     value, label = radio("a2aa5384", key)
     dist = "no neighbouring building within %d m" % raw["radius_m"] if nn is None else f"{nn:g} m"
-    gap = item("a2aa5384", value, "needs_human", LOW if fuzzy else MEDIUM, [maps("hu_by:nearest_neighbour_m", dist), derived("distance_bucket_v1")],
-               f"{where}Distance between building and neighbouring building (footprints): {dist}. The heat pump location is unknown in advance, "
-               f"so this is only an approximation. Suggestion {label}" + ("" if value else " (partId missing in checklist_map.json)") + ". An on-site measurement overrides the pre-fill.")
-    return [ptype, info, gap, _ownership(key_ptype, where), _scaffold(b, nn, where, fuzzy)]
+    edges = (5, 10, 20, 50)
+    clear = nn is None or min(abs(nn - e) for e in edges) >= EDGE_MARGIN_M  # near a bucket edge a human decides
+    sure = not fuzzy and raw["match"] == "solar_box" and clear
+    gap = settle("a2aa5384", value, "filled" if sure else "needs_human", GOOD if sure else (LOW if fuzzy else MEDIUM),
+                 [maps("hu_by:nearest_neighbour_m", dist), derived("distance_bucket_v1")],
+                 f"{where}Distance between building and neighbouring building (footprints, measured): {dist}, bucket {label}."
+                 + ("" if sure else " Close to a bucket edge or building identity not confirmed, please check.")
+                 + " The distance at the heat pump position may differ; an on-site measurement overrides the pre-fill.")
+    return [ptype, info, gap, _ownership(key_ptype, where), _scaffold(b, nn, where, fuzzy, raw)] + _site_plans(raw.get("sides"), where, fuzzy)
 
 
 def _ownership(ptype_key, where):
@@ -186,16 +212,49 @@ def _ownership(ptype_key, where):
     return missing("f2e029d6", "Ownership cannot be derived from open data (not a detached single-family house, or type unclear).")
 
 
-def _scaffold(b, nn, where, fuzzy):
+def _scaffold(b, nn, where, fuzzy, raw):
     gap = "no neighbour in range" if nn is None else f"{nn:g} m to the neighbouring building"
     h = "eaves height unknown" if b.get("eave_m") is None else f"eaves height {b['eave_m']:g} m"
-    ev = [maps("hu_by:nearest_neighbour_m", gap), maps("lod2_by:eave_m", h), derived("scaffold_hint_v1")]
+    sides = raw.get("sides") or {}
+    roomy = sorted(k for k, v in sides.items() if v >= ROOMY_SIDE_M)
+    ev = [maps("hu_by:nearest_neighbour_m", gap), maps("lod2_by:eave_m", h), derived("scaffold_hint_v1")] + [maps(f"hu_by:side_clearance_{k}", _fmt(v)) for k, v in sides.items()]
     if nn is None or nn >= 6:
         value, _ = radio_opt("bd6aa2b7", "Yes")
-        return item("bd6aa2b7", value, "needs_human", LOW if fuzzy else MEDIUM, ev,
-                    f"{where}Suggestion Yes: {gap}, {h}, enough room for scaffolding (about 1.5 m). Access and ground can only be checked on site.")
+        # Yes is filled for a detached building of normal height with at least two roomy sides; the checklist question is whether it is possible, not where.
+        sure = (not fuzzy and raw["match"] == "solar_box" and not raw["attached"] and len(roomy) >= 2
+                and b.get("eave_m") is not None and b["eave_m"] <= 12)
+        return settle("bd6aa2b7", value, "filled" if sure else "needs_human", GOOD if sure else (LOW if fuzzy else MEDIUM), ev,
+                      f"{where}Yes: detached building, {h}, {gap}, at least {ROOMY_SIDE_M:g} m free on {', '.join(roomy) or 'no'} sides, enough room for scaffolding (about 1.5 m)."
+                      + ("" if sure else " Suggestion only (identity, free sides or height not clear enough).") + " Ground and access are checked on site.")
     tight = nn < 2
     return item("bd6aa2b7", None, "needs_human", LOW, ev,
                 f"{where}Weak hint: {gap}, {h}. "
                 + ("Less than 2 m to the neighbour: scaffolding probably only possible with restrictions. " if tight else "Room is limited, check on site. ")
                 + "Access and ground can only be checked on site.")
+
+
+def _fmt(d):
+    return f"{SIDE_REACH_M}+ m" if d >= SIDE_REACH_M else f"{d:g} m"
+
+
+def _site_plans(sides, where, fuzzy):
+    """Photo plans for two Image items, derived from the free depth per side: where the outdoor unit and the scaffolding could go.
+    Only a pointer for the site visit: plot boundary, street side, windows and underground are not in the data."""
+    if not sides:
+        return [missing(i, "No free-space data around the building (building index without side clearances).") for i in ("aaa8f15f", "b3d365c5")]
+    ev = [maps(f"hu_by:side_clearance_{k}", _fmt(v)) for k, v in sides.items()] + [derived("site_plan_v1")]
+    ranked = sorted(sides.items(), key=lambda kv: -kv[1])
+    listing = ", ".join(f"{k} {_fmt(v)}" for k, v in ranked)
+    best, depth = ranked[0]
+    conf = LOW if fuzzy else MEDIUM
+    open_sides = [k for k, v in ranked if v >= SIDE_REACH_M]
+    pick = (f"{', '.join(open_sides)} sides are all open ({SIDE_REACH_M}+ m), choose by the route to the indoor unit and the street side"
+            if len(open_sides) > 1 else f"start on the {best} side ({_fmt(depth)} to the next building)")
+    hp = item("aaa8f15f", None, "needs_human", conf, ev,
+              f"{where}Photo the intended spot for the outdoor unit. Most free space between buildings: {listing}. Suggestion: {pick}; "
+              "keep at least 3 m to the neighbour's windows (noise rules) and check the plot boundary and the route to the indoor unit.")
+    ok = [k for k, v in ranked if v >= 2.5]
+    sc = item("b3d365c5", None, "needs_human", conf, ev,
+              f"{where}Photo the area where scaffolding would stand. Sides with at least 2.5 m between buildings: {', '.join(ok) or 'none'} ({listing}). "
+              "Plot boundary, slopes and ground bearing capacity are unknown, to be checked on site.")
+    return [hp, sc]
