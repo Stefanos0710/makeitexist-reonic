@@ -46,6 +46,11 @@ def test_explicit_fact_fills_item_with_segment_and_verbatim_quote():
     assert r.evidence[0].quote == "das Haus gehört uns"
 
 
+def test_evidence_points_at_the_segment_with_the_quote_not_the_question_before_it():
+    out, by = decide([fact("competing_offer", ["No"], [2, 3], "Ein anderes Angebot haben wir noch nicht")])
+    assert by[ids("Competing offer received?")[0]].evidence[0].segment == 3
+
+
 def test_hallucinated_quote_is_discarded_not_used():
     out, by = decide([fact("competing_offer", ["Yes"], [3], "wir haben schon ein Angebot von Firma X")])
     assert not by

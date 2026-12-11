@@ -72,7 +72,12 @@ def verify_quote(fact: TranscriptFact, segs: list[Segment]) -> list[Segment] | N
     by_idx = {s.index: s for s in segs}
     cited = [by_idx[i] for i in fact.segment_indices if i in by_idx]
     if cited and q in _norm(" ".join(s.text for s in cited)):
-        return cited
+        # point at the segment that really holds the words (the model often also cites the question before it)
+        exact = [s for s in cited if q in _norm(s.text)]
+        if exact:
+            return exact
+        qw = set(q.split())
+        return sorted(cited, key=lambda s: -len(qw & set(_norm(s.text).split())))
     hits = [s for s in segs if q in _norm(s.text)]
     if hits:
         return hits[:1]
