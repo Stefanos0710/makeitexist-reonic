@@ -1,0 +1,153 @@
+# Rules-as-data for the electrical agent. The vision step only reports facts; these rules decide.
+# Domain experts can edit this file without touching code. Facts come from agents/electrical/aggregate.py.
+# Sources: Reonic CONTEXT.md domain tips (old cabinets: wooden board, screw fuses, no free meter space ->
+# replacement; main fuse matters for heat pump + wallbox; flag, don't guess).
+
+rules:
+  # ---------------- Meter cabinet replacement (Radio: Yes / No / Not sure)
+  - id: no_cabinet_photo
+    priority: 9
+    when: [{fact: cabinet_photo, equals: false}]
+    then:
+      item: "Meter cabinet replacement"
+      value: null
+      status: missing
+      note: "No photo of the open meter cabinet. Ask the consultant for one (door open, all components visible)."
+      flag: {level: medium, text: "Missing photo: open meter cabinet. Replacement can't be assessed."}
+
+  - id: wooden_board
+    priority: 3
+    when: [{fact: board_material, equals: wood}]
+    then:
+      item: "Meter cabinet replacement"
+      value: "Yes"
+      confidence: 0.9
+      flag: {level: high, text: "Meter cabinet mounted on a wooden board: outdated, replacement needed before PV / heat pump."}
+
+  - id: screw_fuses
+    priority: 3
+    when: [{fact: fuse_type, in: [screw, mixed]}]
+    then:
+      item: "Meter cabinet replacement"
+      value: "Yes"
+      confidence: 0.85
+      flag: {level: high, text: "Screw-in fuses in the meter cabinet: old installation, replacement likely needed."}
+
+  - id: no_free_meter_space
+    priority: 3
+    when: [{fact: free_meter_space, equals: false}]
+    then:
+      item: "Meter cabinet replacement"
+      value: "Yes"
+      confidence: 0.7
+      flag: {level: medium, text: "No free meter place in the cabinet (needed for a second / bidirectional meter)."}
+
+  - id: modern_cabinet
+    priority: 2
+    when:
+      - {fact: board_material, equals: modern_enclosure}
+      - {fact: fuse_type, equals: mcb}
+      - {fact: free_meter_space, equals: true}
+    then:
+      item: "Meter cabinet replacement"
+      value: "No"
+      confidence: 0.8
+
+  - id: cabinet_unclear
+    priority: 1
+    when: [{fact: cabinet_photo, equals: true}]
+    then:
+      item: "Meter cabinet replacement"
+      value: "Not sure"
+      status: needs_human
+      confidence: 0.4
+      note: "Photo doesn't show enough to decide (free meter space / board unclear). An electrician should check."
+
+  # ---------------- Meter change needed? (Radio: Yes / No)
+  - id: ferraris_meter
+    priority: 2
+    when: [{fact: has_ferraris, equals: true}]
+    then:
+      item: "Meter change needed?"
+      value: "Yes"
+      confidence: 0.8
+      note: "Electromechanical (Ferraris) meter: a bidirectional meter is needed for PV feed-in."
+
+  - id: digital_meter
+    priority: 1
+    when: [{fact: has_ferraris, equals: false}]
+    then:
+      item: "Meter change needed?"
+      value: "No"
+      confidence: 0.6
+      note: "Digital meter present; grid operator may still need to reconfigure it."
+
+  # ---------------- Meters need merging? (Radio: Yes / No)
+  - id: two_meters
+    priority: 2
+    when: [{fact: meter_count, gte: 2}]
+    then:
+      item: "Meters need merging?"
+      value: null
+      status: needs_human
+      note: "{meter_count} meters in the cabinet (e.g. separate heat-pump tariff). Check with the customer whether to merge."
+      flag: {level: medium, text: "{meter_count} meters found in the cabinet: decide whether they need merging."}
+
+  - id: one_meter
+    priority: 1
+    when: [{fact: meter_count, equals: 1}]
+    then:
+      item: "Meters need merging?"
+      value: "No"
+      confidence: 0.75
+
+  # ---------------- Main fuse / service connection box (flags only, never guessed)
+  - id: no_hak_photo
+    when: [{fact: hak_photo, equals: false}]
+    then:
+      flag: {level: medium, text: "Missing photo: service connection box. Main fuse rating unknown (needed for heat pump + wallbox)."}
+
+  - id: hak_closed
+    when: [{fact: hak_cover_closed, equals: true}]
+    then:
+      flag: {level: medium, text: "Main fuse is behind a closed cover: rating not visible. Ask for a photo with the cover open (by an electrician). Not guessed."}
+
+  - id: hak_rating_unreadable
+    when:
+      - {fact: hak_photo, equals: true}
+      - {fact: hak_cover_closed, equals: false}
+      - {fact: main_fuse_a, is_null: true}
+    then:
+      flag: {level: low, text: "Service connection box photographed, but the main fuse rating is not readable."}
+
+  - id: main_fuse_small
+    when: [{fact: main_fuse_a, lt: 50}]
+    then:
+      flag: {level: medium, text: "Main fuse {main_fuse_a} A: heat pump + wallbox may exceed it. Check the grid connection with the grid operator."}
+
+  # ---------------- Existing systems
+  - id: existing_wallbox
+    when: [{fact: existing_wallbox, equals: true}]
+    then:
+      flag: {level: low, text: "Existing wallbox found: include it in the load calculation and energy management."}
+
+  # ---------------- Photo quality (planning documentation)
+  - id: photo_reflection
+    when: [{fact: q_reflection, equals: true}]
+    then:
+      flag: {level: low, text: "Reflection on a meter photo: reading not usable. Retake at an angle without flash."}
+
+  - id: photo_dark
+    when: [{fact: q_too_dark, equals: true}]
+    then:
+      flag: {level: low, text: "Electrical photo too dark. Retake with more light."}
+
+  - id: photo_object
+    when: [{fact: q_finger_or_object, equals: true}]
+    then:
+      flag: {level: low, text: "Finger, glove or other object in an electrical photo."}
+
+  - id: photo_far_or_hidden
+    when: [{fact: q_too_far, equals: true}]
+    then:
+      flag: {level: low, text: "Meter cabinet photographed from too far / partly hidden. Retake close up with the door fully open."}

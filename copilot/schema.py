@@ -1,0 +1,55 @@
+"""Shared output contract. EVERY agent returns ItemResult objects keyed by checklist item id.
+
+Do not change field names without telling the whole team - the orchestrator, UI and eval all depend on it.
+"""
+from __future__ import annotations
+
+from typing import Literal, Optional, Union
+
+from pydantic import BaseModel, Field
+
+Status = Literal["filled", "missing", "conflict", "needs_human"]
+
+
+class Evidence(BaseModel):
+    type: Literal["photo", "transcript", "voice_note", "geo", "rule", "user"]
+    file: Optional[str] = None          # photo file name
+    segment: Optional[int] = None       # transcript segment index
+    quote: Optional[str] = None         # exact transcript quote / short visual description
+    source_agent: Optional[str] = None  # which agent produced it
+
+
+class ItemResult(BaseModel):
+    item_id: str
+    # Radio -> part text (str); Checkbox -> list[str]; Freetext -> str; Image -> {part_id: [files]}
+    value: Union[str, list[str], dict[str, list[str]], None] = None
+    status: Status = "missing"
+    confidence: float = Field(0.0, ge=0.0, le=1.0)
+    evidence: list[Evidence] = []
+    note: Optional[str] = None
+    source_agent: Optional[str] = None
+
+
+class Flag(BaseModel):
+    level: Literal["high", "medium", "low"]
+    text: str
+    item_ids: list[str] = []
+    evidence: list[Evidence] = []
+
+
+class PhotoLabel(BaseModel):
+    """Output of the photo_sorter: one per input photo."""
+    file: str
+    category: str                      # e.g. roof_overview, roof_tile, meter_cabinet, meter, service_connection_box,
+                                       # heating_system, heating_nameplate, hp_outdoor_location, wall_penetration_in/out,
+                                       # solar_thermal, scaffolding_area, other
+    slot_ids: list[str] = []           # checklist Image part ids this photo belongs to
+    description: str = ""
+    quality_issues: list[str] = []     # blur, reflection, finger, too_dark, ...
+    confidence: float = 0.0
+
+
+class ChecklistOutput(BaseModel):
+    items: dict[str, ItemResult] = {}
+    flags: list[Flag] = []
+    photos: list[PhotoLabel] = []

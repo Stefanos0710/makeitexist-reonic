@@ -1,0 +1,4 @@
+# repo-relative paths, one per line
+data/images/img_jjtt1yjjtt1yjjtt.jpg
+data/images/img_dojgfxdojgfxdojg.jpg
+data/images/img_g9h527g9h527g9h5.jpg

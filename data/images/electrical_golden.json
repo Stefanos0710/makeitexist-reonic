@@ -1,0 +1,215 @@
+{
+ "note": "Hand-labelled ground truth (Claude + team review) for the electrical photos. Observations only. All other photos count as not_electrical. Used for offline runs and to score the vision step.",
+ "observations": [
+  {
+   "file": "img_1l7ird1l7ird1l7i.jpg",
+   "photo_type": "meter_cabinet_open",
+   "board_material": "unknown",
+   "fuse_type": "screw",
+   "has_rcd": false,
+   "meter_types": [
+    "ferraris"
+   ],
+   "meter_count": 1,
+   "free_meter_space": false,
+   "meter_location": "basement",
+   "description": "Old grey metal cabinet on a brick wall: one Ferraris meter, screw-in fuses, cloth-insulated wiring.",
+   "confidence": 0.8
+  },
+  {
+   "file": "img_299wuk299wuk299w.jpg",
+   "photo_type": "meter_cabinet_open",
+   "board_material": "modern_enclosure",
+   "fuse_type": "mcb",
+   "has_rcd": true,
+   "meter_types": [
+    "ferraris"
+   ],
+   "meter_count": 1,
+   "free_meter_space": null,
+   "meter_location": "basement",
+   "description": "Beige plastic cabinet: Ferraris meter, row of MCBs with RCD and main switch, messy wiring; free meter space unclear.",
+   "confidence": 0.6
+  },
+  {
+   "file": "img_7fn4l17fn4l17fn4.jpg",
+   "photo_type": "meter_closeup",
+   "meter_types": [
+    "digital"
+   ],
+   "meter_count": 1,
+   "obis_code": "1.8.0",
+   "meter_reading_kwh": "48312.7",
+   "description": "Close-up of a digital meter display: 1.8.0 48312.7 kWh, slightly angled.",
+   "confidence": 0.85
+  },
+  {
+   "file": "img_a7y88la7y88la7y8.jpg",
+   "photo_type": "meter_closeup",
+   "meter_types": [
+    "ferraris"
+   ],
+   "meter_count": 1,
+   "meter_reading_kwh": "27519.4",
+   "description": "Close-up of a Ferraris meter: drum counter 27519.4 kWh, spinning disc.",
+   "confidence": 0.8
+  },
+  {
+   "file": "img_dick59dick59dick.jpg",
+   "photo_type": "meter_cabinet_open",
+   "board_material": "modern_enclosure",
+   "fuse_type": "mcb",
+   "has_rcd": true,
+   "meter_types": [
+    "digital"
+   ],
+   "meter_count": 1,
+   "free_meter_space": true,
+   "description": "Modern meter cabinet, door open: digital meter on DIN rail, MCB rows, blank panel below.",
+   "confidence": 0.8
+  },
+  {
+   "file": "img_dojgfxdojgfxdojg.jpg",
+   "photo_type": "meter_closeup",
+   "meter_types": [
+    "digital"
+   ],
+   "meter_count": 1,
+   "quality_issues": [
+    "reflection"
+   ],
+   "description": "Digital meter close-up, display hidden by a strong light reflection.",
+   "confidence": 0.85
+  },
+  {
+   "file": "img_g9h527g9h527g9h5.jpg",
+   "photo_type": "service_connection_box",
+   "cover_closed": false,
+   "main_fuse_a": null,
+   "meter_location": "basement",
+   "description": "Open service connection box with three NH fuse holders; rating not readable.",
+   "confidence": 0.8
+  },
+  {
+   "file": "img_hsizg1hsizg1hsiz.jpg",
+   "photo_type": "meter_cabinet_open",
+   "board_material": "wood",
+   "fuse_type": "screw",
+   "has_rcd": false,
+   "meter_types": [
+    "ferraris"
+   ],
+   "meter_count": 1,
+   "free_meter_space": false,
+   "meter_location": "basement",
+   "description": "Very old cabinet: wooden board with screw-in fuses and a Ferraris meter, damp wall.",
+   "confidence": 0.9
+  },
+  {
+   "file": "img_jjtt1yjjtt1yjjtt.jpg",
+   "photo_type": "meter_cabinet_open",
+   "board_material": "wood",
+   "fuse_type": "mixed",
+   "has_rcd": null,
+   "meter_types": [
+    "ferraris",
+    "digital"
+   ],
+   "meter_count": 2,
+   "free_meter_space": false,
+   "meter_location": "basement",
+   "quality_issues": [
+    "finger_or_object"
+   ],
+   "description": "Wooden board with screw-in fuses and MCBs, one Ferraris and one digital meter; boot in frame.",
+   "confidence": 0.85
+  },
+  {
+   "file": "img_jqbxgmjqbxgmjqbx.jpg",
+   "photo_type": "service_connection_box",
+   "cover_closed": false,
+   "main_fuse_a": 35,
+   "quality_issues": [
+    "finger_or_object"
+   ],
+   "description": "Open service connection box labelled '3 x 35 A'; glove in frame.",
+   "confidence": 0.9
+  },
+  {
+   "file": "img_lqvh9llqvh9llqvh.jpg",
+   "photo_type": "wallbox",
+   "description": "Garage with a wall-mounted EV charger (wallbox) and a parked car.",
+   "confidence": 0.9
+  },
+  {
+   "file": "img_qej4l7qej4l7qej4.jpg",
+   "photo_type": "meter_cabinet_open",
+   "board_material": "modern_enclosure",
+   "fuse_type": "mcb",
+   "has_rcd": true,
+   "meter_types": [
+    "digital"
+   ],
+   "meter_count": 1,
+   "free_meter_space": true,
+   "description": "Modern full-height meter cabinet: digital meter, MCBs, empty lower section.",
+   "confidence": 0.8
+  },
+  {
+   "file": "img_r6syotr6syotr6sy.jpg",
+   "photo_type": "meter_closeup",
+   "meter_types": [
+    "digital"
+   ],
+   "meter_count": 1,
+   "obis_code": "1.8.0",
+   "meter_reading_kwh": "48312.7",
+   "description": "Sharp close-up of a digital meter: 1.8.0 48312.7 kWh.",
+   "confidence": 0.9
+  },
+  {
+   "file": "img_rmd9u5rmd9u5rmd9.jpg",
+   "photo_type": "meter_cabinet_open",
+   "board_material": "modern_enclosure",
+   "fuse_type": "mcb",
+   "meter_types": [
+    "digital"
+   ],
+   "meter_count": 1,
+   "free_meter_space": null,
+   "meter_location": "hallway",
+   "quality_issues": [
+    "too_far",
+    "obstructed"
+   ],
+   "description": "Meter cabinet in a hallway behind coats, photographed from a distance; digital meter visible.",
+   "confidence": 0.6
+  },
+  {
+   "file": "img_sevd9xsevd9xsevd.jpg",
+   "photo_type": "meter_cabinet_open",
+   "board_material": "modern_enclosure",
+   "fuse_type": "mcb",
+   "has_rcd": true,
+   "meter_types": [
+    "digital"
+   ],
+   "meter_count": 1,
+   "free_meter_space": true,
+   "description": "Modern meter cabinet, door open: digital meter, MCBs, spare module space.",
+   "confidence": 0.8
+  },
+  {
+   "file": "img_z587n9z587n9z587.jpg",
+   "photo_type": "service_connection_box",
+   "cover_closed": true,
+   "main_fuse_a": null,
+   "meter_location": "basement",
+   "quality_issues": [
+    "too_dark"
+   ],
+   "description": "Dark basement: closed grey service connection box on the wall next to a water meter.",
+   "confidence": 0.7
+  }
+ ]
+}

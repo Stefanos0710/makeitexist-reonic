@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+out/
+*.egg-info/
+.DS_Store
+data/images_raw/
+
+# Reonic hackathon data: not committed (public repo). Get it with scripts/setup_data.py
+data/images/*.jpg
+data/transcripts/
+docs/CONTEXT.md

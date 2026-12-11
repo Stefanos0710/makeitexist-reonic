@@ -1,0 +1,36 @@
+{
+ "items": {
+  "9e18fc3f-02f8-4064-bc94-9179ee9393de": {
+   "title": "Meter cabinet replacement",
+   "value": "No",
+   "status": "filled"
+  },
+  "c72e7218-9c14-4299-84a9-f85a80aee8dc": {
+   "title": "Meter change needed?",
+   "value": "No",
+   "status": "filled"
+  },
+  "2541a74d-d6fb-4c29-b866-1a159bdac688": {
+   "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+   "value": {
+    "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f": [
+     "img_r6syotr6syotr6sy.jpg"
+    ]
+   },
+   "status": "filled"
+  },
+  "8725cdfd-dd2a-4a6f-8de6-a927291132ab": {
+   "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+   "value": {
+    "c2cc9f8f-e808-45d9-aae5-762d7e284408": [
+     "img_r6syotr6syotr6sy.jpg"
+    ]
+   },
+   "status": "filled"
+  }
+ },
+ "must_flag": [
+  "main fuse 35 a",
+  "existing wallbox"
+ ]
+}

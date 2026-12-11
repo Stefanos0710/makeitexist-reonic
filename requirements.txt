@@ -1,0 +1,8 @@
+openai>=1.50
+langfuse>=3.0
+pydantic>=2.7
+pyyaml>=6.0
+python-dotenv>=1.0
+pillow>=10.0
+streamlit>=1.38
+pytest>=8.0
