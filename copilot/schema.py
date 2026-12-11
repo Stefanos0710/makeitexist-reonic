@@ -17,6 +17,10 @@ class Evidence(BaseModel):
     segment: Optional[int] = None       # transcript segment index
     quote: Optional[str] = None         # exact transcript quote / short visual description
     source_agent: Optional[str] = None  # which agent produced it
+    # optional: WHERE in the photo (for type=photo). box = [x_min, y_min, x_max, y_max] as 0-1 fractions of the image.
+    # Agents that can localize fill these; copilot/annotate.py draws them (red = flag, green = answer).
+    region: Optional[str] = None        # e.g. "screw_fuses", "rating_label", "glare"
+    box: Optional[list[float]] = None
 
 
 class ItemResult(BaseModel):

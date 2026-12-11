@@ -167,3 +167,9 @@ rules:
     when: [{fact: planned_wallbox, equals: true}, {fact: main_fuse_a, lt: 50}]
     then:
       flag: {level: medium, text: "Wallbox planned with a {main_fuse_a} A main fuse: load management needed."}
+
+  # ---------------- Pipeline health
+  - id: vision_failed
+    when: [{fact: vision_failed, equals: true}]
+    then:
+      flag: {level: low, text: "Vision step failed on some photos (see evidence). They were not assessed: check them manually."}
