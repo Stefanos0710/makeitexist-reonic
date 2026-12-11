@@ -159,3 +159,16 @@ def test_vision_failure_on_one_photo_becomes_a_flag(monkeypatch, tmp_path):
     facts, src = aggregate(obs)
     out = evaluate("electrical", facts, VisitContext(checklist_items=CL), src)
     assert any("vision step failed" in f.text.lower() and f.evidence[-1].file == "x.jpg" for f in out.flags)
+
+
+def test_sorter_quality_issues_count_too(monkeypatch):
+    """Live run: our vision said 'blur', the sorter said 'reflection' on the glare photo. Either one counts."""
+    from copilot.agents.electrical.schema import ElectricalObservation
+    from copilot.schema import PhotoLabel
+
+    monkeypatch.setattr(electrical, "observe_all", lambda photos, **kw: [ElectricalObservation(
+        file=GLARE, photo_type="meter_closeup", meter_types=["digital"], quality_issues=["blur"])])
+    ctx = VisitContext(checklist_items=CL, photos=[IMG / GLARE],
+                       photo_labels=[PhotoLabel(file=GLARE, category="meter_reading", quality_issues=["reflection"])])
+    retake = [f for f in electrical.run(ctx).flags if f.code == "retake_photo"]
+    assert len(retake) == 1 and "glare" in retake[0].text.lower() and "blur" in retake[0].text

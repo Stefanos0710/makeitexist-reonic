@@ -123,8 +123,8 @@ def fill_direct(ctx: VisitContext, obs: list[ElectricalObservation], facts: dict
     return out
 
 
-UNUSABLE = {"blur": "Too blurry", "reflection": "Too much glare", "too_dark": "Too dark", "too_bright": "Too bright",
-            "obstructed": "Partly hidden"}
+UNUSABLE = {"reflection": "Too much glare", "blur": "Too blurry", "too_dark": "Too dark", "too_bright": "Too bright",
+            "obstructed": "Partly hidden"}   # first match names the problem: glare is the usual one on meter displays
 DISPLAY_PROBLEM = [("glare", "obstruction"), ("meter_display",)]
 
 
@@ -149,7 +149,8 @@ def retake_flags(ctx: VisitContext, obs: list[ElectricalObservation]) -> list[Fl
     by_file = {o.file: o for o in obs}
     flags = []
     for o in unusable_photos(obs):
-        reason = next(UNUSABLE[i] for i in UNUSABLE if i in o.quality_issues)
+        found = [i for i in UNUSABLE if i in o.quality_issues]
+        reason = UNUSABLE[found[0]] + (f" ({', '.join(found)})" if len(found) > 1 else "")
         if o.photo_type == "meter_closeup":
             what, titles = "to read the meter number", ["Meter number", "Photo of meter 1.8.0 (readable meter number and reading)"]
         else:
@@ -187,6 +188,11 @@ def run(ctx: VisitContext) -> AgentOutput:
         mine = {l.file for l in labels if l.category in ELECTRICAL_CATEGORIES}
         photos = [p for p in photos if p.name not in known or p.name in mine]
     obs = observe_all(photos)
+    # quality is checked twice (sorter + our own vision call): a problem either of them saw counts
+    sorter_issues = {l.file: set(l.quality_issues) for l in labels}
+    allowed = set(ElectricalObservation.model_fields["quality_issues"].annotation.__args__[0].__args__)
+    obs = [o.model_copy(update={"quality_issues": sorted(set(o.quality_issues) | (sorter_issues.get(o.file, set()) & allowed))})
+           for o in obs]
     facts, sources = aggregate(obs)
     decided = evaluate("electrical", facts, ctx, sources)
     direct = fill_direct(ctx, obs, facts)
