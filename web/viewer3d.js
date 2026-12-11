@@ -106,6 +106,7 @@ window.show3d = async (d, azRGB) => {
       diffuseColor.rgb *= mix(0.78, 1.0, smoothstep(0.0, 0.5, vWPos.y));`);
   };
   const walls = new THREE.Mesh(M.wallGeo, wallMat); walls.castShadow = walls.receiveShadow = true; scene.add(walls);
+  if (M.obstLines && M.obstLines.lines.length) { const og = new THREE.BufferGeometry(); og.setAttribute("position", new THREE.Float32BufferAttribute(M.obstLines.lines, 3)); og.setAttribute("color", new THREE.Float32BufferAttribute(M.obstLines.col, 3)); scene.add(new THREE.LineSegments(og, new THREE.LineBasicMaterial({ vertexColors: true }))); }
   const edges = new THREE.LineSegments(M.edgeGeo, new THREE.LineBasicMaterial({ color: 0x1b2430, transparent: true, opacity: 0.5 })); scene.add(edges);
 
   // ----- face labels
@@ -115,8 +116,9 @@ window.show3d = async (d, azRGB) => {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true })); sp.scale.set(6.4, 2.8, 1); sp.position.set(x, y, z); sp.renderOrder = 9; return sp; };
   const labels = new THREE.Group(); scene.add(labels);
   const putLabels = mode => { labels.clear(); const placed = [];
+    if (mode === "faces") { const put = []; for (const k of M.marks.slice().sort((a, b) => (b.kind === 3) - (a.kind === 3) || b.m2 - a.m2)) { const near = put.filter(q => Math.hypot(q.x - k.x, q.z - k.z) < 3.5).length; put.push(k); labels.add(label(k.kind === 3 ? "hole" : "obstacle", k.kind === 3 ? "roof opening" : k.m2.toFixed(1) + " m²", k.x, k.y + 1.6 + near * 2.2, k.z)); placed.push([k.x, k.z]); } }
     for (const f of faces.slice().sort((a, b) => b.area_m2 - a.area_m2)) { const p = M.labelAt[f.id]; if (!p || f.area_m2 < 6) continue; if (placed.some(([x, z]) => Math.hypot(x - p[0], z - p[2]) < 3.2)) continue; placed.push([p[0], p[2]]);
-      labels.add(mode === "sun" ? label(f.sun_kwh_kw ? f.sun_kwh_kw + "" : "–", "", p[0], p[1] + 1.2, p[2]) : label(Math.round(f.pitch_deg) + "°", f.azimuth_deg == null ? "flat" : dirOf(f.azimuth_deg), p[0], p[1] + 1.2, p[2])); } };
+      if (false) 0; labels.add(mode === "sun" ? label(f.sun_kwh_kw ? f.sun_kwh_kw + "" : "–", "", p[0], p[1] + 1.2, p[2]) : label(Math.round(f.pitch_deg) + "°", f.azimuth_deg == null ? "flat" : dirOf(f.azimuth_deg), p[0], p[1] + 1.2, p[2])); } };
 
   // ----- camera
   const ctr = M.ctr, reach = M.reach, cam = new THREE.PerspectiveCamera(38, 1, 0.5, 8000), home = new THREE.Vector3(ctr.x + reach * 0.45, ctr.y + reach * 1.05, ctr.z + reach * 0.9);
@@ -141,7 +143,7 @@ window.show3d = async (d, azRGB) => {
   // ----- modes, hover, table
   const LEG = {
     photo: `<span>Roofs: real aerial image on the exact LoD2 geometry · walls and windows are generic</span><span><i class="dot" style="background:#e8d870"></i>hovered face</span>`,
-    faces: `<span><i class="dot" style="background:#16844a"></i>faces south</span><span><i class="dot" style="background:#e8a014"></i>east / west</span><span><i class="dot" style="background:#567096"></i>north</span><span><i class="dot" style="background:#b3bccc"></i>flat</span><span><i class="dot" style="background:#c7c7cc"></i>other buildings</span>`,
+    faces: `<span><i class="dot" style="background:#16844a"></i>faces south</span><span><i class="dot" style="background:#e8a014"></i>east / west</span><span><i class="dot" style="background:#567096"></i>north</span><span><i class="dot" style="background:#b3bccc"></i>flat</span><span><i class="dot" style="background:#c7c7cc"></i>other buildings</span><span><i class="dot" style="background:#f58014"></i>obstacle on the roof (chimney, unit, dormer)</span><span><i class="dot" style="background:#db1a4d"></i>hole / roof opening</span>`,
     sun: `<span><i class="dot" style="background:#1f3385"></i>550</span><span><i class="dot" style="background:#2e8cc7"></i></span><span><i class="dot" style="background:#f2d94d"></i></span><span><i class="dot" style="background:#ed5924"></i>1150 kWh per kWp and year (Solar API, matched per face)</span>` };
   const setMode = k => {
     roofMesh.material = k === "photo" ? roofPhoto : roofColor;
@@ -156,7 +158,8 @@ window.show3d = async (d, azRGB) => {
   const tip = document.querySelector("#v3dtip"), ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), fidAttr = rg.getAttribute("faceId");
   const rows = () => document.querySelectorAll(".facerow");
   const show = id => { uHi.value = id; rows().forEach(r => r.classList.toggle("hot", +r.dataset.id === id)); };
-  const info = f => `<b>${f.azimuth_deg == null ? "Flat" : dirOf(f.azimuth_deg) + " (" + Math.round(f.azimuth_deg) + "°)"}, ${f.pitch_deg}° pitch</b><br>${f.area_m2} m²` + (f.sun_kwh_kw ? `<br>${f.sun_kwh_kw} kWh per kWp and year` : "") + (f.solar_pitch_deg != null ? `<br>Solar API: ${f.solar_pitch_deg}°` : "");
+  const obst = f => (f.obst_n || f.hole_n) ? `<br><span style="color:#ffb36b">${f.obst_n ? f.obst_n + " obstacle" + (f.obst_n > 1 ? "s" : "") + " (" + f.obst_m2 + " m²)" : ""}${f.obst_n && f.hole_n ? ", " : ""}${f.hole_n ? f.hole_n + " hole (" + f.hole_m2 + " m²)" : ""}</span>` : "";
+  const info = f => `<b>${f.azimuth_deg == null ? "Flat" : dirOf(f.azimuth_deg) + " (" + Math.round(f.azimuth_deg) + "°)"}, ${f.pitch_deg}° pitch</b><br>${f.area_m2} m²` + (f.sun_kwh_kw ? `<br>${f.sun_kwh_kw} kWh per kWp and year` : "") + (f.solar_pitch_deg != null ? `<br>Solar API: ${f.solar_pitch_deg}°` : "") + obst(f);
   renderer.domElement.addEventListener("pointermove", e => {
     const r = renderer.domElement.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(mouse, cam); const hit = ray.intersectObject(roofMesh)[0]; let id = -1;
@@ -168,8 +171,8 @@ window.show3d = async (d, azRGB) => {
 
   const sw = f => `rgb(${faceCol(f).map(v => Math.round(v * 255)).join(",")})`, tot = faces.reduce((t, f) => t + f.area_m2, 0);
   const diff = f => f.solar_pitch_deg == null ? "–" : `${f.pitch_deg}° / ${f.solar_pitch_deg}°`;
-  document.querySelector("#v3dfaces").innerHTML = faces.length ? `<table class="ftab"><thead><tr><th></th><th>Roof face</th><th>Pitch (${M.source} / Solar API)</th><th>Area</th><th>Sun per kWp·a</th></tr></thead><tbody>` +
-    faces.slice().sort((a, b) => b.area_m2 - a.area_m2).map(f => `<tr class="facerow" data-id="${f.id}"><td><i class="dot" style="background:${sw(f)}"></i></td><td>${f.azimuth_deg == null ? "Flat" : dirOf(f.azimuth_deg) + " " + Math.round(f.azimuth_deg) + "°"}</td><td>${diff(f)}</td><td>${f.area_m2} m²</td><td>${f.sun_kwh_kw ?? "–"}</td></tr>`).join("") +
+  document.querySelector("#v3dfaces").innerHTML = faces.length ? `<table class="ftab"><thead><tr><th></th><th>Roof face</th><th>Pitch (${M.source} / Solar API)</th><th>Area</th><th>Sun per kWp·a</th><th>Obstacles</th></tr></thead><tbody>` +
+    faces.slice().sort((a, b) => b.area_m2 - a.area_m2).map(f => `<tr class="facerow" data-id="${f.id}"><td><i class="dot" style="background:${sw(f)}"></i></td><td>${f.azimuth_deg == null ? "Flat" : dirOf(f.azimuth_deg) + " " + Math.round(f.azimuth_deg) + "°"}</td><td>${diff(f)}</td><td>${f.area_m2} m²</td><td>${f.sun_kwh_kw ?? "–"}</td><td>${f.obst_n || f.hole_n ? `<span style="color:#c4570a">${f.obst_n ? f.obst_n + " obstacle" + (f.obst_n > 1 ? "s" : "") + ", " + f.obst_m2 + " m²" : ""}${f.hole_n ? (f.obst_n ? " · " : "") + "hole " + f.hole_m2 + " m²" : ""} · free ≈ ${Math.max(0, f.area_m2 - f.obst_m2 - f.hole_m2).toFixed(1)} m²</span>` : "free"}</td></tr>`).join("") +
     `</tbody></table><div class="cap">${faces.length} roof faces, ${tot.toFixed(0)} m². ${M.note} Hover a row to find the face.</div>` : `<div class="cap">${M.note}</div>`;
   rows().forEach(r => { r.onmouseenter = () => show(+r.dataset.id); r.onmouseleave = () => show(-1); });
   setMode("photo");
@@ -199,7 +202,10 @@ function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol, img }) {
       let want = n0;
       if (s.t === "roof") want = n0[1] < 0 ? n0.map(v => -v) : n0;
       else { const hx = cen[0] - bc[0], hz = cen[2] - bc[1]; want = (n0[0] * hx + n0[2] * hz) < 0 ? n0.map(v => -v) : n0; }
-      const T = triangulate(s.rings, want); if (!T) continue;
+      const T = triangulate(s.rings, want); const dg = (window.__v3dStats ||= {}).tri ||= { ok: 0, fail: 0, lost: 0, lostM2: 0, failT: [] };
+      if (!T) { dg.fail++; if (dg.failT.length < 8) dg.failT.push([s.t, s.rings[0].length, isT]); continue; }
+      { const a = T.tris.reduce((acc, [A, B, C]) => { const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]]; return acc + Math.hypot(e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]) / 2; }, 0);
+        if (a < T.area * 0.98 - 0.05) { dg.lost++; dg.lostM2 += T.area - a; if (dg.failT.length < 8) dg.failT.push([s.t, s.rings[0].length, isT, +T.area.toFixed(1), +a.toFixed(1)]); } else dg.ok++; }
       if (s.t === "roof") {
         const nn = T.normal[1] < 0 ? T.normal.map(v => -v) : T.normal, pitch = Math.acos(Math.min(1, nn[1])) / RAD, az = pitch < 2 ? null : (Math.atan2(nn[0], -nn[2]) / RAD + 360) % 360;
         let fid = 0, F = null;
@@ -240,6 +246,7 @@ function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol, img }) {
   const nbGeo = neighbourRoofs(nbRoofs, img, ew, eh);
   const detail0 = 0;
   const det = m && acc.n ? addDetail({ m, rp, ruv, rid, rcF, rcS, wp, wn, wc, wt, ew, eh, at: [acc.x / acc.n, acc.z / acc.n], nbTris: Object.values(nbRoofs).flat() }) : 0;
+  if (det && det.stat) for (const F of faces) { const st = det.stat[F.id]; if (st) { F.obst_n = st.n; F.obst_m2 = +st.m2.toFixed(1); F.hole_n = st.hn; F.hole_m2 = +st.hm2.toFixed(1); } }
   const SH = det && det.shift ? det.shift : [0, 0]; for (let k = 0; k < ruv.length; k += 2) { ruv[k] += SH[0] / ew; ruv[k + 1] -= SH[1] / eh; }   // the photo is displaced by SH against the LoD2 model: sample it there
   const roofGeo = new THREE.BufferGeometry(); roofGeo.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3)); roofGeo.setAttribute("uv", new THREE.Float32BufferAttribute(ruv, 2));
   roofGeo.setAttribute("faceId", new THREE.Float32BufferAttribute(rid, 1)); roofGeo.setAttribute("color", new THREE.Float32BufferAttribute(rcF, 3)); roofGeo.computeVertexNormals();
@@ -248,7 +255,7 @@ function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol, img }) {
   const edgeGeo = new THREE.BufferGeometry(); edgeGeo.setAttribute("position", new THREE.Float32BufferAttribute(ed, 3));
   (window.__v3dStats ||= {}).detailBlocks = det ? det.added : 0; window.__v3dStats.cutPixels = det ? det.cut.reduce((a, v) => a + (v ? 1 : 0), 0) : 0; window.__v3dStats.eaveStrips = rp.length / 9;
   const cx = acc.n ? acc.x / acc.n : 0, cz = acc.n ? acc.z / acc.n : 0, span = Math.max(acc.maxx - acc.minx, acc.maxz - acc.minz, 8);
-  return { shift: SH, cutMask: det || null, roofGeo, wallGeo, edgeGeo, nbGeo, cols: { faces: new Float32Array(rcF), sun: new Float32Array(rcS) }, faces, labelAt, source: "LoD2",
+  return { obstLines: det ? { lines: det.lines, col: det.lineCol } : null, marks: det ? det.marks.filter(k => k.m2 >= 1.2) : [], shift: SH, cutMask: det || null, roofGeo, wallGeo, edgeGeo, nbGeo, cols: { faces: new Float32Array(rcF), sun: new Float32Array(rcS) }, faces, labelAt, source: "LoD2",
     ctr: new THREE.Vector3(cx, acc.top * 0.45, cz), reach: Math.max(26, span * 2.2),
     note: "Exact roof and wall polygons from the LoD2 building model (LDBV), each face matched to a Google Solar segment for the sun yield. LoD2 has no eaves overhang and may miss dormers or later changes." };
 }
@@ -315,7 +322,7 @@ function addDetail({ m, rp, ruv, rid, rcF, rcS, wp, wn, wc, wt, ew, eh, at, nbTr
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const x = X(i), z = Z(j), l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / den, l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / den, l3 = 1 - l1 - l2;
         if (l1 < -0.02 || l2 < -0.02 || l3 < -0.02) continue;
-        f(j * W + i, l1 * ay + l2 * by + l3 * cy);
+        f(j * W + i, l1 * ay + l2 * by + l3 * cy, t / 9);
       }
     }
   };
@@ -329,13 +336,14 @@ function addDetail({ m, rp, ruv, rid, rcF, rcS, wp, wn, wc, wt, ew, eh, at, nbTr
   }
   let err0 = 0; for (const q of near) if (cov0[q] !== mask[q]) err0++;
   const SX = best[0] * px, SZ = best[1] * px; (window.__v3dStats ||= {}).alignShiftM = [+SX.toFixed(2), +SZ.toFixed(2)]; window.__v3dStats.alignErr = [err0, bestErr, near.length];
-  raster(rp, SX, SZ, (q, y) => { if (!(lod[q] > y)) lod[q] = y; });
+  const fidAt = new Int16Array(n);   // which target roof face covers a pixel
+  raster(rp, SX, SZ, (q, y, ti) => { if (!(lod[q] > y)) { lod[q] = y; fidAt[q] = rid[ti * 3]; } });
   const nbCov = new Uint8Array(n); raster(nbFlat, SX, SZ, q => { nbCov[q] = 1; });   // roofs of neighbouring buildings: never turn those into balcony slabs
   const res = []; for (let q = 0; q < n; q++) if (mask[q] && lod[q] === lod[q] && Math.abs(hts[q] - lod[q]) < 1.5) res.push(hts[q] - lod[q]);
   if (res.length < 50) return 0;
   res.sort((a, b) => a - b); const bias = res[res.length >> 1];   // the DSM and LoD2 ground references differ by a constant: calibrate it away
   const core = new Uint8Array(n);   // roof pixels at least 2 px inside the LoD2 outline: raised blocks right at the roof edge are misalignment, not dormers
-  for (let j = 2; j < H - 2; j++) for (let i = 2; i < W - 2; i++) { let all = 1; for (let b = -2; b <= 2 && all; b++) for (let a = -2; a <= 2; a++) if (lod[(j + b) * W + i + a] !== lod[(j + b) * W + i + a]) { all = 0; break; } core[j * W + i] = all; }
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { let all = 1; for (let b = -1; b <= 1 && all; b++) for (let a = -1; a <= 1; a++) if (lod[(j + b) * W + i + a] !== lod[(j + b) * W + i + a]) { all = 0; break; } core[j * W + i] = all; }
   const top = new Float32Array(n).fill(NaN), base = new Float32Array(n), kind = new Uint8Array(n);   // kind 1 = raised block on a roof, 2 = slab beyond the LoD2 roof
   for (let q = 0; q < n; q++) {
     if (!mask[q] || Math.hypot(X(q % W) - at[0], Z((q / W) | 0) - at[1]) > 17) continue; const t = hts[q] - bias;   // only around the target house: neighbours stay clean LoD2 solids
@@ -353,12 +361,26 @@ function addDetail({ m, rp, ruv, rid, rcF, rcS, wp, wn, wc, wt, ew, eh, at, nbTr
   for (let q = 0; q < n; q++) cov[q] = lod[q] === lod[q] ? 1 : 0;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let v = 0; for (let k = Math.max(0, i - rr); k <= Math.min(W - 1, i + rr) && !v; k++) v = cov[j * W + k]; tmp[j * W + i] = v; }
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let v = 0; for (let k = Math.max(0, j - rr); k <= Math.min(H - 1, j + rr) && !v; k++) v = tmp[k * W + i]; cov[j * W + i] = v; }
+  const marks = [], stat = {}, boxes = [];   // obstacle/hole blocks and per-face totals (filled below)
   const seen = new Uint8Array(n), keepMin = Math.max(8, Math.round(1.2 / (px * px)));   // blobs below ~1.2 m² are noise
   for (let s = 0; s < n; s++) {
     if (top[s] !== top[s] || seen[s]) continue;
     const comp = [s], st = [s]; seen[s] = 1;
     while (st.length) { const q = st.pop(), i = q % W, j = (q / W) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= W || y >= H) continue; const r = y * W + x; if (!seen[r] && top[r] === top[r] && kind[r] === kind[s]) { seen[r] = 1; comp.push(r); st.push(r); } } }
     if (comp.length < keepMin || (kind[s] === 2 && comp.filter(q => cov[q]).length < 0.7 * comp.length)) { for (const q of comp) top[q] = NaN; continue; }
+    if (kind[s] === 1 && comp.length * px * px > 12) { for (const q of comp) top[q] = NaN; continue; }
+    if (kind[s] === 1 || kind[s] === 3) {   // real chimneys, units, dormers and openings are compact; a jagged outline is a misfit where roof parts meet
+      const inC = new Set(comp); let per = 0;
+      for (const q of comp) { const i = q % W, j = (q / W) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= W || y >= H || !inC.has(y * W + x)) per++; } }
+      const compact = 4 * Math.PI * comp.length / (per * per);
+      ((window.__v3dStats ||= {}).compact ||= []).push([kind[s], comp.length, +compact.toFixed(2)]);
+      if (compact < (kind[s] === 3 ? 0.55 : 0.45)) { for (const q of comp) top[q] = NaN; continue; }   /* measured: real blocks 0.50-0.75, real terrace 0.59; misfits 0.41, shadowed dip 0.52 */
+    }   // > 12 m² raised above LoD2 is a model mismatch (part of the building), not a chimney or dormer
+    if (kind[s] === 3) {   // a real roof opening has roof on every side: one touching the roof edge is misalignment at the eaves, not a hole
+      const inC = new Set(comp); let edge = 0, roof = 0;
+      for (const q of comp) { const i = q % W, j = (q / W) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= W || y >= H) { edge++; continue; } const r = y * W + x; if (inC.has(r)) continue; if (lod[r] === lod[r]) roof++; else edge++; } }
+      if (roof < 0.95 * (roof + edge)) { for (const q of comp) top[q] = NaN; continue; }
+    }
     if (kind[s] === 3) {   // a real recess is large, compact and clearly deep; a ragged patch on a dark roof is measurement noise
       let i0 = 1e9, i1 = -1, j0 = 1e9, j1 = -1; for (const q of comp) { const i = q % W, j = (q / W) | 0; i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
       const bw = i1 - i0 + 1, bh = j1 - j0 + 1, dep = comp.reduce((a, q) => a + (lod[q] - top[q]), 0) / comp.length;
@@ -367,27 +389,56 @@ function addDetail({ m, rp, ruv, rid, rcF, rcS, wp, wn, wc, wt, ew, eh, at, nbTr
       if (comp.length < 2.5 / (px * px) || comp.length / (bw * bh) < 0.7 || Math.min(bw, bh) * px < 1.2 || dep < 0.8 || sd > 0.6)  /* sd: a real terrace floor is flat, a dip on a dark roof is bumpy */ { for (const q of comp) top[q] = NaN; continue; }
     }
     const hs = comp.map(q => top[q]).sort((a, b) => a - b), med = Math.round(hs[hs.length >> 1] * 10) / 10;   // one flat, straight top per block instead of 25 cm stair steps
+    if (kind[s] === 1 || kind[s] === 3) { const cnt = {}; let sx = 0, sz = 0; for (const q of comp) { cnt[fidAt[q]] = (cnt[fidAt[q]] || 0) + 1; sx += X(q % W); sz += Z((q / W) | 0); } const fid = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; marks.push({ kind: kind[s], fid, m2: comp.length * px * px, x: sx / comp.length - SX, y: med, z: sz / comp.length - SZ }); }
     for (const q of comp) { if ((kind[s] === 1 && med < lod[q] + 0.2) || (kind[s] === 3 && med > lod[q] - 0.4)) top[q] = NaN; else top[q] = med; }
+    if (kind[s] === 1) { const P = comp.filter(q => top[q] === top[q]); if (P.length >= keepMin) boxes.push({ P, top: med, base: Math.min(...P.map(q => lod[q])) - 0.05, fid: fidAt[P[0]] }); for (const q of comp) top[q] = NaN; }   // chimneys, units, dormers are rectangles: draw a straight box, not 25 cm stair steps
   }
-  const grey = [0.36, 0.37, 0.4], conc = [0.8, 0.79, 0.76], plast = [0.9, 0.88, 0.82];
+  const grey = [0.36, 0.37, 0.4], conc = [0.8, 0.79, 0.76], plast = [0.9, 0.88, 0.82], OBST = [0.96, 0.5, 0.08], HOLE = [0.86, 0.1, 0.3];
+  const lines = [], lineCol = [];   // outlines + labels for obstacles (orange) and the roof opening (red); per-face totals
+  const ln = (ax, az, bx, bz, y, c) => { lines.push(ax, y + 0.04, az, bx, y + 0.04, bz); lineCol.push(...c, ...c); };
   let added = 0; const cut = new Uint8Array(n);
   const side = (x1, z1, x2, z2, nx, nz, y0, y1, col) => { if (y1 - y0 < 0.03) return; const P = [[x1, y0, z1], [x2, y0, z2], [x2, y1, z2], [x1, y1, z1]]; for (const k of [0, 1, 2, 0, 2, 3]) { wp.push(...P[k]); wn.push(nx, 0, nz); wc.push(...col); wt.push(y1); } };
   const quad = (x0, z0, x1, z1, y, kd) => {
-    for (const k of [[x0, z0], [x0, z1], [x1, z0], [x0, z1], [x1, z1], [x1, z0]]) { rp.push(k[0], y, k[1]); ruv.push(k[0] / ew + 0.5, 0.5 - k[1] / eh); rid.push(0); rcF.push(...(kd === 2 ? conc : grey)); rcS.push(...(kd === 2 ? conc : grey)); }
+    for (const k of [[x0, z0], [x0, z1], [x1, z0], [x0, z1], [x1, z1], [x1, z0]]) { rp.push(k[0], y, k[1]); ruv.push(k[0] / ew + 0.5, 0.5 - k[1] / eh); rid.push(0); const c = kd === 1 ? OBST : kd === 3 ? HOLE : kd === 2 ? conc : grey; rcF.push(...c); rcS.push(...c); }
   };
+  for (const bx of boxes) {   // oriented rectangle from the principal axes of the measured footprint
+    const xs = bx.P.map(q => X(q % W) - SX), zs = bx.P.map(q => Z((q / W) | 0) - SZ), k = xs.length, mx = xs.reduce((a, v) => a + v, 0) / k, mz = zs.reduce((a, v) => a + v, 0) / k;
+    let cxx = 0, czz = 0, cxz = 0; for (let t = 0; t < k; t++) { const dx = xs[t] - mx, dz = zs[t] - mz; cxx += dx * dx; czz += dz * dz; cxz += dx * dz; }
+    const th = 0.5 * Math.atan2(2 * cxz, cxx - czz), ux = Math.cos(th), uz = Math.sin(th), vx = -uz, vz = ux;
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let t = 0; t < k; t++) { const dx = xs[t] - mx, dz = zs[t] - mz, u = dx * ux + dz * uz, v = dx * vx + dz * vz; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    u0 -= px / 2; u1 += px / 2; v0 -= px / 2; v1 += px / 2;
+    const C = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [mx + u * ux + v * vx, mz + u * uz + v * vz]);
+    let yAt = () => Math.round(bx.top * 10) / 10;
+    { let sxx = 0, szz = 0, sxz = 0, sxh = 0, szh = 0, sh = 0; for (let t = 0; t < k; t++) { const dx = xs[t] - mx, dz = zs[t] - mz, h = hts[bx.P[t]] - bias; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; sxh += dx * h; szh += dz * h; sh += h; }
+      const det = sxx * szz - sxz * sxz, h0 = sh / k;
+      if (k >= 12 && Math.abs(det) > 1e-6) { const ga = (sxh * szz - szh * sxz) / det, gb = (szh * sxx - sxh * sxz) / det, slope = Math.atan(Math.hypot(ga, gb)) / RAD;
+        let rss = 0; for (let t = 0; t < k; t++) { const r = hts[bx.P[t]] - bias - (h0 + ga * (xs[t] - mx) + gb * (zs[t] - mz)); rss += r * r; } const rmse = Math.sqrt(rss / k);
+        ((window.__v3dStats ||= {}).boxFit ||= []).push([+(k * px * px).toFixed(1), +slope.toFixed(0), +rmse.toFixed(2)]);
+        if (k * px * px >= 3 && rmse < 0.2 && slope > 10 && slope < 60) ((window.__v3dStats ||= {}).sloped ||= []).push(+slope.toFixed(0)), yAt = (x, z) => Math.max(bx.base + 0.3, h0 + ga * (x - mx) + gb * (z - mz)); } }
+    const Y = C.map(([x, z]) => yAt(x, z));
+    for (const t of [[0, 1, 2], [0, 2, 3]]) { const A = C[t[0]], B = C[t[1]], D = C[t[2]], up = (B[1] - A[1]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[1] - A[1]) >= 0, o = up ? t : [t[0], t[2], t[1]];
+      for (const ix of o) { const Q = C[ix]; rp.push(Q[0], Y[ix], Q[1]); ruv.push(Q[0] / ew + 0.5, 0.5 - Q[1] / eh); rid.push(0); rcF.push(...OBST); rcS.push(...OBST); } }
+    for (let e = 0; e < 4; e++) { const e2 = (e + 1) % 4, A = C[e], B = C[e2], ex = (A[0] + B[0]) / 2 - mx, ez = (A[1] + B[1]) / 2 - mz, nl = Math.hypot(ex, ez) || 1, nx = ex / nl, nz = ez / nl;
+      const P4 = [[A[0], bx.base, A[1]], [B[0], bx.base, B[1]], [B[0], Y[e2], B[1]], [A[0], Y[e], A[1]]]; for (const ix of [0, 1, 2, 0, 2, 3]) { wp.push(...P4[ix]); wn.push(nx, 0, nz); wc.push(...plast); wt.push(Math.max(Y[e], Y[e2])); }
+      lines.push(A[0], Y[e] + 0.04, A[1], B[0], Y[e2] + 0.04, B[1]); lineCol.push(...OBST, ...OBST); }
+    const st = stat[bx.fid] ||= { n: 0, m2: 0, hn: 0, hm2: 0 }; st.m2 += (u1 - u0) * (v1 - v0); added++;
+  }
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const q = j * W + i; if (top[q] !== top[q]) continue;
     const x0 = X(i) - px / 2 - SX, x1 = X(i) + px / 2 - SX, z0 = Z(j) - px / 2 - SZ, z1 = Z(j) + px / 2 - SZ, t = Math.round(top[q] * 10) / 10, b = base[q], kd = kind[q], col = kd === 2 ? conc : plast;
-    top[q] = t; quad(x0, z0, x1, z1, t, kd === 3 ? 0 : kd); added++;
+    top[q] = t; quad(x0, z0, x1, z1, t, kd); added++;
+    { const f = fidAt[q], st = stat[f] ||= { n: 0, m2: 0, hn: 0, hm2: 0 }; if (kd === 1) st.m2 += px * px; else if (kd === 3) st.hm2 += px * px; }
     if (kd === 3) cut[q] = 255;
     for (const [a, c, nx, nz, ax, az, bx, bz] of [[1, 0, 1, 0, x1, z0, x1, z1], [-1, 0, -1, 0, x0, z0, x0, z1], [0, 1, 0, 1, x0, z1, x1, z1], [0, -1, 0, -1, x0, z0, x1, z0]]) {
       const x = i + a, y = j + c, r = (x < 0 || y < 0 || x >= W || y >= H) ? -1 : y * W + x, nt = r >= 0 && top[r] === top[r] ? Math.round(top[r] * 10) / 10 : NaN;
-      if (kd === 3) { if (r >= 0 && kind[r] === 3 && top[r] === top[r]) continue; const hi = r >= 0 && lod[r] === lod[r] ? lod[r] : b; side(ax, az, bx, bz, nx, nz, t, hi, plast); continue; }   // recess wall: from the floor up to the roof plane
+      if (kd === 1 && !(r >= 0 && kind[r] === 1 && top[r] === top[r])) ln(ax, az, bx, bz, t, OBST);
+      if (kd === 3) { if (r >= 0 && kind[r] === 3 && top[r] === top[r]) continue; ln(ax, az, bx, bz, t, HOLE); const hi = r >= 0 && lod[r] === lod[r] ? lod[r] : b; side(ax, az, bx, bz, nx, nz, t, hi, plast); continue; }   // recess wall: from the floor up to the roof plane
       if (nt !== nt) side(ax, az, bx, bz, nx, nz, b, t, col); else if (t > nt + 0.04) side(ax, az, bx, bz, nx, nz, Math.max(nt, b), t, col);
     }
     if (kd === 2) for (const k of [0, 1, 2, 0, 2, 3]) { const P = [[x0, b, z0], [x1, b, z0], [x1, b, z1], [x0, b, z1]]; wp.push(...P[k]); wn.push(0, -1, 0); wc.push(...conc); wt.push(b); }
   }
-  return { added, cut, W, H, px, shift: [SX, SZ] };
+  for (const mk of marks) { const st = stat[mk.fid] ||= { n: 0, m2: 0, hn: 0, hm2: 0 }; if (mk.kind === 1) st.n++; else st.hn++; }
+  return { added, cut, W, H, px, shift: [SX, SZ], lines, lineCol, marks, stat };
 }
 
 // neighbour roofs: one calm colour per building, taken from the aerial image where it is roof-coloured (not green from trees), pulled toward a neutral roof tone
