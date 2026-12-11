@@ -92,8 +92,29 @@ def offline() -> bool:
     return os.getenv("VOICE_OFFLINE") == "1" or not os.getenv("OPENAI_API_KEY")
 
 
+LANGFUSE_PROMPT = os.getenv("VOICE_PROMPT_NAME", "voice-extract")
+LANGFUSE_LABEL = os.getenv("VOICE_PROMPT_LABEL", "production")
+
+
+def system_prompt(items: list[FlatItem]) -> tuple[str, str]:
+    """The extraction prompt is managed in Langfuse (name `voice-extract`, label `production`) so it can be edited,
+    versioned and A/B-evaluated in the Langfuse UI. Falls back to the in-repo SYSTEM prompt (no keys / not pushed).
+    Returns (prompt text, version tag used in traces, dataset runs and the cache key)."""
+    cat = catalogue(items)
+    try:
+        from copilot.tracing import get_client
+
+        lf = get_client()
+        if lf is not None:
+            p = lf.get_prompt(LANGFUSE_PROMPT, label=LANGFUSE_LABEL, cache_ttl_seconds=300)
+            return p.compile(catalogue=cat), f"langfuse-v{p.version}"
+    except Exception:  # noqa: BLE001  prompt not pushed yet / Langfuse down -> local prompt
+        pass
+    return SYSTEM.format(catalogue=cat), f"local-{PROMPT_VERSION}"
+
+
 def extract_all(segs: list[Segment], items: list[FlatItem], use_cache: bool = True) -> list[TranscriptFact]:
-    system = SYSTEM.format(catalogue=catalogue(items))
+    system, _ = system_prompt(items)
     jobs = []
     for ch in chunks(segs):
         user = USER.format(first=ch[0].index, last=ch[-1].index, total=len(segs),

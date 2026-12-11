@@ -1,0 +1,25 @@
+{
+ "_about": "Our hand labels for the voice agent on Reonic's transcripts (data/transcripts/transcript-N.json, not committed). Keys are checklist titles. value = exact expected value; contains = substring for free text; status defaults to filled.",
+ "transcript-1": {
+  "Desired system size in kWp": {"value": "10-15 kWp"},
+  "Does the customer want smart energy management?": {"value": "Yes"},
+  "When should the project be carried out?": {"value": "In 4-6 months"},
+  "How is hot water supplied?": {"value": ["Hot water storage tank", "Instantaneous water heater"]},
+  "Existing PV system (incl. balcony solar)": {"value": "No"},
+  "Customer's date of birth": {"contains": "1966-03-17"},
+  "Roof pitch": {"contains": "28"},
+  "Is the building listed (heritage protection)?": {"value": null, "status": "missing"}
+ },
+ "transcript-2": {
+  "Is the building listed (heritage protection)?": {"value": "No"},
+  "Is there a solar thermal system?": {"value": "Yes"},
+  "Existing PV system (incl. balcony solar)": {"value": "Yes"},
+  "How is hot water supplied?": {"value": ["Hot water storage tank"]},
+  "When should the project be carried out?": {"value": "In 2-3 months"}
+ },
+ "transcript-3": {
+  "How is hot water supplied?": {"value": ["Hot water storage tank", "Instantaneous water heater"]},
+  "Is there a solar thermal system?": {"value": "Yes"},
+  "Roof pitch": {"contains": "35"}
+ }
+}

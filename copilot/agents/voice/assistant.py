@@ -1,0 +1,94 @@
+"""'Before you leave' voice assistant (ElevenLabs Conversational AI).
+
+The agent itself lives in ElevenLabs (ELEVENLABS_AGENT_ID): voice, turn-taking, speech recognition, LLM are theirs.
+Its prompt uses two dynamic variables that we fill per visit:
+  {{open_questions}}  numbered list of what the checklist still needs (missing / needs_human / conflict)
+  {{visit_name}}      e.g. the meeting name
+Flow:  checklist output ──open_questions()──► ElevenLabs agent talks to consultant / homeowner
+       ──conversation id──► fetch_conversation() ──► Q/A pairs become voice notes ──► voice agent (same quote
+       checks) ──► crosscheck re-merge. So answers from the call carry evidence type `voice_note`."""
+from __future__ import annotations
+
+import html
+import json
+import os
+
+from copilot.checklist import FlatItem
+from copilot.schema import ChecklistOutput
+from copilot.tracing import observe
+
+API = "https://api.elevenlabs.io/v1"
+MAX_QUESTIONS = 8
+
+
+def _q(item: FlatItem, status: str, note: str | None) -> str:
+    if item.type == "Image":
+        q = f"Please take a photo: {item.title}."
+    elif item.type in ("Radio", "Checkbox"):
+        q = f"{item.title} (options: {', '.join(o for o in item.options if o)})"
+    else:
+        q = item.title
+    if status == "conflict" and note:
+        q += f" — sources disagree: {note.split(':', 1)[-1].strip()}"
+    return q
+
+
+def open_questions(output: ChecklistOutput, items: list[FlatItem], limit: int = MAX_QUESTIONS) -> list[str]:
+    """Conflicts first, then required gaps, then other gaps. Signatures never appear (not in FlatItems)."""
+    by_id = {i.id: i for i in items}
+    rank = {"conflict": 0, "needs_human": 1, "missing": 2}
+    open_ = [(rank[r.status], not by_id[k].required, k, r) for k, r in output.items.items()
+             if r.status in rank and k in by_id]
+    seen, out = set(), []
+    for _, _, k, r in sorted(open_, key=lambda t: t[:2]):
+        q = _q(by_id[k], r.status, r.note)
+        if q not in seen:  # repeated titles (e.g. date of birth twice) -> ask once
+            seen.add(q)
+            out.append(q)
+    return out[:limit]
+
+
+def dynamic_variables(output: ChecklistOutput, items: list[FlatItem], visit_name: str = "site visit") -> dict:
+    qs = open_questions(output, items)
+    return {"open_questions": "\n".join(f"{n}. {q}" for n, q in enumerate(qs, 1)) or "Nothing open.",
+            "visit_name": visit_name}
+
+
+def widget_html(variables: dict, agent_id: str | None = None) -> str:
+    """ElevenLabs' own embeddable widget; render with streamlit.components.v1.html(widget_html(...), height=420)."""
+    agent_id = agent_id or os.environ["ELEVENLABS_AGENT_ID"]
+    dv = html.escape(json.dumps(variables), quote=True)
+    return (f'<elevenlabs-convai agent-id="{html.escape(agent_id)}" dynamic-variables="{dv}"></elevenlabs-convai>'
+            '<script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>')
+
+
+@observe(name="voice.assistant")
+def fetch_conversation(conversation_id: str) -> list[str]:
+    """Finished ElevenLabs call -> voice notes ('Q: … / A: …' per answered question) for ctx.voice_notes."""
+    import httpx
+
+    r = httpx.get(f"{API}/convai/conversations/{conversation_id}",
+                  headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]}, timeout=60)
+    r.raise_for_status()
+    notes, question = [], ""
+    for turn in r.json().get("transcript", []):
+        msg = (turn.get("message") or "").strip()
+        if not msg:
+            continue
+        if turn.get("role") == "agent":
+            question = msg
+        else:
+            notes.append(f"Voice assistant call. Q: {question} A: {msg}" if question else f"Voice assistant call: {msg}")
+    return notes
+
+
+def latest_conversation_id(agent_id: str | None = None) -> str | None:
+    """Most recent call of our agent (handy in the demo: 'pull in the call I just made')."""
+    import httpx
+
+    r = httpx.get(f"{API}/convai/conversations", params={"agent_id": agent_id or os.environ["ELEVENLABS_AGENT_ID"],
+                                                         "page_size": 1},
+                  headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]}, timeout=30)
+    r.raise_for_status()
+    convs = r.json().get("conversations", [])
+    return convs[0]["conversation_id"] if convs else None

@@ -36,7 +36,19 @@ SINGLE_VALUE_FREETEXT = {"date_of_birth", "roof_pitch"}  # differing values -> c
 
 @observe(name="voice.transcribe")
 def transcribe(audio_path: str) -> str:
-    """Consultant voice note (m4a/mp3/wav) -> text, via OPENAI_STT_MODEL. Feed the result into ctx.voice_notes."""
+    """Consultant voice note (m4a/mp3/wav) -> text. Feed the result into ctx.voice_notes.
+    ElevenLabs Scribe when ELEVENLABS_API_KEY is set (VOICE_STT=openai forces OpenAI), else OPENAI_STT_MODEL."""
+    if os.getenv("ELEVENLABS_API_KEY") and os.getenv("VOICE_STT", "elevenlabs") == "elevenlabs":
+        import httpx
+
+        with open(audio_path, "rb") as f:
+            r = httpx.post("https://api.elevenlabs.io/v1/speech-to-text",
+                           headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]},
+                           data={"model_id": os.getenv("ELEVENLABS_STT_MODEL", "scribe_v1")},
+                           files={"file": (os.path.basename(audio_path), f)}, timeout=120)
+        r.raise_for_status()
+        return r.json()["text"]
+
     from copilot.tracing import openai
 
     client = openai.OpenAI()
@@ -196,9 +208,35 @@ def _flags(results, unsure, answered, by_title, discarded) -> list[Flag]:
     return flags
 
 
+def _report(ctx: VisitContext, segs, facts, out: AgentOutput) -> None:
+    """Langfuse: metadata + scores on the current trace (no-op without keys; never breaks the pipeline)."""
+    try:
+        from copilot.agents.voice.extract import system_prompt
+        from copilot.tracing import get_client
+
+        lf = get_client()
+        if lf is None:
+            return
+        discarded = next((int(f.text.split()[3]) for f in out.flags if "discarded" in f.text), 0)
+        needs_human = sum(i.status == "needs_human" for i in out.items)
+        lf.update_current_span(metadata={
+            "prompt": system_prompt(ctx.checklist_items)[1],
+            "meeting": (ctx.transcript or {}).get("meetingName"),
+            "segments": len(segs), "voice_notes": len(ctx.voice_notes), "facts": len(facts),
+            "items": len(out.items), "flags": len(out.flags)})
+        lf.score_current_trace(name="voice_discarded_quotes", value=discarded,
+                               comment="facts dropped because their quote was not in the transcript")
+        lf.score_current_trace(name="voice_needs_human", value=needs_human)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 @observe(name="voice")
 def run(ctx: VisitContext) -> AgentOutput:
     segs = build_segments(ctx.transcript, ctx.voice_notes)
     if not segs:
         return AgentOutput()
-    return decide(ctx, segs, extract_all(segs, ctx.checklist_items))
+    facts = extract_all(segs, ctx.checklist_items)
+    out = decide(ctx, segs, facts)
+    _report(ctx, segs, facts, out)
+    return out
