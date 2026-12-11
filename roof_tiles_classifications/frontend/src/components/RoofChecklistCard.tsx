@@ -16,7 +16,8 @@ import type {
   ReviewState,
   RoofTileAnalysisResponse,
 } from "../types";
-import { OPTION_HINTS, OptionIllustration } from "./RoofSvgs";
+import { OPTION_HINTS } from "./RoofSvgs";
+import { Roof3DGraphic } from "./Roof3DScene";
 
 interface RoofChecklistCardProps {
   analysis: RoofTileAnalysisResponse;
@@ -277,10 +278,11 @@ export const RoofChecklistCard: React.FC<RoofChecklistCardProps> = ({
                         </span>
                       )}
 
-                      <OptionIllustration
+                      <Roof3DGraphic
                         cardId={card.card_id}
                         option={option}
-                        className="h-18 w-full max-w-[116px]"
+                        selected={isSelected}
+                        className="h-20 w-full"
                       />
 
                       <span className="mt-1.5 text-xs font-black leading-tight text-slate-900">

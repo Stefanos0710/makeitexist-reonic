@@ -10,15 +10,15 @@ export const OPTION_HINTS: Record<string, string> = {
   Other: "Corrugated / Flat",
 
   // Mossiness
-  Clean: "Clear & tidy",
-  "Light moss": "Edge tufts",
-  "Heavy moss": "Thick blanket",
+  Clean: "Clean, no growth",
+  "Light moss": "Light seam moss",
+  "Heavy moss": "Heavy moss & lichen",
 
   // Roof condition
-  Excellent: "Like-new roof",
-  Good: "Solid & intact",
-  Mediocre: "Aged / slipped",
-  Poor: "Cracked / hazard",
+  Excellent: "Like-new tiles",
+  Good: "Mature & intact",
+  Mediocre: "Faded & hairline cracks",
+  Poor: "Cracked & missing tiles",
 };
 
 interface SvgProps {
