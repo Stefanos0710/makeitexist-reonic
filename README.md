@@ -110,7 +110,39 @@ transcript + voice notes ──► segments [n] (transcript first, then one per 
 
 Fills: system size, smart energy, timeline, competing offer, other wishes, listed building, ownership, hot water
 (+ info), solar thermal, existing PV (+ details), date of birth. `transcribe(audio)` turns a voice note into text
-(`OPENAI_STT_MODEL`). `VOICE_OFFLINE=1` (or no key) uses only `out/cache/voice`; `tests/test_voice.py` runs offline.
+(`ELEVENLABS_API_KEY` enables ElevenLabs Scribe; `OPENAI_STT_MODEL` is the fallback).
+`VOICE_OFFLINE=1` (or no OpenAI key) uses only `out/cache/voice`; `tests/test_voice.py` runs offline.
+
+## Mobile voice and house demo (Harismitha)
+
+On Windows, run from `D:\Projects\makeitexist-reonic`:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app/mobile_app.py --server.port 8502
+```
+
+Open `http://localhost:8502`. The flow is Start -> checklist -> Call -> House. For a cached recording shortcut,
+use `?visit=transcript-1&jump=call` (or `jump=house`). Static serving is configured in `.streamlit/config.toml`.
+
+- **Talk live (voice mode)** opens a top-level page using the ElevenLabs browser SDK. It needs microphone
+  permission and `ELEVENLABS_AGENT_ID` from the same workspace as the backend API key. The SDK manages the
+  microphone stream; repeated taps while connecting do not create extra sessions.
+- After ending a call, return to the app and choose **Pull in my conversation**. This currently imports the
+  agent's latest conversation: use one active visit/caller at a time. It is not yet a multi-user call-routing flow.
+- **Demo call** uses ElevenLabs' agent-testing API; a saved simulated conversation is the fallback. The generated
+  two-voice player is a simulation, not a phone call to a real homeowner. Simulation and TTS can consume credits.
+- **House** embeds a parametric Three.js illustration driven by extracted conversation facts, with generated
+  photo-real illustrations, a demo location map and a PVGIS yield estimate. Defaults and approximate dimensions
+  must not be used as measurements or installation approval. This is not a surveyed reconstruction of the home.
+
+Keep `OPENAI_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`,
+`ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` in the ignored `.env`. Optional voice overrides are
+`ELEVENLABS_AGENT_VOICE_ID` and `ELEVENLABS_CUSTOMER_VOICE_ID`; shared voices must be available in that workspace.
+
+Offline verification: `.\.venv\Scripts\python.exe -m pytest -q` and `node tests/voice_page.cjs`.
+The latter checks voice-session lifecycle with mocked browser/ElevenLabs objects; actual microphone, audio
+playback and remote agent access still need an interactive check. `python eval/voice_eval.py --langfuse`
+publishes the three-transcript dataset experiment; do not describe an experiment as run until its results exist.
 
 ## Testing
 Our own synthetic site visits live in `eval/cases/` (photos + transcript + expected answers decided up front).

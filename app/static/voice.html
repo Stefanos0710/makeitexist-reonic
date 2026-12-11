@@ -46,22 +46,31 @@ const agentId = q.get('agent'), vars = JSON.parse(q.get('vars') || '{}');
 const $ = id => document.getElementById(id);
 const n = (vars.open_questions || '').split('\n').filter(Boolean).length;
 $('open').textContent = n ? `${n} thing${n > 1 ? 's' : ''} still open for ${vars.visit_name || 'this visit'}` : '';
-let conv = null, muted = false, raf = 0;
+let conv = null, muted = false, raf = 0, connecting = false, finished = false;
+let conversationId = null;
 
 async function start() {
-  if (conv) return;
+  if (conv || connecting || finished) return;
+  if (!agentId) { $('status').textContent = 'Not configured'; $('hint').textContent = 'Open voice mode from the visit app'; return; }
+  connecting = true;
   $('status').textContent = 'Connecting…'; $('hint').textContent = '';
   try {
-    await navigator.mediaDevices.getUserMedia({audio: true});
     conv = await Conversation.startSession({
       agentId, connectionType: 'websocket', dynamicVariables: vars,
-      onConnect: () => { $('status').textContent = 'Live'; $('status').classList.add('live'); $('mute').hidden = $('end').hidden = false; animate(); },
+      onConnect: ({conversationId: id} = {}) => { conversationId = id || conversationId; $('status').textContent = 'Live'; $('status').classList.add('live'); $('mute').hidden = $('end').hidden = false; },
       onDisconnect: () => finish(),
       onError: e => { $('status').textContent = 'Error'; $('hint').textContent = String(e?.message || e); },
       onModeChange: ({mode}) => { $('orb').classList.toggle('agent', mode === 'speaking'); $('status').textContent = mode === 'speaking' ? 'Speaking' : 'Listening'; },
       onMessage: ({message, source}) => { if (source === 'ai') { $('capA').textContent = message; $('capU').textContent = ''; } else $('capU').textContent = '“' + message + '”'; },
     });
-  } catch (e) { $('status').textContent = 'Microphone needed'; $('hint').textContent = 'Allow the microphone and tap again'; conv = null; }
+    conversationId = conv.getId?.() || conversationId;
+    animate();
+  } catch (e) {
+    const micDenied = ['NotAllowedError', 'PermissionDeniedError'].includes(e?.name);
+    $('status').textContent = micDenied ? 'Microphone needed' : 'Could not connect';
+    $('hint').textContent = micDenied ? 'Allow the microphone and tap again' : 'Check your connection and try again';
+    conv = null;
+  } finally { connecting = false; }
 }
 function animate() {
   if (!conv) return;
@@ -70,12 +79,14 @@ function animate() {
   raf = requestAnimationFrame(animate);
 }
 function finish() {
+  if (finished) return;
+  finished = true;
   cancelAnimationFrame(raf);
-  const id = conv?.getId?.();
+  const id = conv?.getId?.() || conversationId;
   conv = null; $('done').style.display = 'flex';
   if (id) $('doneText').textContent += ` (conversation ${id.slice(0, 14)}…)`;
 }
 $('orb').onclick = start;
-$('end').onclick = async () => { await conv?.endSession(); finish(); };
+$('end').onclick = async () => { try { await conv?.endSession(); } finally { finish(); } };
 $('mute').onclick = () => { muted = !muted; conv?.setMicMuted?.(muted); $('mute').textContent = muted ? '🔇' : '🎙'; };
 </script></body></html>
