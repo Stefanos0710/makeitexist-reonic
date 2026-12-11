@@ -23,5 +23,6 @@ else:  # pragma: no cover
     def get_client():
         return None
 
-MODEL = os.getenv("OPENAI_MODEL", "gpt-5")
-VISION_MODEL = os.getenv("OPENAI_VISION_MODEL", MODEL)
+# gpt-5 is deprecated (404) as of 2026-12. Vision model picked with eval/compare_models.py (see README).
+MODEL = os.getenv("OPENAI_MODEL", "gpt-6.2-sol")
+VISION_MODEL = os.getenv("OPENAI_VISION_MODEL", "gpt-6.2-sol")

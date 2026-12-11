@@ -13,6 +13,15 @@ NO_GUESS = ["main_fuse_a", "meter_reading_kwh", "meter_number"]
 IOU_HIT = 0.3   # a box counts as "pointing at the right thing" from this overlap on
 
 
+# Score a field only on the photo types the agent actually reads it from (aggregate.py): e.g. board material on a
+# meter close-up or "cover closed" on a cabinet photo is never used, so a different value there is not an error.
+SCOPE = {
+    "board_material": {"meter_cabinet_open"}, "fuse_type": {"meter_cabinet_open"},
+    "free_meter_space": {"meter_cabinet_open"}, "meter_count": {"meter_cabinet_open"},
+    "cover_closed": {"service_connection_box"}, "main_fuse_a": {"service_connection_box"},
+}
+
+
 def norm(v):
     return sorted(v) if isinstance(v, list) else v
 
@@ -32,7 +41,8 @@ def compare(gold: dict[str, ElectricalObservation], pred: dict[str, ElectricalOb
     misses, guesses, ious = [], [], []
     for file, o in pred.items():
         g = gold.get(file) or ElectricalObservation(file=file, photo_type="not_electrical")
-        for f in (FIELDS if g.photo_type != "not_electrical" else ["photo_type"]):
+        fields = [f for f in FIELDS if f not in SCOPE or g.photo_type in SCOPE[f]]
+        for f in (fields if g.photo_type != "not_electrical" else ["photo_type"]):
             total[f] += 1
             ok = norm(getattr(o, f)) == norm(getattr(g, f))
             hits[f] += ok

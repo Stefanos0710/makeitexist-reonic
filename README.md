@@ -111,6 +111,12 @@ from the model and are approximate (pointing at the thing, not pixel-exact segme
 measures how well each model points (IoU with the golden boxes). Problems that concern the whole photo (too dark,
 blur) have no box and are listed as "whole photo".
 
+**Model.** Default `gpt-6.2-sol` (gpt-5 is deprecated and returns 404). Picked with `eval/compare_models.py` on 23
+photos: luna / terra / sol / astra all point at the right region for 84-88 % of the hand-drawn boxes and none
+guessed a number; sol and astra got every checklist value of our test visits right, sol at a quarter of astra's
+price (~$0.009 per photo). gpt-6-luna is ~18x cheaper and a good fit for plain photo sorting. Results are cached in
+`out/cache/`: delete it after changing the prompt.
+
 **Any agent can use this:** set `region` / `box` (0-1 fractions, `[x_min, y_min, x_max, y_max]`) on your photo
 `Evidence` and `copilot.annotate.annotate(photos, items, flags)` draws it.
 

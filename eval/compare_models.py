@@ -35,7 +35,7 @@ from copilot.orchestrator import load_case  # noqa: E402
 from eval.score import score  # noqa: E402
 from eval.vision_metrics import compare  # noqa: E402
 
-DEFAULT_MODELS = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-5"]
+DEFAULT_MODELS = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol"]   # + gpt-6.2-astra on request (4x sol)
 # USD per 1M tokens (input, output), standard tier, short context. Source: developers.openai.com/api/docs/models
 # (checked 2026-12-11). Reasoning tokens are billed as output. Update if OpenAI changes prices.
 PRICES = {
