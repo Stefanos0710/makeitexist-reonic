@@ -96,6 +96,22 @@ python eval/electrical_eval.py                       # vision vs. hand labels (d
 Offline mode uses hand-labelled observations, so the rule layer is testable without an API key
 (`tests/test_electrical.py`: old house, modern house, two meters + glare, unclear cabinet, no photos).
 
+## Voice / transcript agent (Harismitha)
+
+```
+transcript + voice notes ──► segments [n] (transcript first, then one per voice note)
+      ──► extract (OpenAI structured output TranscriptFacts per 60-segment chunk, parallel, cached)  copilot/agents/voice/extract.py
+      ──► decide  (pure Python)                                                                     copilot/agents/voice/agent.py
+            · quote verification: the verbatim quote must exist in the cited segment (else searched; else discarded + flag)
+            · choice values must match a checklist option exactly, else needs_human
+            · hedged statements ("ich glaube…") -> needs_human + "confirm before leaving" flag
+            · two different answers in the conversation -> two candidates -> crosscheck marks conflict
+```
+
+Fills: system size, smart energy, timeline, competing offer, other wishes, listed building, ownership, hot water
+(+ info), solar thermal, existing PV (+ details), date of birth. `transcribe(audio)` turns a voice note into text
+(`OPENAI_STT_MODEL`). `VOICE_OFFLINE=1` (or no key) uses only `out/cache/voice`; `tests/test_voice.py` runs offline.
+
 ## Testing
 Our own synthetic site visits live in `eval/cases/` (photos + transcript + expected answers decided up front).
 `python eval/run_cases.py` runs them all and prints value accuracy, status accuracy and flag recall per case.

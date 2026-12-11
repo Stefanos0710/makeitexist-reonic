@@ -1,0 +1,3 @@
+# repo-relative paths, one per line
+# gas boiler with a hot water storage tank (contradicts "small heater under the sink" in the transcript)
+data/images/img_lzqddulzqddulzqd.jpg
