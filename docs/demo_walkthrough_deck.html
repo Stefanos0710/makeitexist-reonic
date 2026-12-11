@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reonic Site Visit Copilot — Zero-Skip Mobile Storyboard (58 Frames)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #102a68;
+      --primary-foreground: #ffffff;
+      --success: #15803d;
+    }
+    .phone-bezel {
+      width: 352px;
+      height: 672px;
+      background: #0f172a;
+      border-radius: 44px;
+      padding: 10px;
+      box-shadow: 0 24px 50px -16px rgba(15, 23, 42, 0.45);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: #f6f8fb;
+      color: #0f172a;
+      border-radius: 34px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    @keyframes tapPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    .tap-target {
+      position: relative;
+      outline: 2.5px solid #ef4444;
+      outline-offset: 2px;
+      animation: tapPulse 1.4s infinite;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex flex-col min-h-screen">
+
+    <!-- Top Controls -->
+    <header class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-[#102A68] text-white font-black text-sm flex items-center justify-center">R</div>
+        <div>
+          <h1 class="text-sm font-bold leading-tight">Reonic Site Visit Copilot — Zero-Skip Mobile Storyboard</h1>
+          <p class="text-xs text-[var(--muted-foreground)]">58 atomic frames · Every tap, camera shutter, loading toast, stack change &amp; compact shown</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="counter" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">1 / 58</span>
+        <button onclick="prev()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--card)] border border-[var(--border)] hover:opacity-80 cursor-pointer">← Prev</button>
+        <button onclick="next()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Next →</button>
+      </div>
+    </header>
+
+    <!-- Phase Jump Bar + Current Phase Frame Strip -->
+    <div class="py-2 space-y-1.5 border-b border-[var(--border)]">
+      <div id="phaseBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+      <div class="flex items-center gap-2">
+        <span class="text-[10px] font-bold uppercase text-[var(--muted-foreground)] shrink-0">Frames:</span>
+        <div id="dotBar" class="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1"></div>
+      </div>
+    </div>
+
+    <!-- Main 2-Column Stage -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center py-3">
+      <div id="leftCol" class="lg:col-span-6 space-y-3"></div>
+      <div class="lg:col-span-6 flex justify-center">
+        <div class="phone-bezel">
+          <div class="phone-screen">
+            <div class="h-8 px-5 flex items-center justify-between text-[11px] font-bold bg-white text-slate-900 shrink-0 border-b border-slate-100">
+              <span>9:41</span>
+              <div class="w-16 h-4 rounded-full bg-slate-900"></div>
+              <span>5G 94%</span>
+            </div>
+            <div id="phoneBody" class="flex-1 flex flex-col relative overflow-hidden bg-[#F6F8FB]"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const TILE_SVGS = {
+      beaver: `<svg viewBox="0 0 60 40" class="w-full h-8"><rect width="60" height="40" rx="6" fill="#FFF3EC"/><path d="M7 5 H21 V17 A7 7 0 0 1 7 17 Z M23 5 H37 V17 A7 7 0 0 1 23 17 Z M39 5 H53 V17 A7 7 0 0 1 39 17 Z" fill="#E76F49" stroke="#592212" stroke-width="1.3"/><path d="M12 31 H48" stroke="#C2410C" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+      flat: `<svg viewBox="0 0 60 40" class="w-full h-8"><rect width="60" height="40" rx="6" fill="#F1F5F9"/><rect x="8" y="6" width="20" height="10" fill="#475569" stroke="#1E293B" stroke-width="1.3"/><rect x="31" y="6" width="21" height="10" fill="#64748B" stroke="#1E293B" stroke-width="1.3"/><path d="M10 31 H26 V28 H34 V31 H50" stroke="#1E293B" stroke-width="2.6" fill="none"/></svg>`,
+      pantile: `<svg viewBox="0 0 60 40" class="w-full h-8"><rect width="60" height="40" rx="6" fill="#FFF7ED"/><rect x="10" y="5" width="12" height="15" rx="3" fill="#EA580C" stroke="#7C2D12" stroke-width="1.2"/><rect x="24" y="5" width="12" height="15" rx="3" fill="#FB923C" stroke="#7C2D12" stroke-width="1.2"/><rect x="38" y="5" width="12" height="15" rx="3" fill="#EA580C" stroke="#7C2D12" stroke-width="1.2"/><path d="M10 31 C16 23 22 23 28 30 C34 36 40 36 48 28" stroke="#EA580C" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`,
+      frankfurt: `<svg viewBox="0 0 60 40" class="w-full h-8"><rect width="60" height="40" rx="6" fill="#EFF6FF"/><rect x="9" y="5" width="42" height="15" rx="3" fill="#64748B" stroke="#1E293B" stroke-width="1.2"/><rect x="15" y="5" width="8" height="15" fill="#CBD5E1" stroke="#1E293B" stroke-width="1.1"/><rect x="37" y="5" width="8" height="15" fill="#CBD5E1" stroke="#1E293B" stroke-width="1.1"/><path d="M9 32 H18 Q22 23 26 32 H36 Q40 23 44 32 H52" stroke="#1E293B" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`,
+      other: `<svg viewBox="0 0 60 40" class="w-full h-8"><rect width="60" height="40" rx="6" fill="#F5F3FF"/><rect x="9" y="6" width="18" height="14" rx="2" fill="#9CA3AF" stroke="#374151" stroke-width="1.2"/><rect x="33" y="9" width="18" height="11" rx="2" fill="#CBD5E1" stroke="#334155" stroke-width="1.2"/><path d="M11 31 Q14 26 17 31 Q20 35 23 31 M34 31 H50" stroke="#6D28D9" stroke-width="2.2" fill="none"/></svg>`
+    };
+
+    const hdr = (title, right = '', badge = '') => `
+      <div class="px-3.5 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-6 h-6 rounded-lg bg-[#102A68] text-white text-[11px] font-black flex items-center justify-center shrink-0">R</div>
+          <div class="text-xs font-black text-slate-900 truncate flex items-center gap-1">${title}${badge}</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">${right}</div>
+      </div>`;
+
+    const row = (title, sub, badge, extra = '') => `
+      <div class="flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2 ${extra}">
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold text-slate-800 truncate">${title}</div>
+          ${sub ? `<div class="text-[10px] font-semibold text-slate-400 truncate">${sub}</div>` : ''}
+        </div>
+        <div class="shrink-0">${badge}</div>
+      </div>`;
+
+    const stackUI = (cards, highlightTop = false) => {
+      if (!cards || !cards.length) return '';
+      const top = cards[0];
+      const below = cards.slice(1);
+      return `
+        <div class="absolute bottom-3.5 left-3 right-[68px] z-20">
+          ${below.length >= 2 ? `<div class="mx-4 -mb-2.5 h-3 rounded-t-xl bg-slate-500/60"></div>` : ''}
+          ${below.length >= 1 ? `<div class="mx-2 -mb-2 px-2.5 py-1 rounded-t-xl ${below[0].bg || 'bg-slate-700 text-slate-200'} text-[9px] font-extrabold truncate shadow">${below[0].peek}</div>` : ''}
+          <div class="relative rounded-2xl ${top.bg} px-3 py-2.5 shadow-xl flex items-center justify-between gap-2 ${highlightTop ? 'tap-target' : ''}">
+            ${cards.length > 1 ? `<span class="absolute -top-2 -left-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow">${cards.length}</span>` : ''}
+            <div class="min-w-0">${top.left}</div>
+            <div class="shrink-0">${top.right || ''}</div>
+          </div>
+        </div>`;
+    };
+
+    const fab = (hlCam = false, tip = '', showBatch = false, hlBatch = false) => `
+      <div class="absolute bottom-3.5 right-3 flex flex-col items-end gap-1.5 z-20">
+        ${tip ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black shadow">${tip}</span>` : ''}
+        ${showBatch ? `<div class="w-10 h-10 rounded-xl bg-white border-2 border-slate-300 text-slate-700 flex items-center justify-center text-sm shadow ${hlBatch ? 'tap-target' : ''}">📂</div>` : ''}
+        <div class="w-12 h-12 rounded-2xl bg-[#58CC02] border-b-4 border-[#46A302] text-white flex items-center justify-center text-xl shadow-lg ${hlCam ? 'tap-target' : ''}">📷</div>
+      </div>`;
+
+    const sheetTop = (label, title, badge, hlCompact = false) => `
+      <div class="flex flex-col gap-1.5 pb-2 border-b border-slate-100 shrink-0">
+        <div class="flex items-center justify-between">
+          <div class="w-12"></div>
+          <div class="w-10 h-1 rounded-full bg-slate-300"></div>
+          <div class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-black ${hlCompact ? 'tap-target bg-sky-100 text-sky-900' : ''}">⌄ Compact</div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10px] font-black uppercase tracking-wide text-sky-600 truncate">${label}</div>
+            <div class="text-xs font-black text-slate-900 truncate">${title}</div>
+          </div>
+          ${badge}
+        </div>
+      </div>`;
+
+    const cameraScreen = (badge, badgeCls, sceneHtml, caption) => `
+      <div class="flex-1 bg-slate-950 text-white flex flex-col justify-between p-4">
+        <div class="flex justify-between items-center text-xs font-bold">
+          <span class="px-2 py-1 rounded bg-white/15">✕ Back</span>
+          <span class="px-2.5 py-1 rounded-full ${badgeCls} text-[10px] font-black">${badge}</span>
+          <span class="px-2 py-1 rounded bg-white/15">⚡</span>
+        </div>
+        <div class="rounded-2xl border-2 border-white/30 h-80 overflow-hidden relative flex flex-col items-center justify-center p-4 bg-slate-800">
+          ${sceneHtml}
+          <span class="absolute bottom-3 px-3 py-1 rounded-full bg-black/70 text-[10px] font-bold text-slate-100">${caption}</span>
+        </div>
+        <div class="flex flex-col items-center gap-1 pb-1">
+          <div class="tap-target w-16 h-16 rounded-full border-4 border-white flex items-center justify-center"><div class="w-12 h-12 rounded-full bg-white"></div></div>
+          <span class="text-[10px] font-black text-rose-400">👆 Tap Shutter</span>
+        </div>
+      </div>`;
+
+    const stdRight = '<span class="px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-bold">⚙</span><span class="px-2 py-1 rounded-lg bg-slate-200 text-slate-400 text-[11px] font-bold">Finish</span>';
+    const addrPeek = { bg: 'bg-slate-700 text-slate-200', peek: '📍 Address · 1 item left' };
+    const spin = '<span class="w-3.5 h-3.5 rounded-full border-2 border-sky-300 border-t-white animate-spin inline-block shrink-0"></span>';
+
+    const PHASES = [
+      { label: '0. Rule', start: 0 },
+      { label: '1. Create (2–7)', start: 1 },
+      { label: '2. Address (8–15)', start: 7 },
+      { label: '3a. Roof (16–22)', start: 15 },
+      { label: '3b. 360° 3D (23–31)', start: 22 },
+      { label: '4. Blurry & OCR (32–41)', start: 31 },
+      { label: '5. Outdated Elec (42–48)', start: 41 },
+      { label: '6. Bulk & Conflict (49–53)', start: 48 },
+      { label: '7–8. Finish & Eng (54–58)', start: 53 },
+    ];
+
+    const SLIDES = [
+      // 1. GOLDEN RULE
+      {
+        owner: 'All Team Members',
+        stack: '0 cards (Design Principle)',
+        title: 'Golden Rule: Abandon Anytime → Bottom Toast Stack',
+        tap: 'At ANY moment, the user can abandon an interaction to take a photo or tap a checklist field. Nothing blocks or gets lost.',
+        system: 'Every unseen, unresolved, paused, or alert AI result lives in the bottom Toast Stack. The ONLY direct non-toast modal is the Camera viewfinder (📷).',
+        ui: 'Tap any toast → expands upward into its Review Dialog. Tap "⌄ Compact" (or 📷) → folds back into the bottom Toast Stack.',
+        phone: `
+          ${hdr('Golden Rule · Mobile UX', '<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-black">58 Frames</span>')}
+          <div class="p-3.5 space-y-2.5 flex-1 overflow-y-auto">
+            <div class="rounded-2xl bg-[#102A68] text-white p-3 space-y-1">
+              <div class="text-[10px] font-black uppercase text-sky-300">Zero-Trap Interaction Rule</div>
+              <div class="text-xs font-bold leading-snug">Every dialog except Camera (📷) opens from the bottom Toast Stack and compacts back into it anytime via ⌄.</div>
+            </div>
+            <div class="rounded-2xl bg-white border border-slate-200 p-3 space-y-1.5 text-[11px]">
+              <div class="text-[10px] font-black uppercase text-slate-400">Guaranteed Cycle (Zero Skips)</div>
+              <div>1. Tap 📷 → Camera Viewfinder → Tap Shutter</div>
+              <div>2. Instant return to Home → ⏳ Loading Toast in Stack</div>
+              <div>3. Toast finishes (Ready / ! Blurry / ⚠️ Alert / ⚡ Conflict)</div>
+              <div>4. Tap Toast → Review Sheet expands upward</div>
+              <div>5. Confirm / Edit / ✕ Keep AI / ⌄ Compact back to Stack</div>
+            </div>
+            <div class="rounded-2xl bg-white border border-slate-200 p-3 space-y-1 text-[11px]">
+              <div class="text-[10px] font-black uppercase text-slate-400">Status Badges</div>
+              <div class="flex justify-between"><span>○ Empty</span><span class="text-slate-400">Blocks Finish (if req)</span></div>
+              <div class="flex justify-between"><span class="px-1.5 rounded bg-amber-100 text-amber-900 font-black">Yellow ✓ AI</span><span class="text-slate-400">Allowed at Finish</span></div>
+              <div class="flex justify-between"><span class="px-1.5 rounded bg-emerald-100 text-emerald-800 font-black">Green ✓ Human</span><span class="text-slate-400">Confirmed / Edited</span></div>
+              <div class="flex justify-between"><span class="px-1.5 rounded bg-orange-100 text-orange-800 font-black">Amber ! Retake</span><span class="text-slate-400">Blurry / &lt;70%</span></div>
+              <div class="flex justify-between"><span class="px-1.5 rounded bg-rose-100 text-rose-800 font-black">Red ⚡ Conflict</span><span class="text-slate-400">Must resolve</span></div>
+            </div>
+          </div>`
+      },
+
+      // 2. HOME PROJECTS -> TAP NEW CUSTOMER
+      {
+        owner: 'Unified Mobile UI', stack: 'Empty',
+        title: 'Projects Home → Tap "+ Create New Customer"',
+        tap: 'Salesperson opens Reonic mobile app on site and taps "+ Create New Customer".',
+        system: 'No backend call yet.',
+        ui: 'Create Customer bottom sheet opens.',
+        phone: `
+          ${hdr('My Site Visits', '<span class="text-[10px] font-bold text-slate-400">Munich</span>')}
+          <div class="p-3.5 space-y-2.5 flex-1">
+            ${row('Family Becker ✓', 'Ready for Engineer', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">✓ Done</span>')}
+            ${row('Haus Hoffmann', '11/18 fields · 1 toast parked', '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">Draft</span>')}
+            <div class="pt-4">
+              <div class="tap-target rounded-2xl bg-[#58CC02] border-b-4 border-[#46A302] text-white py-3.5 text-center text-xs font-black uppercase shadow">+ Create New Customer</div>
+            </div>
+          </div>`
+      },
+
+      // 3. CREATE SHEET -> TYPE NAME
+      {
+        owner: 'Unified Mobile UI', stack: 'Empty',
+        title: 'Create Customer Sheet → Type "Family Weber"',
+        tap: 'Keyboard pops up; salesperson taps the Name input and types "Family Weber".',
+        system: 'Template defaults to Reonic h360Offer (PV + Heat Pump).',
+        ui: 'Create button activates once a name is typed.',
+        phone: `
+          ${hdr('My Site Visits')}
+          <div class="flex-1 bg-slate-900/40 flex flex-col justify-end">
+            <div class="bg-white rounded-t-3xl p-4 space-y-3 shadow-2xl">
+              <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto"></div>
+              <div class="text-sm font-black">Create New Customer</div>
+              <div class="tap-target rounded-xl border-2 border-sky-400 bg-sky-50/40 px-3 py-2.5 text-sm font-black">Family Weber<span class="text-sky-500">|</span></div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-500">Template: Reonic PV + Heat Pump</div>
+              <div class="rounded-2xl bg-[#58CC02] border-b-4 border-[#46A302] text-white py-3 text-center text-xs font-black uppercase opacity-90">Create Empty Checklist</div>
+            </div>
+          </div>`
+      },
+
+      // 4. TAP CREATE BUTTON
+      {
+        owner: 'Unified Mobile UI', stack: 'Empty',
+        title: 'Tap "Create Empty Checklist"',
+        tap: 'Salesperson taps "Create Empty Checklist".',
+        system: 'POST /api/projects loads checklist.example.en.json and initializes all fillable sections as missing (○).',
+        ui: 'Navigates to the Family Weber one-page checklist overview.',
+        phone: `
+          ${hdr('My Site Visits')}
+          <div class="flex-1 bg-slate-900/40 flex flex-col justify-end">
+            <div class="bg-white rounded-t-3xl p-4 space-y-3 shadow-2xl">
+              <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto"></div>
+              <div class="text-sm font-black">Create New Customer</div>
+              <div class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-black">Family Weber</div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] font-bold text-slate-500">Template: Reonic PV + Heat Pump</div>
+              <div class="tap-target rounded-2xl bg-[#58CC02] border-b-4 border-[#46A302] text-white py-3 text-center text-xs font-black uppercase">Create Empty Checklist</div>
+            </div>
+          </div>`
+      },
+
+      // 5. EMPTY CHECKLIST OVERVIEW -> TAP SECTION 1
+      {
+        owner: 'Unified Mobile UI', stack: 'Empty (0)',
+        title: 'Empty Checklist Opens → Tap "1. Basic Info"',
+        tap: 'Consultant sees the complete empty Reonic checklist and taps "1. Basic customer info" to fill an obvious item manually.',
+        system: 'No toast stack shown yet (0 items waiting). 📷 Camera FAB sits ready in thumb zone.',
+        ui: 'Section 1 expands inline.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            <div class="text-[10px] font-black uppercase text-slate-400 px-1">Site Visit Checklist · 0%</div>
+            ${row('▸ 1. Basic customer info', 'Property type · Timeline · Wishes', '<span class="text-xs font-bold text-slate-400">○ 0/5</span>', 'tap-target')}
+            ${row('▸ 2. Building & scaffolding', 'Roof area · Neighbours · Subsidies', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+            ${row('▸ 3. PV: Roof planning', 'Tile type · Moss · Condition · Pitch', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', 'Replacement · Meter ID · HAK', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+            ${row('▸ 5. Heat pump & Hot water', 'Hot water · Passage · Boiler', '<span class="text-xs font-bold text-slate-400">○ 0/6</span>')}
+          </div>
+          ${fab(false)}`
+      },
+
+      // 6. SECTION 1 EXPANDED -> TAP "SINGLE-FAMILY HOUSE"
+      {
+        owner: 'Unified Mobile UI', stack: 'Empty (0)',
+        title: 'Section 1 Open → Tap "Single-family house"',
+        tap: 'Consultant taps the "Single-family house" chip.',
+        system: 'Direct human input saves as source_agent="user", status="filled" (Green ✓).',
+        ui: 'Chip turns emerald green immediately.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            <div class="rounded-2xl bg-white border-2 border-slate-300 p-3 space-y-2">
+              <div class="flex justify-between"><span class="text-xs font-black">▾ 1. Basic customer info</span><span class="text-[10px] font-bold text-slate-400">○ 0/5</span></div>
+              <div class="text-[11px] font-bold text-slate-500">Property type</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div class="tap-target rounded-xl bg-white border-2 border-slate-300 px-2.5 py-2 text-[11px] font-black">Single-family</div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-2 text-[11px] font-bold text-slate-500">Multi-family</div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-2 text-[11px] font-bold text-slate-500">Semi-detached</div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-2 text-[11px] font-bold text-slate-500">Barn / Garage</div>
+              </div>
+            </div>
+            ${row('▸ 2. Building & scaffolding', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+            ${row('▸ 3. PV: Roof planning', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${fab(false)}`
+      },
+
+      // 7. GREEN CHECKMARK SHOWN -> TAP SETTINGS
+      {
+        owner: 'Unified Mobile UI', stack: 'Empty (0)',
+        title: 'Green ✓ Saved → Tap "⚙ Settings"',
+        tap: 'Section 1 shows "Green ✓ 1/5". Consultant taps "⚙" top-right to open Project Settings & pick the house address.',
+        system: 'Opens Project Settings (family metadata + Google Maps picker).',
+        ui: 'Slides into Project Settings.',
+        phone: `
+          ${hdr('Family Weber', '<span class="tap-target px-2 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-black">⚙</span><span class="px-2 py-1 rounded-lg bg-slate-200 text-slate-400 text-[11px] font-bold">Finish</span>')}
+          <div class="p-3 space-y-2 flex-1">
+            <div class="rounded-2xl bg-white border-2 border-emerald-400 p-3 space-y-2">
+              <div class="flex justify-between"><span class="text-xs font-black">▾ 1. Basic customer info</span><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Green ✓ 1/5</span></div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div class="rounded-xl bg-emerald-50 border-2 border-emerald-500 px-2.5 py-2 text-[11px] font-black text-emerald-900">✓ Single-family</div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-2 text-[11px] font-bold text-slate-400">Multi-family</div>
+              </div>
+            </div>
+            ${row('▸ 2. Building & scaffolding', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+            ${row('▸ 3. PV: Roof planning', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${fab(false)}`
+      },
+
+      // 8. SETTINGS -> TYPE FAMILY NAME & SEARCH ADDRESS
+      {
+        owner: 'Stefano (site_geo)', stack: 'Empty (0)',
+        title: 'Project Settings: Type Family Name & Search Address',
+        tap: 'User types Family Name "Weber" and enters "Sonnenweg 14, Munich" into the map search bar.',
+        system: 'Autocomplete suggests Sonnenweg 14, 81545 Munich.',
+        ui: 'Map centers on the property roof.',
+        phone: `
+          ${hdr('Project Settings', '<span class="text-xs font-bold text-slate-400">✕</span>')}
+          <div class="p-3.5 space-y-2.5 flex-1">
+            <div><div class="text-[10px] font-bold text-slate-500 mb-1">Family Name</div><div class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs font-black">Weber</div></div>
+            <div><div class="text-[10px] font-bold text-slate-500 mb-1">Search Address</div><div class="tap-target rounded-xl bg-white border-2 border-sky-400 px-3 py-2 text-xs font-black">🔍 Sonnenweg 14, Munich<span class="text-sky-500">|</span></div></div>
+            <div class="rounded-xl bg-white border border-slate-200 divide-y divide-slate-100 text-xs shadow-sm">
+              <div class="px-3 py-2 font-black text-sky-800 bg-sky-50">📍 Sonnenweg 14, 81545 Munich</div>
+              <div class="px-3 py-2 font-semibold text-slate-500">Sonnenweg 14a, 81545 Munich</div>
+            </div>
+          </div>`
+      },
+
+      // 9. CONFIRM MAP PIN -> TAP SAVE & CLOSE
+      {
+        owner: 'Stefano (site_geo)', stack: 'Empty → Queuing Toast #1',
+        title: 'Pin Roof on Map → Tap "Save & Close"',
+        tap: 'Map centers on the house roof; user confirms the pin and taps "Save & Close" (or clicks away).',
+        system: 'PATCH /metadata + fires async POST /ingest(address) → Stefano’s site_geo agent.',
+        ui: 'Immediately returns to Checklist Home — never blocks the user!',
+        phone: `
+          ${hdr('Project Settings', '<span class="text-xs font-bold text-slate-400">✕</span>')}
+          <div class="p-3.5 space-y-2.5 flex-1 flex flex-col">
+            <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs font-black">📍 Sonnenweg 14, 81545 Munich</div>
+            <div class="rounded-2xl overflow-hidden border-2 border-slate-200 relative h-48 bg-gradient-to-br from-emerald-100 via-teal-50 to-sky-100">
+              <svg viewBox="0 0 280 160" class="w-full h-full">
+                <path d="M0 45 H280 M0 115 H280 M85 0 V160 M200 0 V160" stroke="#ffffff" stroke-width="8"/>
+                <rect x="108" y="54" width="66" height="44" rx="4" fill="#ea580c" stroke="#7c2d12" stroke-width="2"/>
+                <line x1="108" y1="76" x2="174" y2="76" stroke="#fed7aa" stroke-width="2"/>
+                <circle cx="141" cy="70" r="9" fill="#ef4444" stroke="#fff" stroke-width="3"/>
+              </svg>
+              <div class="absolute bottom-2 left-2 right-2 rounded-xl bg-white/95 px-2.5 py-1 text-[10px] font-bold">Pin locked · 48.0951° N, 11.5761° E</div>
+            </div>
+            <div class="tap-target mt-auto rounded-2xl bg-[#102A68] text-white py-3 text-center text-xs font-black uppercase">Save &amp; Close</div>
+          </div>`
+      },
+
+      // 10. HOME SCREEN + TOAST #1 LOADING
+      {
+        owner: 'Stefano (site_geo)', stack: '1 card: [⏳ Analyzing Address]',
+        title: 'Home Screen: Toast #1 Loading ("Analyzing Address…")',
+        tap: 'System event (no tap required). Wide floating toast appears at bottom showing spinner while sections softly pulse.',
+        system: 'site_geo fetches Google Maps/Solar roof footprint, orientation, neighbour distance & Munich subsidies.',
+        ui: 'User can already tap sections or Camera while Toast #1 loads.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 1. Basic customer info', 'Single-family house', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Green ✓ 1/5</span>')}
+            ${row('▸ 2. Building & scaffolding', 'Fetching roof area & subsidies…', '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black animate-pulse">AI…</span>', 'border-amber-300 bg-amber-50/40')}
+            ${row('▸ 3. PV: Roof planning', 'Fetching orientation…', '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black animate-pulse">AI…</span>', 'border-amber-300 bg-amber-50/40')}
+            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+            ${row('▸ 5. Heat pump & Hot water', 'Fetching neighbour dist…', '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black animate-pulse">AI…</span>', 'border-amber-300 bg-amber-50/40')}
+          </div>
+          ${stackUI([{ bg: 'bg-[#102A68] text-white', left: `<div class="flex items-center gap-2 text-xs font-black">${spin}<span>Analyzing address details…</span></div><div class="text-[10px] text-sky-200">Maps · Roof size · Subsidies</div>` }])}
+          ${fab(false)}`
+      },
+
+      // 11. TOAST #1 READY -> YELLOW CHECKMARKS LIVE -> TAP TOAST #1
+      {
+        owner: 'Stefano (site_geo)', stack: '1 card: [📍 Address · 3 filled]',
+        title: 'Live Yellow ✓ Filled → Tap Toast #1 to Review',
+        tap: 'Checklist populates with preliminary Yellow ✓ checkmarks. Toast #1 switches to "Address · 3 fields filled ▲". Consultant taps Toast #1.',
+        system: 'Returns batch_delta with 3 affected items (all review_state="ai_estimate").',
+        ui: 'Toast #1 expands upward into the Address Review Dialog.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 1. Basic customer info', 'Single-family house', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Green ✓ 1/5</span>')}
+            ${row('▸ 2. Building & scaffolding', '68 m² · Munich PV Subsidy', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓ 2/4</span>', 'border-amber-300')}
+            ${row('▸ 3. PV: Roof planning', 'South orientation (175°)', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓ 1/4</span>', 'border-amber-300')}
+            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+            ${row('▸ 5. Heat pump & Hot water', 'Neighbour dist: 10–20 m', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓ 1/6</span>', 'border-amber-300')}
+          </div>
+          ${stackUI([{ bg: 'bg-[#102A68] text-white', left: '<div class="text-xs font-black">📍 Address · 3 fields filled</div><div class="text-[10px] text-sky-200">👆 Tap to expand review</div>', right: '<span class="px-2 py-1 rounded-lg bg-amber-400 text-amber-950 text-[10px] font-black">▲ 3</span>' }], true)}
+          ${fab(false)}`
+      },
+
+      // 12. ADDRESS DIALOG OPENS (ALL 3 YELLOW) -> TAP CONFIRM ON ROW 1
+      {
+        owner: 'Unified Mobile UI', stack: 'Expanded: Address (3 unreviewed)',
+        title: 'Address Dialog Expands → Tap "Confirm" on Row 1',
+        tap: 'Dialog lists the 3 affected items grouped by checklist section (all Yellow ✓). User taps "✓ Confirm" on Neighbour Distance.',
+        system: 'POST /items/review marks Neighbour Distance as confirmed_by_user immediately.',
+        ui: 'Row 1 turns Green ✓; remaining counter drops 3 → 2.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
+            ${sheetTop('From Toast #1 · Address Lookup', 'Sonnenweg 14, Munich', '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">3 left</span>')}
+            <div class="text-[10px] font-black uppercase text-slate-400">Heat pump: Outdoor</div>
+            <div class="rounded-xl bg-amber-50 border border-amber-300 p-2.5 flex justify-between items-center">
+              <div><div class="text-[10px] font-bold text-slate-500">Neighbour distance (Maps: 14m)</div><div class="text-xs font-black">10–20 m</div></div>
+              <span class="tap-target px-2.5 py-1 rounded-lg bg-[#58CC02] text-white text-[10px] font-black">✓ Confirm</span>
+            </div>
+            <div class="text-[10px] font-black uppercase text-slate-400">Building &amp; Site</div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 flex justify-between items-center">
+              <div><div class="text-[10px] font-bold text-slate-500">Usable Roof Area</div><div class="text-xs font-black">68 m²</div></div>
+              <span class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-600 text-[10px] font-bold">Edit</span>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 flex justify-between items-center">
+              <div><div class="text-[10px] font-bold text-slate-500">Regional Subsidies</div><div class="text-xs font-black">FES Munich + KfW 458</div></div>
+              <span class="px-2 py-1 rounded-lg bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>
+            </div>
+          </div>`
+      },
+
+      // 13. ROW 1 GREEN -> TAP "EDIT" ON ROW 2
+      {
+        owner: 'Unified Mobile UI', stack: 'Expanded: Address (2 left)',
+        title: 'Row 1 Turns Green ✓ → Tap "Edit" on Row 2',
+        tap: 'Row 1 is now Green ✓. Consultant knows there’s a dormer reducing usable roof area, so they tap "Edit" on Roof Area (68 m²).',
+        system: 'Opens inline numeric edit right inside the row.',
+        ui: 'Row 2 turns editable.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
+            ${sheetTop('From Toast #1 · Address Lookup', 'Sonnenweg 14, Munich', '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">2 left</span>')}
+            <div class="rounded-xl bg-emerald-50 border border-emerald-300 p-2.5 flex justify-between items-center">
+              <div><div class="text-[10px] font-bold text-slate-500">Neighbour distance</div><div class="text-xs font-black">10–20 m</div></div>
+              <span class="px-2 py-0.5 rounded-lg bg-emerald-500 text-white text-[10px] font-black">Green ✓</span>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-300 p-2.5 flex justify-between items-center">
+              <div><div class="text-[10px] font-bold text-slate-500">Usable Roof Area</div><div class="text-xs font-black">68 m²</div></div>
+              <span class="tap-target px-2.5 py-1 rounded-lg bg-white border-2 border-sky-400 text-sky-700 text-[10px] font-black">✎ Edit</span>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 flex justify-between items-center">
+              <div><div class="text-[10px] font-bold text-slate-500">Regional Subsidies</div><div class="text-xs font-black">FES Munich + KfW 458</div></div>
+              <span class="px-2 py-1 rounded-lg bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>
+            </div>
+          </div>`
+      },
+
+      // 14. EDIT ROOF AREA 68 -> 62 M2 & SAVE
+      {
+        owner: 'Unified Mobile UI', stack: 'Expanded: Address (2 → 1 left)',
+        title: 'Change Roof Area (68 → 62 m²) & Tap Save',
+        tap: 'Consultant types "62 m²" and taps Save.',
+        system: 'Saves review_state="corrected_by_user" (records original AI value 68 m² in audit trail).',
+        ui: 'Row 2 turns Green ✓ Edited; 1 item (Subsidies) remains unreviewed.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
+            ${sheetTop('From Toast #1 · Address Lookup', 'Sonnenweg 14, Munich', '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">2 left</span>')}
+            <div class="rounded-xl bg-emerald-50 border border-emerald-300 p-2.5 flex justify-between text-xs"><span class="font-bold">Neighbour: 10–20 m</span><span class="font-black text-emerald-700">✓</span></div>
+            <div class="rounded-xl bg-sky-50 border-2 border-sky-400 p-2.5 space-y-2">
+              <div class="text-[10px] font-bold text-sky-800">Usable Roof Area (was 68 m²)</div>
+              <div class="flex gap-1.5">
+                <div class="flex-1 rounded-lg bg-white border border-sky-300 px-2.5 py-1.5 text-xs font-black">62 m²<span class="text-sky-500">|</span></div>
+                <span class="tap-target px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-black">Save</span>
+              </div>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 flex justify-between text-xs"><span class="font-bold">Subsidies: FES + KfW</span><span class="font-black text-amber-800">Yellow ✓</span></div>
+          </div>`
+      },
+
+      // 15. GOLDEN RULE DEMO: COMPACT MID-REVIEW!
+      {
+        owner: 'Unified Mobile UI', stack: 'Compacting → [📍 Address · 1 left]',
+        title: 'Golden Rule: Tap "⌄ Compact" (Abandon Mid-Review!)',
+        tap: 'Instead of reviewing Subsidies right now, consultant taps "⌄ Compact" to head outside for roof photos.',
+        system: 'The 2 human decisions stay saved; the 1 unseen item stays parked safely inside Toast #1.',
+        ui: 'Dialog shrinks back into the bottom Toast Stack showing "Address · 1 item left".',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
+            ${sheetTop('From Toast #1 · Address Lookup', 'Sonnenweg 14, Munich', '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">1 left</span>', true)}
+            <div class="rounded-xl bg-emerald-50 border border-emerald-300 p-2.5 flex justify-between text-xs"><span class="font-bold">Neighbour: 10–20 m</span><span class="font-black text-emerald-700">Green ✓</span></div>
+            <div class="rounded-xl bg-sky-50 border border-sky-300 p-2.5 flex justify-between text-xs"><span class="font-bold">Roof area: 62 m²</span><span class="font-black text-sky-700">✎ Edited ✓</span></div>
+            <div class="rounded-xl bg-amber-50 border border-amber-300 p-2.5 flex justify-between text-xs"><span class="font-bold">Subsidies: FES + KfW</span><span class="font-black text-amber-800">1 left</span></div>
+            <div class="mt-auto rounded-xl bg-sky-50 border border-sky-200 p-2.5 text-[11px] font-bold text-sky-900 text-center">
+              👆 Compacts cleanly back into Toast Stack with zero lost progress!
+            </div>
+          </div>`
+      },
+
+      // 16. HOME WITH PARKED TOAST -> TAP CAMERA FAB
+      {
+        owner: 'Benno (roof)', stack: '1 card: [📍 Address · 1 left]',
+        title: 'Outside Home → Tap 📷 Camera FAB (Toast Parked)',
+        tap: 'Back on Home with Toast #1 safely parked at [1]. Consultant walks outside and taps 📷 FAB in bottom-right.',
+        system: 'Camera viewfinder is the ONLY non-toast modal (always 1 tap away).',
+        ui: 'Camera opens immediately.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 1. Basic customer info', 'Single-family house', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Green ✓ 1/5</span>')}
+            ${row('▸ 2. Building & scaffolding', '62 m² (✓) · Subsidy (AI)', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Mixed 2/4</span>')}
+            ${row('▸ 3. PV: Roof planning', 'South orientation (AI)', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓ 1/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${stackUI([{ bg: 'bg-slate-800 text-white', left: '<div class="text-xs font-bold">📍 Address · 1 item left</div><div class="text-[10px] text-slate-300">Parked in stack</div>', right: '<span class="text-[10px] font-black text-amber-300">▲</span>' }])}
+          ${fab(true, '👆 Snap Roof')}`
+      },
+
+      // 17. CAMERA: ROOF TILE CLOSE-UP -> SHUTTER
+      {
+        owner: 'Benno (roof)', stack: 'Paused behind Camera',
+        title: 'Camera Viewfinder: Roof Tile Close-Up → Tap Shutter',
+        tap: 'Consultant frames the concrete tiles at the eaves and taps Shutter.',
+        system: 'Uploads JPEG to POST /ingest(photo) → photo_sorter → roof agent (3-stage OpenAI Vision).',
+        ui: 'Immediately returns to Checklist Home.',
+        phone: cameraScreen(
+          'ROOF CLOSE-UP', 'bg-emerald-500/20 text-emerald-300',
+          `<svg viewBox="0 0 220 140" class="w-full h-44"><rect width="220" height="140" rx="10" fill="#475569"/><rect x="20" y="10" width="26" height="120" rx="4" fill="#94A3B8"/><rect x="74" y="10" width="26" height="120" rx="4" fill="#94A3B8"/><rect x="128" y="10" width="26" height="120" rx="4" fill="#94A3B8"/><rect x="182" y="10" width="24" height="120" rx="4" fill="#94A3B8"/><line x1="0" y1="68" x2="220" y2="68" stroke="#1E293B" stroke-width="4"/></svg>`,
+          'Close-up: Concrete roof tiles at eaves'
+        )
+      },
+
+      // 18. BACK ON HOME -> STACK [2] LOADING
+      {
+        owner: 'Benno (roof)', stack: '2 cards: [⏳ Analyzing roof] over [Address · 1 left]',
+        title: 'Home Screen: Stack Grows to [2] (Analyzing Roof…)',
+        tap: 'System event. New loading toast pushes onto top of stack (red badge "2") while Address peeks below.',
+        system: 'Stage 1 Gatekeeper → Stage 2a Tile+Asbestos + 2b Moss+Condition → Stage 3 Merger.',
+        ui: 'Roof planning row pulses while analyzing.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 1. Basic customer info', 'Single-family house', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Green ✓ 1/5</span>')}
+            ${row('▸ 2. Building & scaffolding', '62 m² (✓) · Subsidy (AI)', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Mixed 2/4</span>')}
+            ${row('▸ 3. PV: Roof planning', 'Analyzing roof photo…', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black animate-pulse">AI…</span>', 'border-sky-300 bg-sky-50/40')}
+            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-[#102A68] text-white', left: `<div class="flex items-center gap-2 text-xs font-black">${spin}<span>Analyzing roof photo…</span></div><div class="text-[10px] text-sky-200">Tile · Moss · Condition · Asbestos</div>` },
+            addrPeek
+          ])}
+          ${fab(false)}`
+      },
+
+      // 19. ROOF TOAST READY -> TAP TOP TOAST
+      {
+        owner: 'Benno (roof)', stack: '2 cards: [🏠 Roof · 3 filled] over [Address · 1 left]',
+        title: 'Roof Toast Ready (Yellow ✓) → Tap Top Toast',
+        tap: 'Section 3 populates live with Yellow ✓. Top toast updates to "Roof photo · 3 filled ▲". Consultant taps it!',
+        system: 'batch_delta scopes the Review Sheet strictly to Tile Type, Mossiness & Roof Condition.',
+        ui: 'Expands upward into the Duolingo Roof Review Dialog.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 1. Basic customer info', 'Single-family house', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Green ✓ 1/5</span>')}
+            ${row('▸ 2. Building & scaffolding', '62 m² (✓) · Subsidy (AI)', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Mixed 2/4</span>')}
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt pan · Light moss · Good', '<span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 text-[10px] font-black">Yellow ✓ 4/4</span>', 'border-amber-400 bg-amber-50/40')}
+            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-[#102A68] text-white', left: '<div class="text-xs font-black">🏠 Roof photo · 3 fields filled</div><div class="text-[10px] text-sky-200">👆 Tap to open visual review</div>', right: '<span class="px-2 py-1 rounded-lg bg-[#58CC02] text-white text-[10px] font-black">▲ Open</span>' },
+            addrPeek
+          ], true)}
+          ${fab(false)}`
+      },
+
+      // 20. ROOF REVIEW DIALOG OPENS (DUOLINGO SVGs) -> TAP CONFIRM ALL
+      {
+        owner: 'Benno (Already Built!)', stack: 'Expanded: Roof (Address waits below)',
+        title: 'Roof Review Dialog: Duolingo SVGs → Tap "Confirm All"',
+        tap: 'Shows 5 Tile SVGs (Frankfurt pan pre-selected with inline 93% pill), Mossiness (Light 85%), Condition (Good 86%). User taps "✓ Confirm All" (or ✕ Keep AI / ⌄ Compact).',
+        system: 'Confidence ≥ 0.70 enables 1-tap Confirm; details stay tucked under ▸ Details unless uncertain/Asbestos.',
+        ui: 'All 3 chips flash Green ✓ Confirmed.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2 overflow-y-auto">
+            ${sheetTop('From Roof Photo · Top of Stack [2]', 'PV: Roof planning', '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">Yellow ✓</span>')}
+            <div>
+              <div class="flex justify-between text-[11px] font-black mb-1"><span>Tile type</span><span class="text-slate-400 font-bold">▸ Details</span></div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <div class="rounded-xl border border-slate-200 p-1 text-center">${TILE_SVGS.beaver}<div class="text-[9px] font-black">Beaver tail</div></div>
+                <div class="rounded-xl border border-slate-200 p-1 text-center">${TILE_SVGS.flat}<div class="text-[9px] font-black">Flat tile</div></div>
+                <div class="rounded-xl border border-slate-200 p-1 text-center">${TILE_SVGS.pantile}<div class="text-[9px] font-black">Pantile</div></div>
+                <div class="relative rounded-xl border-2 border-[#58CC02] bg-emerald-50 p-1 text-center col-span-2">
+                  <span class="absolute top-1 right-1 px-1.5 rounded-full bg-[#58CC02] text-white text-[9px] font-black">93%</span>
+                  ${TILE_SVGS.frankfurt}<div class="text-[9px] font-black">Frankfurt pan tile</div>
+                </div>
+                <div class="rounded-xl border border-slate-200 p-1 text-center">${TILE_SVGS.other}<div class="text-[9px] font-black">Other</div></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1 text-[10px] font-black text-center">
+              <div class="py-1.5 rounded-xl border border-slate-200 text-slate-400">Clean</div>
+              <div class="py-1.5 rounded-xl border-2 border-[#58CC02] bg-emerald-50 text-emerald-900">Light · 85%</div>
+              <div class="py-1.5 rounded-xl border border-slate-200 text-slate-400">Heavy</div>
+            </div>
+            <div class="grid grid-cols-4 gap-1 text-[10px] font-black text-center">
+              <div class="py-1.5 rounded-xl border border-slate-200 text-slate-400">Exc.</div>
+              <div class="py-1.5 rounded-xl border-2 border-[#58CC02] bg-emerald-50 text-emerald-900">Good 86%</div>
+              <div class="py-1.5 rounded-xl border border-slate-200 text-slate-400">Med.</div>
+              <div class="py-1.5 rounded-xl border border-slate-200 text-slate-400">Poor</div>
+            </div>
+            <div class="flex gap-2 mt-auto pt-1">
+              <div class="tap-target flex-1 py-2.5 rounded-xl bg-[#58CC02] border-b-4 border-[#46A302] text-white text-center text-xs font-black uppercase">✓ Confirm All</div>
+              <div class="px-3 py-2.5 rounded-xl border-2 border-slate-200 text-slate-500 text-xs font-black">✕</div>
+            </div>
+          </div>`
+      },
+
+      // 21. ROOF CONFIRMED GREEN FLASH -> TOAST CLEARS
+      {
+        owner: 'Benno (roof)', stack: 'Roof Toast Cleared → Back to [1]',
+        title: 'Roof Items Turn Green ✓ Confirmed → Toast Clears',
+        tap: 'Confirmation registers instantly: badge turns "Green ✓ Confirmed by human" and the Roof toast dismisses cleanly.',
+        system: 'POST /items/review persists confirmed_by_user for Tile Type, Mossiness & Condition.',
+        ui: 'Returns to Home; Stack drops back to [1] (Address · 1 left).',
+        phone: `
+          <div class="flex-1 bg-emerald-50 flex flex-col items-center justify-center p-6 text-center space-y-3">
+            <div class="w-16 h-16 rounded-3xl bg-[#58CC02] text-white text-3xl font-black flex items-center justify-center shadow-lg">✓</div>
+            <div class="text-base font-black text-emerald-950">Roof Planning Confirmed!</div>
+            <div class="text-xs font-bold text-emerald-800">Frankfurt pan tile · Light moss · Good<br/>All 3 marked Green ✓ (Human)</div>
+            <div class="px-3 py-1 rounded-full bg-white border border-emerald-200 text-[10px] font-black text-slate-500">Removing toast from stack…</div>
+          </div>`
+      },
+
+      // 22. BACK ON HOME (ROOF GREEN) -> STEP BACK FOR EXTERIOR SHOT
+      {
+        owner: 'Unified Mobile UI', stack: '1 card: [📍 Address · 1 left]',
+        title: 'Home Screen: Roof Green ✓ → Ready for Exterior Shot',
+        tap: 'Consultant sees Roof planning updated to Green ✓ on Home, steps back into the yard, and prepares to capture the outside of the house.',
+        system: 'Address toast (1 unseen) stays quietly parked at bottom.',
+        ui: 'Consultant taps 📷 Camera FAB.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 1. Basic customer info', 'Single-family house', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Green ✓ 1/5</span>')}
+            ${row('▸ 2. Building & scaffolding', '62 m² (✓) · Subsidy (AI)', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Mixed 2/4</span>')}
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt pan · Light moss · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 3/4</span>', 'border-emerald-300 bg-emerald-50/40')}
+            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${stackUI([{ bg: 'bg-slate-800 text-white', left: '<div class="text-xs font-bold">📍 Address · 1 item left</div>', right: '<span class="text-[10px] font-black text-amber-300">▲</span>' }])}
+          ${fab(true, '👆 Outside House')}`
+      },
+
+      // 23. CAMERA: WIDE OUTSIDE HOUSE VIEW -> SHUTTER
+      {
+        owner: 'Benno + Harismitha (3D)', stack: 'Paused behind Camera',
+        title: 'Camera Viewfinder: Wide Outside House → Tap Shutter',
+        tap: 'Consultant frames the entire Front facade of the house and taps Shutter.',
+        system: 'Uploads photo → photo_sorter detects whole_roof / exterior_front facade.',
+        ui: 'Immediately returns to Checklist Home.',
+        phone: cameraScreen(
+          'EXTERIOR HOUSE', 'bg-sky-500/20 text-sky-300',
+          `<svg viewBox="0 0 200 130" class="w-48 h-32"><polygon points="20,62 100,14 180,62" fill="#ea580c" stroke="#7c2d12" stroke-width="3"/><rect x="34" y="62" width="132" height="60" fill="#fffbeb" stroke="#334155" stroke-width="3"/><rect x="86" y="84" width="28" height="38" fill="#7c2d12"/><rect x="48" y="76" width="24" height="22" fill="#bae6fd" stroke="#334155" stroke-width="2"/><rect x="128" y="76" width="24" height="22" fill="#bae6fd" stroke="#334155" stroke-width="2"/></svg>`,
+          'Wide exterior view: Front facade'
+        )
+      },
+
+      // 24. HOME SCREEN -> LOADING TOAST [2]
+      {
+        owner: 'Benno + Harismitha (3D)', stack: '2 cards: [⏳ Analyzing outside photo] over [Address]',
+        title: 'Home Screen: Stack [2] — Analyzing Outside Photo…',
+        tap: 'System event. Loading toast appears on top of the stack while photo_sorter classifies the facade angle.',
+        system: 'Recognizes Front exterior view → checks how many 360° angles are captured (1/4).',
+        ui: 'Top toast transitions into the helpful 360° Capture Assistant toast.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 2. Building & scaffolding', 'Adding exterior photo…', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black animate-pulse">AI…</span>', 'border-sky-300')}
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · Light · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 3/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-[#102A68] text-white', left: `<div class="flex items-center gap-2 text-xs font-black">${spin}<span>Analyzing exterior photo…</span></div><div class="text-[10px] text-sky-200">Detecting facade angle &amp; scaffolding</div>` },
+            addrPeek
+          ])}
+          ${fab(false)}`
+      },
+
+      // 25. 360° HELPER TOAST APPEARS -> TAP TOAST
+      {
+        owner: 'Benno + Harismitha (3D)', stack: '2 cards: [🧭 Outside 1/4 · Build 3D?] over [Address]',
+        title: '360° Toast Ready → Tap to Open Capture Guide',
+        tap: 'Toast turns sky-blue: "🧭 Outside view (1/4 angles) · Build 3D?". Consultant taps it!',
+        system: 'Front photo is already assigned to Scaffolding + Roof surfaces; offers optional 360° guided walk-around.',
+        ui: 'Expands upward into the 360° House Compass dialog.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 2. Building & scaffolding', 'Front scaffolding photo added', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Mixed 3/4</span>')}
+            ${row('▸ 3. PV: Roof planning', 'Tiles ✓ · 360° view 1/4', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black">360° 1/4</span>', 'border-sky-400 bg-sky-50/40')}
+            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-sky-700 text-white', left: '<div class="text-xs font-black">🧭 Outside view (1/4 angles)</div><div class="text-[10px] text-sky-100">Add 3 more sides for 3D model?</div>', right: '<span class="px-2 py-1 rounded-lg bg-white text-sky-800 text-[10px] font-black">▲ Guide</span>' },
+            addrPeek
+          ], true)}
+          ${fab(false)}`
+      },
+
+      // 26. 360° COMPASS (1/4) -> TAP "CAPTURE NEXT ANGLE (RIGHT)"
+      {
+        owner: 'Benno + Harismitha (3D)', stack: 'Expanded: 360° Guide (1/4)',
+        title: '360° Compass (1/4) → Tap "Capture Next Angle (Right)"',
+        tap: 'Dialog shows top-down House Compass (✓ FRONT; NEXT: RIGHT) and helpfully suggests taking 3 more sides. Consultant taps "📷 Capture Next Angle (Right)".',
+        system: 'Launches guided Camera directly from inside the dialog (or user can tap "⌄ Compact" / "Skip 360°" anytime!).',
+        ui: 'Opens Camera with Right-Side angle overlay.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
+            ${sheetTop('3D Capture Assistant', 'Outside View 360° (1 of 4)', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black">1/4</span>')}
+            <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3 flex flex-col items-center">
+              <svg viewBox="0 0 220 165" class="w-48 h-36">
+                <path d="M55 24 A72 72 0 0 1 165 24" stroke="#cbd5e1" stroke-width="10" stroke-dasharray="6 4" fill="none" stroke-linecap="round"/>
+                <path d="M188 46 A72 72 0 0 1 188 122" stroke="#0284c7" stroke-width="10" stroke-dasharray="6 4" fill="none" stroke-linecap="round"/>
+                <path d="M165 144 A72 72 0 0 1 55 144" stroke="#22c55e" stroke-width="12" fill="none" stroke-linecap="round"/>
+                <path d="M32 122 A72 72 0 0 1 32 46" stroke="#cbd5e1" stroke-width="10" stroke-dasharray="6 4" fill="none" stroke-linecap="round"/>
+                <rect x="74" y="54" width="72" height="58" rx="6" fill="#ea580c" stroke="#7c2d12" stroke-width="2.5"/>
+                <line x1="74" y1="83" x2="146" y2="83" stroke="#fed7aa" stroke-width="3"/>
+                <text x="110" y="162" text-anchor="middle" fill="#15803d" font-size="10" font-weight="900">✓ FRONT</text>
+                <text x="200" y="86" text-anchor="middle" fill="#0284c7" font-size="10" font-weight="900">NEXT</text>
+                <text x="110" y="14" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="800">BACK</text>
+                <text x="18" y="86" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="800">LEFT</text>
+              </svg>
+              <p class="text-[11px] font-bold text-slate-600 text-center mt-1">Walk around &amp; snap 3 more sides to unlock <strong>3D reconstruction</strong> &amp; auto roof pitch.</p>
+            </div>
+            <div class="flex flex-col gap-2 mt-auto">
+              <div class="tap-target py-3 rounded-2xl bg-[#1CB0F6] border-b-4 border-[#1899D6] text-white text-center text-xs font-black uppercase">📷 Capture Next Angle (Right)</div>
+              <div class="py-1.5 rounded-xl border border-slate-200 text-slate-500 text-center text-[11px] font-bold">Skip 360° (keep single photo)</div>
+            </div>
+          </div>`
+      },
+
+      // 27. CAMERA: GUIDED ANGLE 2/4 (RIGHT SIDE) -> SHUTTER
+      {
+        owner: 'Benno + Harismitha (3D)', stack: '360° Angle 2/4 Capture',
+        title: 'Camera Viewfinder (360° Mode): Right Side → Shutter',
+        tap: 'Consultant walks to the right side of the house, aligns with the guide badge "Angle 2/4 · Right", and taps Shutter.',
+        system: 'Appends angle #2 to the 360° exterior bundle.',
+        ui: 'Updates compass to 2/4 ✓ (Front + Right).',
+        phone: cameraScreen(
+          '360° ANGLE 2/4 · RIGHT', 'bg-sky-500/30 text-sky-200',
+          `<svg viewBox="0 0 200 130" class="w-48 h-32"><polygon points="35,55 100,15 165,55" fill="#c2410c" stroke="#7c2d12" stroke-width="3"/><rect x="45" y="55" width="110" height="65" fill="#fef3c7" stroke="#334155" stroke-width="3"/><rect x="85" y="72" width="30" height="24" fill="#bae6fd" stroke="#334155" stroke-width="2"/></svg>`,
+          'Gable side view · Angle 2 of 4'
+        )
+      },
+
+      // 28. COMPASS AT 2/4 -> SNAP BACK & LEFT (OR COMPACT ANYTIME!)
+      {
+        owner: 'Benno + Harismitha (3D)', stack: 'Expanded: 360° (2/4) — compactable!',
+        title: 'Compass at 2/4 ✓ → Capture Back & Left (or ⌄ Compact)',
+        tap: 'Compass highlights ✓ FRONT + ✓ RIGHT. User taps "📷 Capture Back (3/4)" and then Left (4/4) — or could tap ⌄ Compact to pause anytime!',
+        system: 'Each side is saved incrementally; abandoning mid-walk parks "🧭 360° (2/4)" in the Toast Stack.',
+        ui: 'After snapping Back & Left, all 4 sides upload for 3D reconstruction.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
+            ${sheetTop('3D Capture Assistant', 'Outside View 360° (2 of 4)', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black">2/4</span>')}
+            <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3 flex flex-col items-center">
+              <svg viewBox="0 0 220 165" class="w-48 h-36">
+                <path d="M55 24 A72 72 0 0 1 165 24" stroke="#0284c7" stroke-width="10" stroke-dasharray="6 4" fill="none" stroke-linecap="round"/>
+                <path d="M188 46 A72 72 0 0 1 188 122" stroke="#22c55e" stroke-width="12" fill="none" stroke-linecap="round"/>
+                <path d="M165 144 A72 72 0 0 1 55 144" stroke="#22c55e" stroke-width="12" fill="none" stroke-linecap="round"/>
+                <path d="M32 122 A72 72 0 0 1 32 46" stroke="#cbd5e1" stroke-width="10" stroke-dasharray="6 4" fill="none" stroke-linecap="round"/>
+                <rect x="74" y="54" width="72" height="58" rx="6" fill="#ea580c" stroke="#7c2d12" stroke-width="2.5"/>
+                <line x1="74" y1="83" x2="146" y2="83" stroke="#fed7aa" stroke-width="3"/>
+                <text x="110" y="162" text-anchor="middle" fill="#15803d" font-size="10" font-weight="900">✓ FRONT</text>
+                <text x="200" y="86" text-anchor="middle" fill="#15803d" font-size="10" font-weight="900">✓ R</text>
+                <text x="110" y="14" text-anchor="middle" fill="#0284c7" font-size="10" font-weight="900">NEXT: BACK</text>
+                <text x="18" y="86" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="800">LEFT</text>
+              </svg>
+              <div class="text-[10px] font-bold text-slate-500">Need to stop? Tap ⌄ Compact to resume 360° later.</div>
+            </div>
+            <div class="tap-target mt-auto py-3 rounded-2xl bg-[#1CB0F6] border-b-4 border-[#1899D6] text-white text-center text-xs font-black uppercase">📷 Capture Back (3/4) &amp; Left (4/4)</div>
+          </div>`
+      },
+
+      // 29. HOME SCREEN: LOADING TOAST "RECONSTRUCTING 3D MODEL (4/4)..."
+      {
+        owner: 'Harismitha (3D Roof)', stack: '2 cards: [⏳ Building 3D View…] over [Address]',
+        title: '4/4 Snapped → Home Toast: "Building 3D Outside View…"',
+        tap: 'After snapping the 4th side, app returns to Home while Harismitha’s 3D reconstruction runs in background.',
+        system: 'Computes 3D roof geometry & pitch (28°), attaches all 4 scaffolding photos, ticks "different angles".',
+        ui: 'Toast flips to "🧊 3D Outside View & Pitch Ready ▲".',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 2. Building & scaffolding', 'Attaching 4 scaffolding sides…', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black animate-pulse">3D…</span>', 'border-sky-300')}
+            ${row('▸ 3. PV: Roof planning', 'Estimating 3D roof pitch…', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black animate-pulse">3D…</span>', 'border-sky-300')}
+            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-sky-700 text-white', left: `<div class="flex items-center gap-2 text-xs font-black">${spin}<span>Building 3D Outside View…</span></div><div class="text-[10px] text-sky-100">4/4 angles captured · Estimating pitch</div>` },
+            addrPeek
+          ])}
+          ${fab(false)}`
+      },
+
+      // 30. 3D READY TOAST -> TAP TOAST TO VIEW 3D RESULT
+      {
+        owner: 'Harismitha (3D Roof)', stack: '2 cards: [🧊 3D View Ready] over [Address]',
+        title: '3D Ready Toast → Tap to Open 3D Preview & Pitch',
+        tap: 'Top toast flips to "🧊 3D View ready · Roof pitch 28° ▲". Consultant taps it!',
+        system: 'Returns 3D preview payload + Roof pitch (Yellow ✓) + 4-side Scaffolding photos.',
+        ui: 'Expands upward into the 3D Result Review Dialog.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 2. Building & scaffolding', 'All 4 scaffolding sides added', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Mixed 4/4</span>')}
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° pitch (AI)', '<span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 text-[10px] font-black">Yellow ✓ 4/4</span>', 'border-amber-400')}
+            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-sky-700 text-white', left: '<div class="text-xs font-black">🧊 3D Outside View Ready</div><div class="text-[10px] text-sky-100">Roof pitch: 28° · 4/4 angles ✓</div>', right: '<span class="px-2 py-1 rounded-lg bg-[#58CC02] text-white text-[10px] font-black">▲ View</span>' },
+            addrPeek
+          ], true)}
+          ${fab(false)}`
+      },
+
+      // 31. 3D RESULT DIALOG -> TAP CONFIRM -> TOAST CLEARS
+      {
+        owner: 'Harismitha (3D) + Benno', stack: 'Expanded: 3D View → Clears on Confirm',
+        title: '3D Preview Dialog → Tap "✓ Confirm All"',
+        tap: 'Consultant inspects the 3D isometric model, verifies 28° pitch + 4-side scaffolding photos, and taps "✓ Confirm All".',
+        system: 'Marks Roof pitch & Scaffolding photos Green ✓; clears 360° toast from stack.',
+        ui: 'Returns to Home (Stack back to [1]). Consultant walks into basement!',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
+            ${sheetTop('360° Outside View Complete', '3D Reconstruction Ready', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">4/4 ✓</span>')}
+            <div class="rounded-2xl bg-[#0F172A] text-white p-3 flex flex-col items-center">
+              <svg viewBox="0 0 220 110" class="w-48 h-24">
+                <polygon points="110,12 180,46 110,72 40,46" fill="#ea580c" stroke="#fdba74" stroke-width="2"/>
+                <polygon points="40,46 110,72 110,102 40,76" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+                <polygon points="180,46 110,72 110,102 180,76" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+                <rect x="122" y="14" width="48" height="18" rx="6" fill="#0284c7"/>
+                <text x="146" y="26" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">28° pitch</text>
+              </svg>
+              <div class="text-[10px] font-bold text-sky-300">Front ✓ · Right ✓ · Back ✓ · Left ✓</div>
+            </div>
+            ${row('Roof pitch (3D)', '28° · 89% confidence', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            ${row('Scaffolding + Angle check', '4 sides · Multiple angles ✓', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Passed ✓</span>')}
+            <div class="flex gap-2 mt-auto pt-1">
+              <div class="tap-target flex-1 py-2.5 rounded-xl bg-[#58CC02] border-b-4 border-[#46A302] text-white text-center text-xs font-black uppercase">✓ Confirm All</div>
+              <div class="px-3 py-2.5 rounded-xl border-2 border-slate-200 text-slate-500 text-xs font-black">✕</div>
+            </div>
+          </div>`
+      },
+
+      // 32. WALK INTO BASEMENT -> TAP CAMERA FAB
+      {
+        owner: 'Donghyun (electrical)', stack: '1 card: [📍 Address · 1 left]',
+        title: 'Walk Into Basement → Tap 📷 Camera FAB',
+        tap: 'Back on Home (Roof is 100% Green ✓!). Consultant walks downstairs to the basement electronics box and taps 📷 FAB.',
+        system: 'Opens direct Camera viewfinder.',
+        ui: 'Camera viewfinder launches in dark basement.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 1. Basic customer info', 'Single-family house', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Green ✓ 1/5</span>')}
+            ${row('▸ 2. Building & scaffolding', '62 m² · 4-side scaffolding ✓', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Mixed 4/4</span>')}
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', 'Next: inspect meter in basement', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
+          </div>
+          ${stackUI([{ bg: 'bg-slate-800 text-white', left: '<div class="text-xs font-bold">📍 Address · 1 item left</div>', right: '<span class="text-[10px] font-black text-amber-300">▲</span>' }])}
+          ${fab(true, '👆 Snap Meter')}`
+      },
+
+      // 33. CAMERA: BASEMENT SHOT #1 (BLURRY + FLASH GLARE!) -> SHUTTER
+      {
+        owner: 'Donghyun (electrical)', stack: 'Paused behind Camera',
+        title: 'Camera Viewfinder (Basement Shot #1): Glared Meter → Shutter',
+        tap: 'Consultant snaps the digital meter in the dark basement — flash glare & hand shake blur the LCD digits.',
+        system: 'Uploads photo to POST /ingest(photo) → photo_sorter + electrical vision quality gate.',
+        ui: 'App immediately returns to Checklist Home.',
+        phone: cameraScreen(
+          'BASEMENT · FLASH ON', 'bg-amber-500/20 text-amber-300',
+          `<div class="w-48 h-28 rounded-xl bg-slate-600 border-2 border-slate-500 flex items-center justify-center relative overflow-hidden">
+            <div class="font-mono text-white/50 text-xl blur-[3px]">483??.?</div>
+            <div class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/65 to-transparent"></div>
+          </div>`,
+          'Flash reflection + motion blur on meter glass'
+        )
+      },
+
+      // 34. HOME SCREEN: STACK [2] LOADING ("ANALYZING IMAGE...")
+      {
+        owner: 'Donghyun (electrical)', stack: '2 cards: [⏳ Analyzing image…] over [Address]',
+        title: 'Home Screen: Stack [2] — "Analyzing Image…"',
+        tap: 'System event. Loading toast appears on top of stack while electrical vision inspects photo quality & OCR.',
+        system: 'Detects quality_issues=["blur","reflection"] and meter_number=null.',
+        ui: 'Top toast flips to pulsing amber "! Blurry image".',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', 'Analyzing basement photo…', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black animate-pulse">AI…</span>', 'border-sky-300')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-[#102A68] text-white', left: `<div class="flex items-center gap-2 text-xs font-black">${spin}<span>Analyzing image…</span></div><div class="text-[10px] text-sky-200">Checking clarity &amp; reading meter</div>` },
+            addrPeek
+          ])}
+          ${fab(false)}`
+      },
+
+      // 35. TOAST FLIPS TO AMBER "! BLURRY IMAGE" -> TAP TOAST
+      {
+        owner: 'Donghyun (electrical)', stack: '2 cards: [! Blurry image] over [Address]',
+        title: 'Toast Turns Amber: "! Blurry Image" → Tap Toast',
+        tap: 'Bottom toast pulses amber "! Blurry image · Meter unreadable". Nothing was invented! Consultant taps the amber toast.',
+        system: 'Status set to needs_human; rejected_photos logged in batch_delta.',
+        ui: 'Expands upward into the Blurry Photo Retake Dialog.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', 'Meter display unreadable', '<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-black">! Retake</span>', 'border-orange-400 bg-orange-50/40')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-amber-500 text-amber-950', left: '<div class="text-xs font-black">! Blurry image</div><div class="text-[10px] font-bold">Meter unreadable · Tap to retake</div>', right: '<span class="px-2 py-1 rounded-lg bg-amber-950 text-white text-[10px] font-black">▲ Fix</span>' },
+            addrPeek
+          ], true)}
+          ${fab(false)}`
+      },
+
+      // 36. BLURRY DIALOG -> TAP "RETAKE PHOTO"
+      {
+        owner: 'Donghyun (electrical)', stack: 'Expanded: ! Blurry image',
+        title: 'Blurry Dialog: "Too Blurry — Please Retake" → Tap Retake',
+        tap: 'Dialog shows the glared shot + reason ("Too blurry to recognize meter ID — please retake"). Consultant taps "📷 Retake Photo".',
+        system: 'Launches Camera directly from inside the dialog.',
+        ui: 'Camera viewfinder opens to retake.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-3">
+            ${sheetTop('Photo Quality Gate', '! Too blurry to recognize', '<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-black">Retake</span>')}
+            <div class="h-36 rounded-2xl bg-slate-700 relative overflow-hidden flex items-center justify-center">
+              <div class="font-mono text-white/50 text-lg blur-[2px]">483??.? kWh</div>
+              <div class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/60 to-transparent"></div>
+              <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/75 text-amber-300 text-[10px] font-black">Blur + Reflection</span>
+            </div>
+            <p class="text-xs font-bold text-slate-600 leading-relaxed">Too blurry to recognize meter ID. Tilt phone slightly to avoid glass glare and retake.</p>
+            <div class="tap-target mt-auto py-3 rounded-2xl bg-amber-500 border-b-4 border-amber-700 text-white text-center text-xs font-black uppercase">📷 Retake Photo</div>
+          </div>`
+      },
+
+      // 37. CAMERA RETAKE (SHARP LCD) -> SHUTTER
+      {
+        owner: 'Donghyun (electrical)', stack: 'Paused behind Camera (Retake)',
+        title: 'Camera Retake: Sharp Meter LCD → Tap Shutter',
+        tap: 'Consultant tilts the phone off-axis to eliminate glare; LCD digits "48312.7 kWh" & ID are crystal clear. Taps Shutter.',
+        system: 'Uploads sharp retake photo to POST /ingest(photo).',
+        ui: 'Immediately returns to Checklist Home.',
+        phone: cameraScreen(
+          'RETAKE · SHARP', 'bg-emerald-500/20 text-emerald-300',
+          `<div class="w-56 h-32 rounded-xl bg-slate-300 border-2 border-slate-500 p-3 flex flex-col justify-between text-slate-900">
+            <div class="text-[9px] font-mono font-bold text-slate-600">eBZ · ID: 1EMH00483127</div>
+            <div class="rounded bg-slate-800 text-emerald-300 font-mono text-center py-2 text-lg font-black tracking-wider">1.8.0  48312.7</div>
+            <div class="text-[8px] font-bold text-slate-500">kWh · 3x230/400V</div>
+          </div>`,
+          'Sharp retake — glare eliminated'
+        )
+      },
+
+      // 38. HOME SCREEN: LOADING TOAST ("ANALYZING RETAKE...")
+      {
+        owner: 'Donghyun (electrical)', stack: '2 cards: [⏳ Analyzing retake…] over [Address]',
+        title: 'Home Screen: Stack [2] — "Analyzing Retake…"',
+        tap: 'System event. Loading toast replaces the blurry alert while OCR extracts the meter number and reading.',
+        system: 'electrical vision runs OCR: extracts meter_number="1EMH00483127" & meter_reading_kwh="48312.7".',
+        ui: 'Toast flips to "🔢 Meter OCR extracted ▲".',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', 'Reading OCR from sharp retake…', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black animate-pulse">OCR…</span>', 'border-sky-300')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-[#102A68] text-white', left: `<div class="flex items-center gap-2 text-xs font-black">${spin}<span>Analyzing retake…</span></div><div class="text-[10px] text-sky-200">Running OCR on meter display</div>` },
+            addrPeek
+          ])}
+          ${fab(false)}`
+      },
+
+      // 39. OCR TOAST READY -> TAP TOAST
+      {
+        owner: 'Donghyun (electrical)', stack: '2 cards: [🔢 Meter OCR Ready] over [Address]',
+        title: 'OCR Toast Ready → Tap Toast to Verify ID',
+        tap: 'Meter ID & 1.8.0 photo slot populate live in Yellow ✓! Top toast updates to "🔢 Meter OCR · 1EMH00483127 ▲". Consultant taps it!',
+        system: 'batch_delta contains Meter number (Freetext) + Meter 1.8.0 photo slot.',
+        ui: 'Expands upward into the Meter OCR Review Dialog.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', 'ID: 1EMH00483127 · 48312.7 kWh', '<span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 text-[10px] font-black">Yellow ✓ 2/4</span>', 'border-amber-400 bg-amber-50/40')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-[#102A68] text-white', left: '<div class="text-xs font-black">🔢 Meter OCR extracted</div><div class="text-[10px] text-sky-200">ID: 1EMH00483127 · Tap to verify</div>', right: '<span class="px-2 py-1 rounded-lg bg-[#58CC02] text-white text-[10px] font-black">▲ Open</span>' },
+            addrPeek
+          ], true)}
+          ${fab(false)}`
+      },
+
+      // 40. OCR DIALOG OPENS (RAW OCR 1EMH00483127) -> TAP TEXT FIELD
+      {
+        owner: 'Donghyun (electrical)', stack: 'Expanded: Meter OCR (Unedited)',
+        title: 'OCR Dialog Opens: Autofilled "1EMH00483127" → Tap to Fix',
+        tap: 'Not just checkmarks — actual OCR text is autofilled! Consultant notices the last digit is actually 8 (not 7) and taps the text field.',
+        system: 'Editable text field pre-populated with AI OCR string + confidence pill (94%).',
+        ui: 'Text field focuses for 1-digit correction.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-3">
+            ${sheetTop('From Sharp Meter Retake', 'Grid Reg · Meter Info', '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">OCR 94%</span>')}
+            <div class="rounded-xl bg-slate-900 text-emerald-300 font-mono px-3 py-2 flex justify-between text-xs"><span>1.8.0 READING</span><span class="font-black">48312.7 kWh</span></div>
+            <div class="rounded-2xl border-2 border-amber-300 bg-amber-50/50 p-3 space-y-1">
+              <div class="flex justify-between text-[10px] font-bold"><span class="text-slate-600">Electronics Box / Meter ID</span><span class="text-amber-800 font-black">Yellow ✓ OCR</span></div>
+              <div class="tap-target rounded-xl bg-white border border-slate-300 px-3 py-2 font-mono text-sm font-black">1EMH0048312<span class="text-rose-600 underline">7</span></div>
+            </div>
+            ${row('Photo of meter 1.8.0', 'Sharp photo attached', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            <div class="flex gap-2 mt-auto">
+              <div class="flex-1 py-2.5 rounded-xl bg-[#58CC02] border-b-4 border-[#46A302] text-white text-center text-xs font-black uppercase">✓ Confirm</div>
+              <div class="px-3 py-2.5 rounded-xl border-2 border-slate-200 text-slate-500 text-xs font-black">✕</div>
+            </div>
+          </div>`
+      },
+
+      // 41. FIX 1 DIGIT (7 -> 8) -> TAP "CONFIRM EDIT"
+      {
+        owner: 'Donghyun (electrical)', stack: 'Expanded: Meter OCR → Clears on Confirm',
+        title: 'Correct 1 Digit (7 → 8) → Tap "Confirm Edit"',
+        tap: 'Consultant changes "7" to "8" ("1EMH00483128"). Primary button flips blue ("✓ Confirm Edit"). Consultant taps it!',
+        system: 'Saves review_state="corrected_by_user" + acknowledged_evidence_refs (never overwritten by future batches!).',
+        ui: 'OCR toast clears; Meter ID locks Green ✓ Edited.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-3">
+            ${sheetTop('From Sharp Meter Retake', 'Grid Reg · Meter Info', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black">✎ Edited</span>')}
+            <div class="rounded-xl bg-slate-900 text-emerald-300 font-mono px-3 py-2 flex justify-between text-xs"><span>1.8.0 READING</span><span class="font-black">48312.7 kWh</span></div>
+            <div class="rounded-2xl border-2 border-sky-400 bg-sky-50/60 p-3 space-y-1">
+              <div class="flex justify-between text-[10px] font-bold"><span class="text-slate-600">Electronics Box / Meter ID</span><span class="text-sky-700 font-black">✎ 7 → 8</span></div>
+              <div class="rounded-xl bg-white border border-sky-300 px-3 py-2 font-mono text-sm font-black">1EMH0048312<span class="bg-sky-200 px-0.5 rounded text-sky-900">8</span></div>
+            </div>
+            ${row('Photo of meter 1.8.0', 'Sharp photo attached', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">✓ Match</span>')}
+            <div class="flex gap-2 mt-auto">
+              <div class="tap-target flex-1 py-2.5 rounded-xl bg-[#1CB0F6] border-b-4 border-[#1899D6] text-white text-center text-xs font-black uppercase">✓ Confirm Edit</div>
+              <div class="px-3 py-2.5 rounded-xl border-2 border-slate-200 text-slate-500 text-xs font-black">✕</div>
+            </div>
+          </div>`
+      },
+
+      // 42. BACK ON HOME -> TAP CAMERA FAB FOR OPEN METER CABINET
+      {
+        owner: 'Donghyun (electrical)', stack: '1 card: [📍 Address · 1 left]',
+        title: 'Still in Basement → Tap 📷 for Open Meter Cabinet',
+        tap: 'Meter ID is now Green ✓ Edited. Consultant opens the full meter cabinet door and taps 📷 FAB.',
+        system: 'Opens direct Camera viewfinder.',
+        ui: 'Camera viewfinder launches.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', 'ID: 1EMH00483128 (✎✓)', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Green ✓ 2/4</span>')}
+            ${row('▸ 5. Heat pump & Hot water', '', '<span class="text-xs font-bold text-slate-400">○ 0/6</span>')}
+          </div>
+          ${stackUI([{ bg: 'bg-slate-800 text-white', left: '<div class="text-xs font-bold">📍 Address · 1 item left</div>', right: '<span class="text-[10px] font-black text-amber-300">▲</span>' }])}
+          ${fab(true, '👆 Open Cabinet')}`
+      },
+
+      // 43. CAMERA: OPEN WOODEN METER CABINET -> SHUTTER
+      {
+        owner: 'Donghyun (electrical)', stack: 'Paused behind Camera',
+        title: 'Camera Viewfinder: Old Wooden Cabinet → Tap Shutter',
+        tap: 'Consultant frames the open wooden meter board with ceramic screw-in fuses & Ferraris meter and taps Shutter.',
+        system: 'Uploads photo → electrical vision + copilot/rules/electrical.yaml rule engine.',
+        ui: 'Immediately returns to Checklist Home.',
+        phone: cameraScreen(
+          'OPEN CABINET', 'bg-rose-500/25 text-rose-200',
+          `<div class="w-48 h-48 rounded-xl bg-[#5C3A21] border-4 border-slate-500 p-3 flex items-center justify-around">
+            <div class="w-16 h-20 rounded-lg bg-slate-900 border border-slate-600 flex flex-col items-center justify-center"><div class="w-9 h-9 rounded-full border-2 border-slate-400"></div><div class="text-[8px] text-slate-300 mt-1">Ferraris</div></div>
+            <div class="grid grid-cols-2 gap-2"><div class="w-6 h-6 rounded-full bg-slate-100 border-2 border-slate-400"></div><div class="w-6 h-6 rounded-full bg-slate-100 border-2 border-slate-400"></div><div class="w-6 h-6 rounded-full bg-slate-100 border-2 border-slate-400"></div><div class="w-6 h-6 rounded-full bg-slate-100 border-2 border-slate-400"></div></div>
+          </div>`,
+          'Wooden board · Ceramic screw fuses · Ferraris meter'
+        )
+      },
+
+      // 44. HOME SCREEN: STACK [2] LOADING ("ANALYZING CABINET...")
+      {
+        owner: 'Donghyun (YAML Rules)', stack: '2 cards: [⏳ Analyzing cabinet…] over [Address]',
+        title: 'Home Screen: Stack [2] — "Analyzing Electrical Cabinet…"',
+        tap: 'System event. Loading toast runs vision observation + YAML compatibility check.',
+        system: 'electrical.yaml evaluates: wooden_board=true, screw_fuses=true, has_rcd=false → replacement="Yes" + High Flag.',
+        ui: 'Toast flips to pulsing Crimson Alert.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', 'Checking PV/HP compatibility…', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black animate-pulse">YAML…</span>', 'border-sky-300')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-[#102A68] text-white', left: `<div class="flex items-center gap-2 text-xs font-black">${spin}<span>Analyzing cabinet…</span></div><div class="text-[10px] text-sky-200">Running electrical compatibility rules</div>` },
+            addrPeek
+          ])}
+          ${fab(false)}`
+      },
+
+      // 45. CRIMSON ALERT TOAST APPEARS -> TAP TOAST
+      {
+        owner: 'Donghyun (YAML Rules)', stack: '2 cards: [⚠️ Outdated System] over [Address]',
+        title: 'Crimson Alert Toast on Stack [2] → Tap to Open',
+        tap: 'Top toast pulses crimson: "⚠️ Heavily outdated & incompatible · 3 items ▲". Consultant taps it!',
+        system: 'Cabinet replacement="Yes" & Meter change="Yes" autofilled in Yellow ✓ alongside critical compatibility alert.',
+        ui: 'Expands upward into the Electrical Review Sheet with top Callout.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', '⚠️ Replacement needed (96%)', '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">⚠️ Alert</span>', 'border-rose-400 bg-rose-50/40')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-rose-600 text-white', left: '<div class="text-xs font-black">⚠️ Heavily outdated system</div><div class="text-[10px] text-rose-100">Incompatible · Tap to review</div>', right: '<span class="px-2 py-1 rounded-lg bg-white text-rose-700 text-[10px] font-black">▲ Open</span>' },
+            addrPeek
+          ], true)}
+          ${fab(false)}`
+      },
+
+      // 46. OUTDATED CALLOUT DIALOG -> TAP "?" ICON
+      {
+        owner: 'Donghyun (YAML Rules)', stack: 'Expanded: ⚠️ Outdated System',
+        title: 'Big Compatibility Callout → Tap "?" to Expand Details',
+        tap: 'Top crimson callout reads: "Energy system appears to be heavily outdated and incompatible". Consultant taps the "?" circle.',
+        system: 'Reveals deterministic rule engine evidence without cluttering the default view.',
+        ui: 'Rule violations expand cleanly inside the red box.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
+            ${sheetTop('From Open Cabinet Photo', 'PV: Meter cabinet', '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">High Alert</span>')}
+            <div class="rounded-2xl bg-rose-600 text-white p-3.5 space-y-1.5 shadow">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-xs font-black leading-snug">⚠️ Energy system appears to be heavily outdated and incompatible</div>
+                <div class="tap-target w-7 h-7 rounded-full bg-white text-rose-700 font-black text-xs flex items-center justify-center shrink-0">?</div>
+              </div>
+              <div class="text-[10px] text-rose-100">👆 Tap "?" to inspect rule details</div>
+            </div>
+            ${row('Meter cabinet replacement?', 'Yes · 96%', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            ${row('Meter change needed?', 'Yes (Ferraris → digital)', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            <div class="flex gap-2 mt-auto">
+              <div class="flex-1 py-2.5 rounded-xl bg-[#58CC02] border-b-4 border-[#46A302] text-white text-center text-xs font-black uppercase">✓ Confirm</div>
+              <div class="px-3 py-2.5 rounded-xl border-2 border-slate-200 text-slate-500 text-xs font-black">✕</div>
+            </div>
+          </div>`
+      },
+
+      // 47. "?" EXPANDED -> TAP "+ ADD TO FURTHER NOTES ON ELECTRICITY"
+      {
+        owner: 'Donghyun (YAML Rules)', stack: 'Expanded: ⚠️ Outdated System',
+        title: '"?" Expanded → Tap "+ Add to Further Notes"',
+        tap: 'Consultant reads the 3 YAML rule findings (wooden board, screw fuses, no RCD) and taps "+ Add to further notes on electricity".',
+        system: 'POST /items/review(append_note) writes the formatted warning into the electricity freetext field.',
+        ui: 'Freetext box below populates immediately.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
+            ${sheetTop('From Open Cabinet Photo', 'PV: Meter cabinet', '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">High Alert</span>')}
+            <div class="rounded-2xl bg-rose-600 text-white p-3 space-y-2 shadow">
+              <div class="text-xs font-black">⚠️ Outdated &amp; incompatible</div>
+              <div class="rounded-xl bg-rose-950/50 p-2 text-[10px] text-rose-50 space-y-0.5">
+                <div>• Wooden mounting board (fails VDE-AR-N 4100)</div>
+                <div>• Ceramic screw-in fuses, no RCD breaker</div>
+                <div>• No free meter slot for smart meter</div>
+              </div>
+              <div class="tap-target rounded-xl bg-white text-rose-700 py-2 text-center text-[11px] font-black">+ Add to further notes on electricity</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-[10px] text-slate-400 italic">Further notes on electricity: (empty)</div>
+          </div>`
+      },
+
+      // 48. NOTE APPENDED -> TAP "CONFIRM & CLOSE" -> TOAST CLEARS
+      {
+        owner: 'Donghyun (YAML Rules)', stack: 'Expanded → Clears on Confirm',
+        title: 'Note Appended → Tap "✓ Confirm & Close"',
+        tap: 'Warning text now sits in the freetext preview; consultant taps "✓ Confirm & Close".',
+        system: 'Acknowledges critical flag & confirms cabinet replacement = Yes (Green ✓).',
+        ui: 'Crimson toast clears; Section 4 turns Green ✓ (4/4). Consultant heads home!',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
+            ${sheetTop('From Open Cabinet Photo', 'PV: Meter cabinet', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Note Added ✓</span>')}
+            <div class="rounded-xl bg-emerald-50 border border-emerald-300 p-2.5 text-[10px]">
+              <div class="font-black text-emerald-800 uppercase">✓ Added to Further Notes on Electricity</div>
+              <div class="font-bold text-slate-800 mt-0.5">"Old wooden meter board w/ screw fuses, no RCD — full cabinet replacement required (~€3,500)."</div>
+            </div>
+            ${row('Meter cabinet replacement?', 'Yes · 96%', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            ${row('Meter change needed?', 'Yes (Ferraris → digital)', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            <div class="tap-target mt-auto py-2.5 rounded-xl bg-[#58CC02] border-b-4 border-[#46A302] text-white text-center text-xs font-black uppercase">✓ Confirm &amp; Close</div>
+          </div>`
+      },
+
+      // 49. BACK HOME -> TAP BATCH UPLOAD BUTTON (📂)
+      {
+        owner: 'Harismitha (voice) + All', stack: '1 card: [📍 Address · 1 left]',
+        title: 'Back Home: Tap 📂 Batch Upload Button',
+        tap: 'Back at home/office, consultant taps the 📂 Batch Upload button right above the 📷 FAB to drop the meeting transcript + 20 manual photos.',
+        system: 'Opens multi-file batch selector.',
+        ui: 'Batch Upload sheet appears.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 1. Basic customer info', 'Single-family house', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Green ✓ 1/5</span>')}
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', 'Outdated · ID edited · Notes ✓', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 5. Heat pump & Hot water', '', '<span class="text-xs font-bold text-slate-400">○ 0/6</span>')}
+          </div>
+          ${stackUI([{ bg: 'bg-slate-800 text-white', left: '<div class="text-xs font-bold">📍 Address · 1 item left</div>', right: '<span class="text-[10px] font-black text-amber-300">▲</span>' }])}
+          ${fab(false, '👆 Batch Upload', true, true)}`
+      },
+
+      // 50. BATCH SHEET -> SELECT TRANSCRIPT + 20 PHOTOS -> TAP PROCESS
+      {
+        owner: 'Harismitha (voice) + All', stack: 'Queuing Bulk Toast',
+        title: 'Select Transcript + 20 Photos → Tap "Upload & Route"',
+        tap: 'Consultant selects transcript.json + 20 camera-roll photos and taps "Upload & Route".',
+        system: 'Fires POST /ingest(photos[20], transcript) → photo_sorter → parallel agents → crosscheck.merge.',
+        ui: 'Returns immediately to Home with bulk loading toast on top of stack!',
+        phone: `
+          <div class="flex-1 bg-slate-900/40 flex flex-col justify-end">
+            <div class="bg-white rounded-t-3xl p-4 space-y-3 shadow-2xl">
+              <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto"></div>
+              <div class="text-sm font-black">Bulk Upload (Home / Office)</div>
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2 text-xs font-bold">
+                <div class="flex justify-between"><span>🎙 transcript-weber.json</span><span class="text-emerald-600 font-black">30 min ✓</span></div>
+                <div class="flex justify-between"><span>📷 20 site photos</span><span class="text-emerald-600 font-black">Selected ✓</span></div>
+              </div>
+              <div class="text-[10px] font-bold text-slate-500">All files auto-route to photo_sorter, voice, roof &amp; electrical in parallel.</div>
+              <div class="tap-target rounded-2xl bg-[#102A68] text-white py-3 text-center text-xs font-black uppercase">Upload &amp; Route All</div>
+            </div>
+          </div>`
+      },
+
+      // 51. HOME SCREEN: BULK LOADING TOAST -> RESOLVES WITH CONFLICT -> TAP TOAST
+      {
+        owner: 'Harismitha + crosscheck.py', stack: '2 cards: [📂 14 filled · ⚡ 1 Conflict] over [Address]',
+        title: 'Bulk Routing Complete → Tap Red Conflict Toast',
+        tap: 'After "Routing 20 photos + transcript…" completes, 14 checklist items populate Yellow ✓ and top toast shows "📂 Bulk: 14 filled · ⚡ 1 Conflict ▲". User taps it!',
+        system: 'crosscheck.py compares all agents: agrees → filled; disagrees → status="conflict", value=null.',
+        ui: 'Expands upward into the Bulk Review Dialog.',
+        phone: `
+          ${hdr('Family Weber', stdRight)}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('▸ 1. Basic customer info', 'ASAP · Owner · Smart energy', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓ 5/5</span>')}
+            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 4. PV: Meter cabinet', 'Outdated · ID edited · Notes ✓', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 4/4</span>')}
+            ${row('▸ 5. Heat pump & Hot water', '⚡ Hot water conflict · 1 missing', '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">⚡ Conflict</span>', 'border-rose-400 bg-rose-50/40')}
+          </div>
+          ${stackUI([
+            { bg: 'bg-rose-600 text-white', left: '<div class="text-xs font-black">📂 Bulk: 14 filled · ⚡ 1 Conflict</div><div class="text-[10px] text-rose-100">👆 Tap to review &amp; resolve conflict</div>', right: '<span class="px-2 py-1 rounded-lg bg-white text-rose-700 text-[10px] font-black">▲ Open</span>' },
+            addrPeek
+          ], true)}
+          ${fab(false)}`
+      },
+
+      // 52. BULK DIALOG -> TAP CONFLICT ROW TO EXPAND
+      {
+        owner: 'crosscheck.py + UI', stack: 'Expanded: Bulk Review (1 Conflict)',
+        title: 'Bulk Review Dialog → Tap Conflict Row to Expand',
+        tap: 'Dialog groups all 14 changes by section. Top row highlights Red ⚡ Conflict ("Hot water supply"). Consultant taps it to expand evidence.',
+        system: 'Value is intentionally blank until human chooses between disagreeing sources.',
+        ui: 'Shows Photo vs. Transcript evidence side-by-side.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5 overflow-y-auto">
+            ${sheetTop('Bulk Import · 20 Photos + Transcript', '14 items updated · 1 Conflict', '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">1 Conflict</span>')}
+            <div class="tap-target rounded-2xl border-2 border-rose-400 bg-rose-50 p-3 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-black text-rose-900">⚡ Conflict: Hot water supply</div>
+                <div class="text-[10px] font-bold text-rose-700">Transcript mismatches Photo AI · Tap to expand</div>
+              </div>
+              <span class="text-rose-600 font-black">▾</span>
+            </div>
+            <div class="text-[10px] font-black uppercase text-slate-400">1. Basic Customer Info</div>
+            ${row('Timeline', 'As soon as possible (0:55)', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            ${row('Ownership', 'Owner & primary residence', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            ${row('12 photos auto-sorted', 'Boiler, outdoor HP, wall penetration', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+          </div>`
+      },
+
+      // 53. EXPANDED CONFLICT -> TAP "STORAGE TANK" -> CLOSE DIALOG
+      {
+        owner: 'crosscheck.py + UI', stack: 'Expanded: Conflict Resolved → Clears Toast',
+        title: 'Expanded Conflict → Tap "Storage Tank" & Close',
+        tap: 'Consultant compares Photo (boiler + standing tank) vs Transcript quote ("small heater under sink"), taps "Hot water storage tank" (turns Green ✓), and closes dialog.',
+        system: 'Conflict resolves cleanly as confirmed_by_user; the other 13 untouched items remain Yellow ✓ AI.',
+        ui: 'Returns to Checklist Overview.',
+        phone: `
+          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-3">
+            ${sheetTop('Conflict Resolution', 'How is hot water supplied?', '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black">Pick 1</span>')}
+            <div class="rounded-2xl border-2 border-rose-300 bg-rose-50/50 p-3 space-y-2.5">
+              <div class="text-[11px] font-bold text-rose-900">Transcript mismatches Photo AI estimation. Tap the correct option:</div>
+              <div class="tap-target rounded-xl bg-white border-2 border-emerald-500 p-3 space-y-1">
+                <div class="flex justify-between text-[10px] font-black"><span class="text-sky-600">📷 PHOTO EVIDENCE</span><span class="text-emerald-700">👆 Tap</span></div>
+                <div class="text-xs font-black">Hot water storage tank</div>
+                <div class="text-[10px] text-slate-500">img_xue694.jpg — Boiler + standing tank visible</div>
+              </div>
+              <div class="rounded-xl bg-white border border-slate-200 p-3 space-y-1 opacity-85">
+                <div class="text-[10px] font-black text-violet-600">🎙 TRANSCRIPT · 14:58</div>
+                <div class="text-xs font-black">Instantaneous water heater</div>
+                <div class="text-[10px] italic text-slate-500">"we just have a small heater under the sink"</div>
+              </div>
+            </div>
+            <div class="mt-auto py-2.5 rounded-xl bg-slate-100 text-slate-600 text-center text-xs font-black">Close (Keep other 13 as Yellow ✓ AI)</div>
+          </div>`
+      },
+
+      // 54. HOME OVERVIEW (MIXED GREEN / YELLOW / 1 MISSING) -> TAP "FINISH"
+      {
+        owner: 'Unified Mobile UI', stack: '1 card: [Address · 1 Yellow AI] (Allowed!)',
+        title: 'Overview: Mixed Green + Yellow + 1 Unfilled → Tap "Finish"',
+        tap: 'Overview clearly shows Green ✓ (Human) sections, Yellow ✓ (AI-approved) sections, and 1 unfilled required field. Consultant taps "Finish" at top-right.',
+        system: 'POST /api/projects/{id}/finish checks required items, conflicts & critical flags (Yellow AI items DO NOT block!).',
+        ui: 'Finish gate detects 1 missing required field and pops a red "!" badge on Section 5.',
+        phone: `
+          ${hdr('Family Weber', '<span class="tap-target px-2.5 py-1 rounded-lg bg-[#58CC02] text-white text-[11px] font-black">Finish</span>')}
+          <div class="p-3 space-y-2 flex-1">
+            ${row('1. Basic customer info', 'ASAP · Owner · Smart energy', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓ AI</span>')}
+            ${row('2. Building & scaffolding', '62 m² · 4-side · Subsidy', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓ AI</span>')}
+            ${row('3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓</span>')}
+            ${row('4. PV: Meter cabinet', 'Outdated · ID edited · Notes ✓', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓</span>')}
+            ${row('5. Heat pump & Hot water', 'Tank ✓ · 1 required field empty', '<span class="text-xs font-bold text-slate-400">○ 5/6</span>')}
+          </div>
+          ${stackUI([{ bg: 'bg-slate-800 text-white', left: '<div class="text-xs font-bold">📍 Address · 1 AI item unseen</div><div class="text-[10px] text-slate-300">Yellow AI — won’t block Finish</div>', right: '<span class="text-[10px] font-black text-amber-300">▲</span>' }])}
+          ${fab(false)}`
+      },
+
+      // 55. RED "!" POPS UP ON SECTION 5 -> TAP "!" SECTION
+      {
+        owner: 'Unified Mobile UI + Backend Gate', stack: 'Finish Gate Alert',
+        title: 'Red "!" Appears Over Missing Section → Tap It',
+        tap: 'Red "!" badge pops up on Section 5 (Yellow AI sections stay clean!). Consultant taps the "!" row.',
+        system: 'Highlights exact blocking item: "Narrowest passage width" (required=true, status="missing").',
+        ui: 'Opens Section 5 directly at the missing field.',
+        phone: `
+          ${hdr('Family Weber', '<span class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-500 text-[11px] font-black">Finish</span>')}
+          <div class="p-3 space-y-2 flex-1">
+            <div class="rounded-xl bg-rose-50 border border-rose-300 px-3 py-2 text-[11px] font-bold text-rose-800">
+              1 required field still empty — tap the <strong>!</strong> section below.
+            </div>
+            ${row('1. Basic customer info', 'Yellow AI — allowed ✓', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            ${row('2. Building & scaffolding', 'Yellow AI — allowed ✓', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            ${row('3. PV: Roof planning', 'Human approved', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓</span>')}
+            ${row('4. PV: Meter cabinet', 'Human approved', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓</span>')}
+            <div class="tap-target rounded-xl bg-rose-50 border-2 border-rose-500 px-3 py-2.5 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-rose-600 text-white text-xs font-black flex items-center justify-center">!</span>
+                <div><div class="text-xs font-black text-rose-950">5. HP: Narrowest passage</div><div class="text-[10px] font-bold text-rose-700">Required measurement missing</div></div>
+              </div>
+              <span class="text-rose-600 font-black text-xs">▸</span>
+            </div>
+          </div>
+          ${fab(false)}`
+      },
+
+      // 56. TYPE "82 CM X 195 CM" & SAVE
+      {
+        owner: 'Unified Mobile UI', stack: 'Clearing Last Gap',
+        title: 'Fill Missing Passage Width ("82 × 195 cm") & Save',
+        tap: 'Consultant enters "82 cm × 195 cm" for the basement doorway and taps Save.',
+        system: 'Saves as source_agent="user", status="filled" (Green ✓).',
+        ui: 'Section 5 turns Green ✓ (6/6); zero blocking items remain!',
+        phone: `
+          ${hdr('Family Weber', '<span class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-500 text-[11px] font-black">Finish</span>')}
+          <div class="p-3 space-y-2.5 flex-1">
+            <div class="rounded-2xl bg-white border-2 border-rose-400 p-3 space-y-2.5">
+              <div class="flex justify-between items-center">
+                <span class="text-xs font-black">▾ 5. HP: Narrowest passage</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">Required</span>
+              </div>
+              <div class="text-[10px] font-bold text-slate-500">Doorway / stairs width &amp; height for heat pump tank</div>
+              <div class="rounded-xl border-2 border-sky-400 bg-sky-50/40 px-3 py-2 text-xs font-black">82 cm × 195 cm<span class="text-sky-500">|</span></div>
+              <div class="tap-target rounded-xl bg-[#58CC02] border-b-4 border-[#46A302] text-white py-2 text-center text-xs font-black uppercase">Save Measurement</div>
+            </div>
+          </div>
+          ${fab(false)}`
+      },
+
+      // 57. TAP "FINISH" AGAIN -> GREEN CHECKMARK NEXT TO PROJECT NAME!
+      {
+        owner: 'Unified Mobile UI', stack: '0 blockers · Ready!',
+        title: 'Tap "Finish" Again → Green ✓ Appears Next to Project Name!',
+        tap: 'All required items are filled and all conflicts resolved. Consultant taps "Finish" → Green ✓ badge locks right next to "Family Weber ✓"!',
+        system: 'POST /api/projects/{id}/finish returns { finished: true } and freezes the Reonic export snapshot.',
+        ui: 'Engineer Handoff toggle highlights at top-right.',
+        phone: `
+          ${hdr('Family Weber', '<span class="tap-target px-2.5 py-1 rounded-lg bg-[#58CC02] text-white text-[11px] font-black">Finish</span>')}
+          <div class="p-3 space-y-2 flex-1">
+            <div class="rounded-xl bg-emerald-50 border border-emerald-300 px-3 py-2 text-[11px] font-black text-emerald-800 text-center">
+              ✓ 0 missing required · 0 conflicts · Ready to finish!
+            </div>
+            ${row('1. Basic customer info', 'Yellow AI — allowed', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            ${row('2. Building & scaffolding', 'Yellow AI — allowed', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
+            ${row('3. PV: Roof planning', 'Frankfurt · 28° 3D · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓</span>')}
+            ${row('4. PV: Meter cabinet', 'Outdated · ID edited · Notes', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓</span>')}
+            ${row('5. Heat pump & Hot water', 'Tank ✓ · 82 × 195 cm ✓', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓</span>')}
+          </div>`
+      },
+
+      // 58. ENGINEER HANDOFF OVERVIEW + EXPORT JSON
+      {
+        owner: 'Unified UI + Aditya (Eval/Pitch)', stack: 'Completed ✓',
+        title: 'Finished ("Family Weber ✓") → Engineer Overview & JSON',
+        tap: 'Green ✓ now sits next to "Family Weber ✓"! Downstream engineer toggles to Engineer View to inspect alerts, provenance, clickable evidence, 3D model, and export the completed Reonic JSON.',
+        system: 'GET /api/projects/{id}/export emits exact checklist.example.en.json UUIDs + evidence + flags + provenance.',
+        ui: 'End-to-end Reonic Site Visit Copilot complete — zero surprises on installation day!',
+        phone: `
+          ${hdr('Family Weber', '<div class="flex rounded-lg bg-slate-100 p-0.5 text-[10px] font-black"><span class="px-1.5 py-0.5 text-slate-400">Field</span><span class="px-1.5 py-0.5 rounded bg-[#102A68] text-white">Engineer</span></div>', '<span class="ml-1 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] inline-flex items-center justify-center">✓</span>')}
+          <div class="p-3 space-y-2.5 flex-1 overflow-y-auto">
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 py-1.5"><div class="text-sm font-black text-emerald-700">68%</div><div class="text-[9px] font-bold text-emerald-900">Human ✓</div></div>
+              <div class="rounded-xl bg-amber-50 border border-amber-200 py-1.5"><div class="text-sm font-black text-amber-700">32%</div><div class="text-[9px] font-bold text-amber-900">AI ✓</div></div>
+              <div class="rounded-xl bg-rose-50 border border-rose-200 py-1.5"><div class="text-sm font-black text-rose-700">1 High</div><div class="text-[9px] font-bold text-rose-900">Risk Flag</div></div>
+            </div>
+            <div class="rounded-xl bg-rose-50 border border-rose-300 p-2.5 text-[10px] font-bold text-rose-900">
+              ⚠️ <strong>Outdated Meter Cabinet:</strong> Wooden board + screw fuses — include €3,500 replacement in quote.
+            </div>
+            <div class="rounded-xl bg-white border border-slate-200 divide-y divide-slate-100 text-[11px]">
+              <div class="px-3 py-1.5 flex justify-between"><span class="text-slate-500 font-bold">Tile + Pitch</span><span class="font-black">Frankfurt · 28° <span class="text-emerald-600">📷3D✓</span></span></div>
+              <div class="px-3 py-1.5 flex justify-between"><span class="text-slate-500 font-bold">Meter ID</span><span class="font-mono font-black">1EMH00483128 <span class="text-sky-600">✎✓</span></span></div>
+              <div class="px-3 py-1.5 flex justify-between"><span class="text-slate-500 font-bold">Hot water</span><span class="font-black">Storage tank <span class="text-emerald-600">⚡✓</span></span></div>
+              <div class="px-3 py-1.5 flex justify-between"><span class="text-slate-500 font-bold">Passage</span><span class="font-black">82 × 195 cm <span class="text-emerald-600">✓</span></span></div>
+              <div class="px-3 py-1.5 flex justify-between"><span class="text-slate-500 font-bold">Subsidy</span><span class="font-black">FES + KfW <span class="text-amber-600">📍AI✓</span></span></div>
+            </div>
+            <div class="rounded-2xl bg-[#102A68] text-white py-3 text-center text-xs font-black uppercase shadow">⬇ Export Completed Reonic JSON</div>
+          </div>`
+      }
+    ];
+
+    let idx = 0;
+
+    function render() {
+      const s = SLIDES[idx];
+      document.getElementById('counter').textContent = `${idx + 1} / ${SLIDES.length}`;
+
+      let activePhaseIdx = 0;
+      PHASES.forEach((p, pi) => {
+        const nextStart = PHASES[pi + 1] ? PHASES[pi + 1].start : SLIDES.length;
+        if (idx >= p.start && idx < nextStart) activePhaseIdx = pi;
+      });
+
+      document.getElementById('phaseBar').innerHTML = PHASES.map((p, pi) => `
+        <button onclick="go(${p.start})" class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
+          pi === activePhaseIdx
+            ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+        }">${p.label}</button>`).join('');
+
+      // Show frame buttons for active phase (plus quick overall progress) so it stays super clean & readable!
+      const pStart = PHASES[activePhaseIdx].start;
+      const pEnd = PHASES[activePhaseIdx + 1] ? PHASES[activePhaseIdx + 1].start : SLIDES.length;
+      const buttons = [];
+      for (let i = pStart; i < pEnd; i++) {
+        buttons.push(`
+          <button onclick="go(${i})" class="shrink-0 h-6 px-2 rounded-md text-[11px] font-mono font-bold transition cursor-pointer ${
+            i === idx
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          }">#${i + 1}</button>`);
+      }
+      document.getElementById('dotBar').innerHTML = buttons.join('');
+
+      document.getElementById('leftCol').innerHTML = `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--primary)]">Frame ${idx + 1} / ${SLIDES.length}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">${s.owner}</span>
+        </div>
+
+        <h2 class="text-xl sm:text-2xl font-extrabold leading-tight">${s.title}</h2>
+
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-[var(--muted-foreground)] shrink-0">Bottom Toast Stack</span>
+          <span class="font-mono font-bold text-[var(--foreground)] text-right truncate">${s.stack}</span>
+        </div>
+
+        <div class="space-y-2">
+          <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--primary)]">1. Exact Click / Event</div>
+            <p class="mt-0.5 text-sm text-[var(--foreground)] leading-snug">${s.tap}</p>
+          </div>
+          <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Backend &amp; AI Pipeline</div>
+            <p class="mt-0.5 text-xs text-[var(--muted-foreground)] leading-snug">${s.system}</p>
+          </div>
+          <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--success)]">3. Immediate UI Result</div>
+            <p class="mt-0.5 text-sm text-[var(--foreground)] leading-snug">${s.ui}</p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('phoneBody').innerHTML = s.phone;
+    }
+
+    function go(i) { idx = Math.max(0, Math.min(SLIDES.length - 1, i)); render(); }
+    function next() { go(idx + 1); }
+    function prev() { go(idx - 1); }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>

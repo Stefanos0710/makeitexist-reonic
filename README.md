@@ -3,6 +3,8 @@
 Photos + conversation from a home visit → a filled Reonic checklist, with **evidence for every answer** and
 **flags** for what is missing, contradictory or easy to overlook (old meter cabinet, asbestos roof, …).
 
+> **Decided Mobile-First UX Baseline (Read First):** [`AGENTS.md`](AGENTS.md) · [`.agents/skills/reonic-ux-workflow/SKILL.md`](.agents/skills/reonic-ux-workflow/SKILL.md) · [`docs/DEMO_WORKFLOW_SPEC.md`](docs/DEMO_WORKFLOW_SPEC.md) · Interactive 58-frame mobile storyboard: [`docs/demo_walkthrough_deck.html`](docs/demo_walkthrough_deck.html)
+
 ## Pipeline (separate steps, not one giant prompt)
 
 ```
