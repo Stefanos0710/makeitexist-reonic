@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://csee-team.local/visit-result.schema.json",
+  "title": "VisitResult",
+  "type": "object",
+  "required": ["schemaVersion", "visitId", "checklistType", "revision", "generatedAt", "inputs", "items", "flags", "photos", "corrections"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "visitId": { "type": "string" },
+    "checklistType": { "enum": ["h360Request","h360Offer","h360Installation","b360Request","b360Offer","b360Installation","electricalRequest","electricalOffer","electricalInstallation"] },
+    "revision": { "type": "integer", "minimum": 0 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "inputs": {
+      "type": "object",
+      "required": ["photos", "transcripts"],
+      "properties": {
+        "photos": { "type": "array", "items": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" }, "sha256": { "type": "string" } } } },
+        "transcripts": { "type": "array", "items": { "type": "object", "required": ["id", "segmentCount"], "properties": { "id": { "type": "string" }, "meetingName": { "type": "string" }, "segmentCount": { "type": "integer" } } } },
+        "voiceNotes": { "type": "array" },
+        "address": { "type": "string" }
+      }
+    },
+    "items": { "type": "object", "additionalProperties": { "$ref": "#/$defs/ItemAnswer" } },
+    "flags": { "type": "array", "items": { "$ref": "#/$defs/Flag" } },
+    "photos": { "type": "array", "items": { "$ref": "#/$defs/PhotoAnalysis" } },
+    "corrections": { "type": "array", "items": { "$ref": "#/$defs/Correction" } }
+  },
+  "$defs": {
+    "Status": { "enum": ["filled", "missing", "conflict", "needs_human", "not_applicable"] },
+    "Reason": { "enum": ["not_mentioned","sources_disagree","low_confidence","no_matching_option","bad_photo_quality","photo_missing","speaker_unclear","deferred_on_site","signature_required","document_required","hidden_by_condition","not_relevant","user_corrected"] },
+    "Confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "ItemValue": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "object", "required": ["kind", "partId", "text"], "additionalProperties": false, "properties": { "kind": { "const": "radio" }, "partId": { "type": "string" }, "text": { "type": "string" } } },
+        { "type": "object", "required": ["kind", "checkedPartIds"], "additionalProperties": false, "properties": { "kind": { "const": "checkbox" }, "checkedPartIds": { "type": "array", "items": { "type": "string" }, "uniqueItems": true } } },
+        { "type": "object", "required": ["kind", "text"], "additionalProperties": false, "properties": { "kind": { "const": "freetext" }, "text": { "type": "string" } } },
+        { "type": "object", "required": ["kind", "slots"], "additionalProperties": false, "properties": { "kind": { "const": "image" }, "slots": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" }, "maxItems": 50 } } } }
+      ]
+    },
+    "Evidence": {
+      "type": "object",
+      "required": ["type", "ref"],
+      "properties": {
+        "type": { "enum": ["photo", "transcript", "voice_note", "maps", "user", "derived"] },
+        "ref": { "type": "string" },
+        "quote": { "type": "string" },
+        "timeSeconds": { "type": "number" },
+        "speaker": { "type": "string" },
+        "speakerRole": { "enum": ["consultant", "homeowner", "other_household", "third_party", "unknown"] },
+        "bbox": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+        "supports": { "type": "boolean" }
+      }
+    },
+    "PartAnswer": {
+      "type": "object",
+      "required": ["part_id", "value", "status", "confidence", "evidence"],
+      "properties": {
+        "part_id": { "type": "string" },
+        "value": { "oneOf": [ { "type": "boolean" }, { "type": "array", "items": { "type": "string" } } ] },
+        "status": { "$ref": "#/$defs/Status" },
+        "confidence": { "$ref": "#/$defs/Confidence" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/Evidence" } },
+        "note": { "type": "string" }
+      }
+    },
+    "ItemAnswer": {
+      "type": "object",
+      "required": ["item_id", "item_type", "value", "status", "confidence", "evidence"],
+      "properties": {
+        "item_id": { "type": "string" },
+        "item_type": { "enum": ["Radio", "Checkbox", "Freetext", "Image", "Signature"] },
+        "value": { "$ref": "#/$defs/ItemValue" },
+        "status": { "$ref": "#/$defs/Status" },
+        "confidence": { "$ref": "#/$defs/Confidence" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/Evidence" } },
+        "note": { "type": "string" },
+        "reason": { "$ref": "#/$defs/Reason" },
+        "parts": { "type": "object", "additionalProperties": { "$ref": "#/$defs/PartAnswer" } },
+        "agent": { "type": "string" },
+        "locked": { "type": "boolean" }
+      },
+      "allOf": [
+        { "if": { "properties": { "item_type": { "const": "Signature" } } }, "then": { "properties": { "value": { "type": "null" }, "status": { "const": "needs_human" } } } },
+        { "if": { "properties": { "status": { "enum": ["conflict", "missing", "needs_human", "not_applicable"] } } }, "then": { "required": ["note"] } }
+      ]
+    },
+    "Flag": {
+      "type": "object",
+      "required": ["id", "level", "category", "text", "itemIds", "evidence"],
+      "properties": {
+        "id": { "type": "string" },
+        "level": { "enum": ["high", "medium", "low"] },
+        "category": { "enum": ["missing", "conflict", "risk", "quality", "overlooked"] },
+        "text": { "type": "string" },
+        "itemIds": { "type": "array", "items": { "type": "string" } },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/Evidence" } },
+        "action": { "type": "string" }
+      }
+    },
+    "PhotoAnalysis": {
+      "type": "object",
+      "required": ["file", "category", "description", "slots", "quality"],
+      "properties": {
+        "file": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "slots": { "type": "array", "items": { "type": "object", "required": ["itemId", "partId", "confidence"], "properties": { "itemId": { "type": "string" }, "partId": { "type": "string" }, "confidence": { "type": "number" } } } },
+        "quality": { "type": "object", "required": ["ok", "issues"], "properties": { "ok": { "type": "boolean" }, "issues": { "type": "array", "items": { "enum": ["blur", "glare", "finger", "too_dark", "partial", "duplicate", "unreadable_text"] } } } },
+        "facts": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "Correction": {
+      "type": "object",
+      "required": ["id", "at", "itemId", "before", "after"],
+      "properties": {
+        "id": { "type": "string" }, "at": { "type": "string" }, "itemId": { "type": "string" }, "partId": { "type": "string" },
+        "before": { "$ref": "#/$defs/ItemValue" }, "after": { "$ref": "#/$defs/ItemValue" },
+        "addedPhotos": { "type": "array", "items": { "type": "string" } }, "comment": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Lokaler Nachbau des ItemAnswer-Vertrags aus dem Output-Doc. visit-result.schema.json war beim Bau nicht verfuegbar: sobald vorhanden, die echte Datei in tests/test_schema.py als SCHEMA eintragen.",
+  "title": "ItemAnswer (maps, pre_visit)",
+  "type": "object",
+  "required": ["item_id", "item_type", "value", "status", "confidence", "evidence", "note", "stage", "agent"],
+  "additionalProperties": false,
+  "properties": {
+    "item_id": {"type": "string", "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$"},
+    "item_type": {"enum": ["Radio", "Checkbox", "Image", "Freetext", "Signature"]},
+    "value": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "object", "required": ["kind", "partId", "text"], "additionalProperties": false,
+         "properties": {"kind": {"const": "radio"}, "partId": {"type": "string", "minLength": 1}, "text": {"type": "string"}}},
+        {"type": "object", "required": ["kind", "checkedPartIds"], "additionalProperties": false,
+         "properties": {"kind": {"const": "checkbox"}, "checkedPartIds": {"type": "array", "items": {"type": "string"}}}},
+        {"type": "object", "required": ["kind", "text"], "additionalProperties": false,
+         "properties": {"kind": {"const": "freetext"}, "text": {"type": "string", "minLength": 1}}},
+        {"type": "object", "required": ["kind", "slots"], "additionalProperties": false,
+         "properties": {"kind": {"const": "image"}, "slots": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}}}
+      ]
+    },
+    "status": {"enum": ["filled", "missing", "conflict", "needs_human", "not_applicable"]},
+    "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["type", "ref"], "additionalProperties": false,
+        "properties": {
+          "type": {"enum": ["maps", "derived"]},
+          "ref": {"type": "string", "minLength": 1},
+          "quote": {"type": "string"},
+          "supports": {"type": "boolean"}
+        }
+      }
+    },
+    "reason": {"type": "string"},
+    "note": {"type": "string"},
+    "stage": {"const": "pre_visit"},
+    "agent": {"const": "maps"}
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "filled"}}}, "then": {"properties": {"value": {"not": {"type": "null"}}, "confidence": {"type": "number", "minimum": 0.8}}}},
+    {"if": {"properties": {"status": {"not": {"const": "filled"}}}}, "then": {"properties": {"note": {"minLength": 1}}}}
+  ]
+}

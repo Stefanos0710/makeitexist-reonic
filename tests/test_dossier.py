@@ -1,0 +1,192 @@
+"""Endpoint, gate (3 demo addresses valid), timeout/empty/error -> missing, cross-check, licences."""
+import asyncio
+
+import pytest
+from conftest import DEMO, assert_valid, by_id
+from fastapi.testclient import TestClient
+
+from maps_agent import buildings, dossier, geocode, grid_operator, heritage, priors, solar, vision
+from main import app
+
+client = TestClient(app)
+ALL_ITEMS = {i for m in (solar, buildings, heritage, priors, vision) for i in m.ITEMS}
+
+
+def post(address):
+    r = client.post("/maps/dossier", json={"address": address})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+# ---------- Gate: 3 gecachte Demo-Adressen ----------
+@pytest.mark.parametrize("address", DEMO)
+def test_gate_demo_address_valid_items(address):
+    d = post(address)
+    assert d["stage"] == "pre_visit" and d["mode"] == "mock"
+    assert_valid(d["items"])
+    assert {i["item_id"] for i in d["items"]} == ALL_ITEMS  # every module item appears, honestly filled or missing
+    assert set(d["raw"]) >= {"geocode", "solar", "buildings", "grid_operator", "heritage", "errors"}
+    assert any("CC BY 4.0" in x for x in d["licenses"]) and any("CC BY-ND" in x for x in d["licenses"])
+
+
+def test_gate_demo_scenarios():
+    m = post(DEMO[0])  # Marienplatz: listed, no Solar hit, attached
+    assert by_id(m["items"], "e38f2040")["status"] == "needs_human"
+    assert by_id(m["items"], "faf31360")["status"] == "missing" and "solar" in m["raw"]["errors"]
+    assert m["raw"]["grid_operator"]["fact"]["status"] == "filled"  # Fakt auch ohne Ziel-Item sichtbar
+    v = post(DEMO[1])  # Villa Stuck: Solar HIGH
+    assert by_id(v["items"], "faf31360")["status"] == "filled"
+    a = post(DEMO[2])  # Arena: no heritage hit, Solar BASE only
+    assert by_id(a["items"], "e38f2040")["status"] == "missing"
+    assert by_id(a["items"], "faf31360")["status"] == "needs_human"
+
+
+def test_modules_without_fixture_or_key_are_honest_missing(monkeypatch):
+    d = post(DEMO[1])  # mock mode: no priors/vision fixture, still honestly empty
+    for short in ("b4da743f", "9e18fc3f", "d9a11fbf", "1de0a7b5"):
+        assert by_id(d["items"], short)["status"] == "missing"
+    monkeypatch.setenv("MAPS_MOCK", "0")  # live path without key: vision reports the missing key
+    geo = geocode.parse(dossier.fixture(DEMO[1], "geocode"))
+    _, items, err = asyncio.run(dossier._module("vision", vision, None, geo, DEMO[1]))
+    assert all(i["status"] == "missing" and "OPENAI_API_KEY" in i["note"] for i in items) and "OPENAI_API_KEY" in err
+
+
+def test_api_returns_the_14_items_in_order():
+    from fastapi.testclient import TestClient
+
+    import main
+    d = TestClient(main.app).post("/maps/dossier", json={"address": DEMO[1]}).json()
+    assert [i["item_id"] for i in d["items"]] == list(main.ITEM_ORDER)  # mock map empty: prefix ids
+    assert len(main.ITEM_ORDER) == 14 and all(i["title"] for i in d["items"])
+    assert TestClient(main.app).get("/").status_code == 200
+
+
+def test_unknown_address_and_bad_input():
+    d = post("Irgendwo 1, 12345 Nirgendwo")
+    assert_valid(d["items"])
+    assert all(i["status"] == "missing" for i in d["items"]) and "geocode" in d["raw"]["errors"]
+    assert client.post("/maps/dossier", json={"address": ""}).status_code == 422
+
+
+# ---------- live path without key: placeholder leads to missing, never to guessing ----------
+def test_live_without_key_everything_missing(monkeypatch):
+    monkeypatch.setenv("MAPS_MOCK", "0")
+    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "YOUR_GOOGLE_MAPS_API_KEY")
+    d = post(DEMO[0])
+    assert d["mode"] == "live"
+    assert_valid(d["items"])
+    assert all(i["status"] == "missing" for i in d["items"])
+    assert "GOOGLE_MAPS_API_KEY" in d["raw"]["errors"]["geocode"]
+
+
+# ---------- timeout, empty answer, error: every module must end up as missing ----------
+def _live_with_fixture_geocode(monkeypatch):
+    monkeypatch.setenv("MAPS_MOCK", "0")
+
+    async def geo(client, address):
+        return dossier.fixture(address, "geocode")
+
+    monkeypatch.setattr(geocode, "fetch", geo)
+    # all other modules deliberately return nothing until a test overrides one
+    for mod in (solar, buildings, grid_operator, heritage, priors, vision):
+        async def empty(client, geo):
+            return None
+        monkeypatch.setattr(mod, "fetch", empty)
+    monkeypatch.setattr(grid_operator, "ITEMS", ("aaaaaaaa",))
+
+
+@pytest.mark.parametrize("mod", [solar, buildings, grid_operator, heritage])
+def test_timeout_gives_missing(monkeypatch, mod):
+    _live_with_fixture_geocode(monkeypatch)
+    monkeypatch.setenv("MODULE_TIMEOUT_S", "0.2")
+
+    async def slow(client, geo):
+        await asyncio.sleep(5)
+    monkeypatch.setattr(mod, "fetch", slow)
+    d = asyncio.run(dossier.build_dossier(DEMO[1]))
+    assert_valid(d["items"])
+    mine = [i for i in d["items"] if i["item_id"] in mod.ITEMS]
+    assert mine and all(i["status"] == "missing" and "timeout" in i["note"] for i in mine)
+
+
+@pytest.mark.parametrize("mod", [solar, buildings, grid_operator, heritage])
+def test_empty_answer_gives_missing(monkeypatch, mod):
+    _live_with_fixture_geocode(monkeypatch)  # fetch returns None
+    d = asyncio.run(dossier.build_dossier(DEMO[1]))
+    mine = [i for i in d["items"] if i["item_id"] in mod.ITEMS]
+    assert mine and all(i["status"] == "missing" and "empty response" in i["note"] for i in mine)
+    assert d["raw"][mod.__name__.split(".")[-1]] is None
+
+
+@pytest.mark.parametrize("mod", [solar, buildings, grid_operator, heritage])
+def test_exception_gives_missing_and_others_still_run(monkeypatch, mod):
+    _live_with_fixture_geocode(monkeypatch)
+
+    async def boom(client, geo):
+        raise RuntimeError("kaputt")
+    monkeypatch.setattr(mod, "fetch", boom)
+
+    async def hit(client, geo):
+        return dossier.fixture(DEMO[2], "heritage")
+    if mod is not heritage:
+        monkeypatch.setattr(heritage, "fetch", hit)
+    d = asyncio.run(dossier.build_dossier(DEMO[1]))
+    mine = [i for i in d["items"] if i["item_id"] in mod.ITEMS]
+    assert all(i["status"] == "missing" and "RuntimeError: kaputt" in i["note"] for i in mine)
+    if mod is not heritage:  # a failed module does not take the others down
+        assert "No hit in the BLfD" in by_id(d["items"], "e38f2040")["note"]
+
+
+def test_geocode_timeout_blocks_everything_honestly(monkeypatch):
+    monkeypatch.setenv("MAPS_MOCK", "0")
+    monkeypatch.setenv("MODULE_TIMEOUT_S", "0.2")
+
+    async def slow(client, address):
+        await asyncio.sleep(5)
+    monkeypatch.setattr(geocode, "fetch", slow)
+    d = asyncio.run(dossier.build_dossier(DEMO[1]))
+    assert_valid(d["items"])
+    assert all(i["status"] == "missing" for i in d["items"]) and "timeout" in d["raw"]["errors"]["geocode"]
+
+
+# ---------- cross-check Solar vs. LoD2, imprecise geocoding ----------
+def test_crosscheck_flat_roof_vs_steep_solar_is_conflict(monkeypatch):
+    orig = dossier.fixture
+
+    def patched(address, module):
+        raw = orig(address, module)
+        if module == "buildings":
+            raw = {**raw, "building": {**raw["building"], "roof_form": "Flat roof"}}
+        return raw
+    monkeypatch.setattr(dossier, "fixture", patched)
+    p = by_id(post(DEMO[1])["items"], "faf31360")
+    assert p["status"] == "conflict" and p["reason"] == "sources_disagree"
+    assert p["evidence"][-1]["supports"] is False
+
+
+def test_crosscheck_area_mismatch_downgrades_to_needs_human(monkeypatch):
+    orig = dossier.fixture
+
+    def patched(address, module):
+        raw = orig(address, module)
+        if module == "buildings":
+            raw = {**raw, "building": {**raw["building"], "footprint_m2": 400.0}}  # Solar-Grundflaeche ~104 m2
+        return raw
+    monkeypatch.setattr(dossier, "fixture", patched)
+    p = by_id(post(DEMO[1])["items"], "faf31360")
+    assert p["status"] == "needs_human" and "possibly a different building" in p["note"]
+
+
+def test_imprecise_geocode_downgrades_location_bound_items(monkeypatch):
+    orig = dossier.fixture
+
+    def patched(address, module):
+        raw = orig(address, module)
+        if module == "geocode":
+            raw = {**raw, "geometry": {**raw["geometry"], "location_type": "GEOMETRIC_CENTER"}}
+        return raw
+    monkeypatch.setattr(dossier, "fixture", patched)
+    items = post(DEMO[1])["items"]
+    assert_valid(items)
+    p = by_id(items, "faf31360")
+    assert p["status"] == "needs_human" and p["confidence"] <= 0.3 and "approximate only" in p["note"]

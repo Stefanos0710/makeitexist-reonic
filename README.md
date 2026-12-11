@@ -1,1 +1,100 @@
 # makeitexist-reonic
+
+## Maps agent: pre-visit dossier (Site Visit Copilot)
+
+Enter an address, get 14 pre-filled checklist items plus a site plan.
+`POST /maps/dossier {"address": "..."}` returns `{stage, mode, address, geo, items[], raw{}, licenses[]}`.
+`items` are `ItemAnswer`s (`stage: "pre_visit"`, `agent: "maps"`). The agent never writes into the checklist, it only suggests.
+No hit, error or timeout (8 s per module) becomes `missing` with a `note`, never an invented value.
+
+### Start
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env        # enter keys; MAPS_MOCK=1 = offline demo, MAPS_MOCK=0 = live
+uvicorn main:app --reload   # browser: http://127.0.0.1:8000 (enter an address, get the 14 items)
+python -m pytest -q
+```
+
+The page shows an aerial image with the building outline, neighbours and Solar roof faces, a compass of the roof orientations,
+the neighbour distance scale, and the checklist grouped with a confidence meter per item.
+
+Building data (once per area, ~100 MB download per 2 km tile, result ~3 MB in `data/buildings/`):
+
+```bash
+python -m maps_agent.import_lod2 "Street 1, 80331 München"
+```
+
+If the tile for an address is missing, `buildings` reports `missing` with exactly this command. The tiles of the three demo addresses are imported.
+Vision needs `OPENAI_API_KEY` and `OPENAI_MODEL` (model name) in `.env`.
+
+Windows note: `curl -d` with umlauts sends the Windows code page and the server answers 400. Send the body from a UTF-8 file
+(`--data-binary @req.json`) or use PowerShell or the page.
+
+Live examples with clean data (detached houses, Solar and LoD2 agree, tiles imported): `Cuvilliésstraße 24`, `Possartstraße 23` and `Wallnerstraße 5`, all in Munich.
+
+Mock demo addresses (only these have fixtures for `MAPS_MOCK=1`, matched exactly after normalisation): `Marienplatz 8, 80331 München`,
+`Prinzregentenstraße 60, 81675 München`, `Werner-Heisenberg-Allee 25, 80939 München`.
+
+### The 14 items
+
+| Item | Id | Module | Kind |
+|---|---|---|---|
+| Property type | `95a7efc3` | buildings | suggestion (single-family / multi-family / semi-detached) |
+| More information about the building | `c492d8da` | buildings | facts from LoD2 |
+| Distance to neighbouring buildings | `a2aa5384` | buildings | bucket from footprints |
+| Can scaffolding be put up? | `bd6aa2b7` | buildings | weak hint |
+| Ownership | `f2e029d6` | buildings | guess for a detached single-family house, otherwise `missing` |
+| Is the building listed | `e38f2040` | heritage | BLfD WMS, never `filled` |
+| Roof pitch | `faf31360` | solar | Solar API |
+| Photos of the roof surfaces | `1aa2942f` | solar | photo plan from roof segments |
+| Desired system size in kWp | `6c27d96c` | solar | upper bound only, the customer's wish decides |
+| Existing PV system | `0c08e347` | solar | Solar API `DETECTED_ARRAYS`, hint only |
+| How is hot water supplied | `b4da743f` | priors | prior from the census block |
+| Meter cabinet replacement | `9e18fc3f` | priors | prior from the construction period |
+| Tile type | `d9a11fbf` | vision | suggestion from DOP20 |
+| Solar thermal system | `1de0a7b5` | vision | suggestion from DOP20 |
+
+The response of `/maps/dossier` contains exactly these 14 items in this order (plus `title`). By design almost everything is `needs_human`
+or `missing`: `filled` only for what is measured (roof pitch at HIGH imagery quality).
+
+### How the right building is found
+
+Geocoding gives a point, often on the street. The Solar API analyses a specific roof and returns the boxes of its roof segments.
+The agent runs Solar first and uses that box as the building identity: all LoD2 polygons under it are merged into one building
+(LoD2 splits complexes into parts), so footprint area, roof pitch, storeys and neighbour distance refer to the same building the Solar API analysed.
+The same box centres the aerial image for vision and gives a second point for the monument lookup. Garages and commercial buildings
+touching the house do not count as the other half of a semi-detached house.
+
+### Modules and test status (live on 2026-12-11)
+
+| Module | Source | Key | Status |
+|---|---|---|---|
+| `geocode` | Google Geocoding | `GOOGLE_MAPS_API_KEY` | tested live, `ROOFTOP` for the 3 demo addresses |
+| `solar` | Google Solar API | `GOOGLE_MAPS_API_KEY` | tested live, quality HIGH in Munich, `DETECTED_ARRAYS` works |
+| `buildings` | LoD2-BY (CityGML, indexed locally) | no | tested live for the 3 demo tiles |
+| `heritage` | BLfD monument WMS | no | tested live |
+| `priors` | Energie-Atlas Bayern, Zensus census block (WMS, `text/xml`) | no | tested live |
+| `vision` | DOP20 WMS + OpenAI vision | `OPENAI_API_KEY`, `OPENAI_MODEL` | tested live with `gpt-4o-mini` |
+| `grid_operator` | vnbdigitaler | no | tested live, fact only in `raw` (not a checklist item) |
+
+Not connected: Marktstammdatenregister fallback, PVGIS, ALKIS, Solaratlas, Street View.
+
+### Rules in the code
+
+- Numeric confidence as in the example (high 0.9, medium 0.6, low 0.3). `filled` only from 0.8, otherwise `needs_human` (`contract.item` enforces this).
+- Solar API: quality HIGH/MEDIUM = `filled` (0.9), BASE (satellite) = `needs_human`. Cached 30 days in `cache/solar/`.
+- Geocode not `ROOFTOP`: everything location-bound becomes `needs_human`, confidence at most 0.3.
+- Cross-check: LoD2 `Flat roof` against a Solar pitch above 10° = `conflict` (`sources_disagree`, single-part buildings only);
+  Solar ground area against footprint outside 0.6 to 1.6 = `needs_human`. Thresholds are estimates.
+- Property type (single-family up to 2 storeys, multi-family from 3) is only a rule of thumb at confidence 0.3. Attached building: suggestion `semi`
+  (a terraced house is also possible, but there is no option for it).
+- Never use satellite images from Static Maps or Map Tiles (EEA trap), only Solar Data Layers RGB or DOP20.
+
+### Open
+
+1. Import building tiles for more areas (command above). Any address in Bavaria works, it only needs the import.
+2. Check Street View terms of use if vision should use Street View later.
+3. Grid operator item: the checklist has none. If one asks for it, set its id in `GRID_OPERATOR_ITEM_IDS`.
+
+Licence notices for every source used are in the `licenses` field of the response.

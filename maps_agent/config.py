@@ -1,0 +1,36 @@
+"""Environment variables. Keys live only in .env or the environment (template: .env.example)."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from .contract import ROOT, NoData
+
+load_dotenv(ROOT / ".env")
+
+
+def mock():
+    return os.getenv("MAPS_MOCK", "0") == "1"
+
+
+def timeout():
+    return float(os.getenv("MODULE_TIMEOUT_S", "8"))
+
+
+def buildings_dir():
+    return Path(os.getenv("BUILDINGS_DIR") or ROOT / "data" / "buildings")
+
+
+def grid_item_ids():
+    return tuple(x.strip() for x in os.getenv("GRID_OPERATOR_ITEM_IDS", "").split(",") if x.strip())
+
+
+def require_key(name):
+    v = os.getenv(name, "").strip()
+    if not v or v.startswith("YOUR_"):
+        raise NoData(f"{name} is missing (.env only has the placeholder)")
+    return v
+
+
+def openai_model():
+    return require_key("OPENAI_MODEL")
