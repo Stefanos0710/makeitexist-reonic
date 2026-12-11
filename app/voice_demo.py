@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
+from app import building3d  # noqa: E402
 from copilot.agents.base import VisitContext  # noqa: E402
 from copilot.agents.voice import agent as voice  # noqa: E402
 from copilot.agents.voice import assistant, simulate  # noqa: E402
@@ -192,6 +194,36 @@ with right:
                 st.warning("No call found yet.")
     else:
         st.caption("Set ELEVENLABS_AGENT_ID in .env to talk to the assistant here.")
+
+st.subheader("4 · The building (free 3D map: OpenStreetMap + PVGIS)")
+by_title = {}
+for it in VOICE_LIST:
+    by_title.setdefault(it.title, res.items.get(it.id))
+c1, c2 = st.columns([3, 1])
+address = c1.text_input("Visit address (demo: the Reonic transcripts are fictional and have no address)",
+                        value=ss.get("address", "Freising, Germany"))
+orientation = c2.selectbox("Roof orientation", list(building3d.ORIENTATION), index=1)
+ss.address = address
+try:
+    geo = building3d.geocode(address)
+except Exception as e:  # noqa: BLE001
+    geo = None
+    st.warning(f"Geocoding failed: {e}")
+if geo:
+    lat, lon, label = geo
+    pitch_r, size_r = by_title.get("Roof pitch"), by_title.get("Desired system size in kWp")
+    pitch = building3d.pitch_degrees(pitch_r.value if pitch_r else None)
+    kwp = building3d.kwp_from_size(size_r.value if size_r else None)
+    est = building3d.pvgis_yield(lat, lon, kwp or 10.0, pitch or 30.0, orientation)
+    roof_flags = [f for f in res.flags if f.level == "high" and re.search(r"asbestos|roof", f.text, re.I)]
+    colour = building3d.STATUS_COLOUR["danger" if roof_flags else (pitch_r.status if pitch_r else "missing")]
+    facts = [("Roof pitch", f"{pitch:g}°" if pitch else "missing (30° assumed)"),
+             ("Orientation", orientation),
+             ("System size", f"{size_r.value} (≈{kwp:g} kWp)" if kwp else "unknown (10 kWp assumed)"),
+             ("PVGIS yield (estimate)", f"{est:,} kWh/year" if est else "n/a")]
+    facts += [("⚠ Flag", f.text[:80]) for f in roof_flags]
+    components.html(building3d.map_html(lat, lon, label.split(",")[0], facts, colour), height=480)
+    st.caption(f"{label} · building colour = roof status · yield is a PVGIS estimate (14 % losses), not an offer.")
 
 if segs:
     with st.expander("Full transcript"):
