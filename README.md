@@ -190,6 +190,14 @@ No new judging logic: the summary equals the all-at-once result on the same phot
 - Terminal harness: `ELECTRICAL_OFFLINE=1 python -m copilot.guided demo old_house|modern_house|gaps` or
   `python -m copilot.guided interactive`.
 
+## Agent Lab (watch the agents run)
+
+`python -m copilot.lab` opens http://127.0.0.1:8765, a local test page (dev tool, not the product UI). Pick a test
+case or photos from `data/images` (or upload your own), choose Offline (hand labels, free) or Live (`.env` key,
+cached), press Run. It shows every step: sorter category / quality / hot water per photo, the electrical vision
+output with its boxes, the aggregated facts, which YAML rules fired, the final items (yellow / amber / red /
+green) and the flags with "?" explanation and "Add to notes". Edit `copilot/rules/*.yaml` and re-run to see the effect.
+
 ## Testing
 Our own synthetic site visits live in `eval/cases/` (photos + transcript + expected answers decided up front).
 `python eval/run_cases.py` runs them all and prints value accuracy, status accuracy and flag recall per case.
