@@ -12,7 +12,7 @@ Photos: the 16 golden electrical photos + every photo used by the eval cases + a
   - box quality (IoU with the hand-drawn golden boxes)
   - checklist score on eval/cases (values / status / flags) when this model drives the electrical agent
   - latency, tokens, cost
-Results are cached per model in out/cache/compare/, so a re-run costs nothing. Writes out/compare_models.{json,md}.
+Results are cached per model + prompt version in out/cache/compare/, so a re-run costs nothing. Writes out/compare_models.{json,md}.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from copilot.agents.base import VisitContext  # noqa: E402
 from copilot.agents.electrical import agent as electrical  # noqa: E402
 from copilot.agents.electrical.schema import ElectricalObservation  # noqa: E402
-from copilot.agents.electrical.vision import call_vision, load_golden  # noqa: E402
+from copilot.agents.electrical.vision import call_vision, load_golden, prompt_version  # noqa: E402
 from copilot.crosscheck import merge  # noqa: E402
 from copilot.orchestrator import load_case  # noqa: E402
 from eval.score import score  # noqa: E402
@@ -65,7 +65,7 @@ def cost(model: str, meta: dict) -> float:
 
 def run_model(model: str, effort: str | None, photos: list[Path], budget: dict) -> tuple[dict, dict]:
     """-> ({file: obs}, {file: meta}); cached per model+effort; stops calling once the budget is spent."""
-    cache = CACHE / (model + (f"@{effort}" if effort else ""))
+    cache = CACHE / (model + (f"@{effort}" if effort else "") + f"-{prompt_version()}")  # new prompt = fresh run
     cache.mkdir(parents=True, exist_ok=True)
     lock = threading.Lock()
     obs, metas = {}, {}

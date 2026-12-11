@@ -124,7 +124,7 @@ first live run 2026-12-11 on 23 photos (16 electrical), ~$1.11 in total:
 sol gets every checklist answer of our test visits right at a quarter of astra's price. terra never commits on
 "free meter space" (answers null), which turns a modern cabinet into "Not sure". gpt-6-luna is ~18x cheaper and
 fine for plain photo sorting. Flag recall is 92% for all models because the asbestos flag (roof agent) is not built
-yet. Results are cached in `out/cache/`: delete it after changing the prompt.
+yet. Results are cached in `out/cache/` per model and prompt version (a prompt change triggers a fresh run).
 
 **Any agent can use this:** set `region` / `box` (0-1 fractions, `[x_min, y_min, x_max, y_max]`) on your photo
 `Evidence` and `copilot.annotate.annotate(photos, items, flags)` draws it.

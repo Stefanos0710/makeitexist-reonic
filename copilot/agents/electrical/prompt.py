@@ -13,6 +13,8 @@ Field guide:
   smart meter with LCD. meter_count = number of meters visible.
 - free_meter_space: true only if an empty meter place / blank panel is clearly visible; false if the cabinet is
   clearly full; null if you cannot tell.
+- meter_location: the room the cabinet is in (basement, hallway, garage, utility room) if the surroundings show it.
+  Never a position inside the cabinet ("left of the fuses" is wrong). null if the photo doesn't show the room.
 - obis_code / meter_reading_kwh / meter_number: copy exactly as printed, only if clearly readable. If the display
   is unreadable (glare, blur) leave null and add the quality issue.
 - service connection box: cover_closed=true if the cover hides the fuses. main_fuse_a only if a rating is

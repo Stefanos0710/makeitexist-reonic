@@ -1,5 +1,5 @@
 """Vision step: one OpenAI call per photo -> ElectricalObservation (structured output, incl. region boxes).
-Results are cached in out/cache/electrical/<model>/<file>.json so re-runs (and the demo) are fast and deterministic.
+Results are cached in out/cache/electrical/<model>-<prompt hash>/<file>.json so re-runs (and the demo) are fast and deterministic.
 Offline mode (ELECTRICAL_OFFLINE=1 or no API key) reads the hand-labelled golden file instead.
 
 Model: OPENAI_VISION_MODEL (see eval/compare_models.py for how we picked it). Optional OPENAI_VISION_EFFORT
@@ -21,6 +21,13 @@ from copilot.tracing import VISION_MODEL, observe
 CACHE = Path("out/cache/electrical")
 GOLDEN = Path("data/images/electrical_golden.json")
 FAILED = "Vision step failed"
+
+
+def prompt_version() -> str:
+    """Short hash of prompt + schema: part of the cache path, so a prompt change never serves stale results."""
+    import hashlib
+    raw = SYSTEM + USER + json.dumps(ElectricalObservation.model_json_schema(), sort_keys=True)
+    return hashlib.sha1(raw.encode()).hexdigest()[:8]
 
 
 def _data_url(path: Path) -> str:
@@ -82,7 +89,7 @@ def observe_all(photos: list[Path], use_cache: bool = True, model: str | None = 
         return [gold.get(p.name) or ElectricalObservation(file=p.name, photo_type="not_electrical") for p in photos]
 
     model = model or VISION_MODEL
-    cache = CACHE / model.replace("/", "_")
+    cache = CACHE / f"{model.replace('/', '_')}-{prompt_version()}"
     cache.mkdir(parents=True, exist_ok=True)
 
     def one(p: Path) -> ElectricalObservation:
