@@ -157,6 +157,11 @@ def decide(ctx: VisitContext, segs: list[Segment], facts: list[TranscriptFact]) 
             parts = list(dict.fromkeys(str(t[0]) for t in cands))
             emit(key, "; ".join(parts), max(t[1] for t in cands), [e for t in cands for e in t[2]], None)
             continue
+        if item.type == "Checkbox":  # multiple choice: separate mentions add up (tank + attic heater), no conflict
+            union = list(dict.fromkeys(v for t in cands for v in t[0]))
+            emit(key, union, max(t[1] for t in cands), [e for t in cands for e in t[2]],
+                 "; ".join(n for n in (t[3] for t in cands) if n))
+            continue
         revised = ""
         last_fix = max((i for i, t in enumerate(cands) if t[5]), default=None)
         if last_fix is not None:  # explicit self-correction: keep the revision, mention what it replaced

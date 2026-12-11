@@ -4,13 +4,14 @@ ITEMS maps each ItemKey to the checklist title it fills and a hint for the model
 ctx.checklist_items at run time, so options always come from the actual checklist (works for any checklist that
 uses the same titles; keys whose title is absent are simply ignored)."""
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 ITEMS: dict[str, tuple[str, str]] = {
     "system_size": ("Desired system size in kWp",
                     "PV size the customer wants. Map an explicit kWp number to its range; 'as big as the roof allows' -> 'As much as possible'."),
     "smart_energy": ("Does the customer want smart energy management?",
-                     "Interest in energy management / home energy optimisation / dynamic tariffs controlling devices."),
+                     "An energy manager that steers PV surplus into heat pump / battery / car. A dynamic electricity "
+                     "tariff is a different product: rejecting the tariff is NOT rejecting energy management."),
     "timeline": ("When should the project be carried out?", "When the customer wants the installation."),
     "competing_offer": ("Competing offer received?", "Has the customer already got a quote from another installer?"),
     "other_wishes": ("Other customer wishes",
@@ -47,7 +48,8 @@ Rules:
   "uncertain" = speaker hedges ("I think", "not sure", "maybe") or the statement is ambiguous.
 - If the answer changes during the conversation, report EACH statement as its own fact. Set corrects_earlier=true
   only on a statement that explicitly revises an earlier one from the same side ("Let's be realistic, two, three
-  months", "Here, the invoice: thirty-five degrees, not forty"). If the consultant and the household simply
+  months", "Here, the invoice: thirty-five degrees, not forty", an early "as soon as possible" followed later by
+  "realistically, beginning of next year"). If the consultant and the household simply
   disagree, both facts get corrects_earlier=false. Never decide yourself which one is right.
 - Existing PV includes plug-in balcony kits owned by anyone living in the house. Solar thermal collectors are not PV.
 - Ignore small talk. Statements by the consultant count only if the homeowner confirms or they describe what the
