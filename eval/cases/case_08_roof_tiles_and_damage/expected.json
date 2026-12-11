@@ -1,0 +1,18 @@
+{
+  "items": {
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": {
+      "title": "Tile type",
+      "value": "Beaver tail",
+      "status": "filled"
+    },
+    "1de0a7b5-efbc-484b-8b99-b7894753754a": {
+      "title": "Is there a solar thermal system?",
+      "value": "Yes",
+      "status": "filled"
+    }
+  },
+  "must_flag": [
+    "poor",
+    "quality"
+  ]
+}

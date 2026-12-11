@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: "Nunito", ui-rounded, system-ui, -apple-system, sans-serif;
+    background-color: #f6f8fb;
+    color: #1e293b;
+  }
+}
+
+.duo-card {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.duo-card:active {
+  transform: translateY(2px);
+}
+
+.duo-btn {
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+}
+
+.duo-btn:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
