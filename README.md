@@ -144,6 +144,19 @@ The latter checks voice-session lifecycle with mocked browser/ElevenLabs objects
 playback and remote agent access still need an interactive check. `python eval/voice_eval.py --langfuse`
 publishes the three-transcript dataset experiment; do not describe an experiment as run until its results exist.
 
+For an opt-in **real audio** smoke test without a person or physical microphone:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/live_audio_smoke.py
+```
+
+This consumes ElevenLabs TTS and agent credits. A scripted synthetic customer sends actual PCM speech to the
+configured agent over its WebSocket audio protocol, and checks recognized timeline, heritage and existing-PV
+answers plus the assistant's recap. It saves input WAVs, returned agent speech and a JSON report in ignored
+`out/live-audio/<run>/`. It is distinct from the text-based simulation API and from a test of Chrome device
+permissions, microphone capture or physical speaker playback. Keep runs short; the test ends after six replies
+or 150 seconds. No calls to real homeowners are made.
+
 ## Testing
 Our own synthetic site visits live in `eval/cases/` (photos + transcript + expected answers decided up front).
 `python eval/run_cases.py` runs them all and prints value accuracy, status accuracy and flag recall per case.
