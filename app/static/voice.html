@@ -1,0 +1,81 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Before You Leave · voice</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap">
+<style>
+  html,body{margin:0;height:100%;background:#0d0d0d;color:#fff;font-family:Inter,system-ui,sans-serif;overflow:hidden}
+  .top{position:absolute;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+  .brand{font:22px Anton,Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+  .brand em{font-family:'Instrument Serif',serif;font-weight:400;text-transform:none}
+  .status{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#9a978f}
+  .status.live{color:#A8EFC8}
+  .orbwrap{position:absolute;inset:0;display:grid;place-items:center}
+  .orb{width:min(62vw,300px);aspect-ratio:1;border-radius:50%;cursor:pointer;position:relative;
+    background:radial-gradient(circle at 35% 30%,#ffffff 0%,#d9f7e6 22%,#A8EFC8 48%,#3c8f6a 78%,#173a2b 100%);
+    box-shadow:0 0 80px rgba(168,239,200,.25);transition:transform .08s linear, box-shadow .2s;animation:breathe 4s ease-in-out infinite}
+  .orb.agent{background:radial-gradient(circle at 35% 30%,#fff 0%,#f4f1ea 30%,#cfc9bd 60%,#6f6a60 100%);box-shadow:0 0 90px rgba(255,255,255,.22)}
+  .orb::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(168,239,200,.18)}
+  @keyframes breathe{50%{filter:brightness(1.08)}}
+  .hint{position:absolute;top:calc(50% + min(31vw,150px) + 26px);left:0;right:0;text-align:center;font-family:'Instrument Serif',serif;font-style:italic;font-size:22px;color:#cfcac0}
+  .caps{position:absolute;left:20px;right:20px;bottom:120px;text-align:center;min-height:90px}
+  .caps .a{font-size:18px;line-height:1.35;color:#fff}
+  .caps .u{font-size:14px;color:#A8EFC8;margin-top:8px}
+  .open{position:absolute;top:64px;left:20px;right:20px;font-size:12px;color:#8e8a82;text-align:center;line-height:1.5}
+  .bar{position:absolute;bottom:28px;left:0;right:0;display:flex;justify-content:center;gap:16px}
+  .bar button{width:64px;height:64px;border-radius:50%;border:0;font-size:22px;cursor:pointer;background:#232323;color:#fff}
+  .bar button.end{background:#E5484D}
+  .bar button[hidden]{display:none}
+  .done{position:absolute;inset:0;background:#0d0d0d;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+  .done h2{font:clamp(36px,9vw,64px)/.9 Anton,Impact,sans-serif;text-transform:uppercase;margin:0}
+  .done p{color:#cfcac0;max-width:420px}
+  .done a{background:#A8EFC8;color:#111;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px}
+</style></head><body>
+<div class="top"><div class="brand">Before you <em>leave.</em></div><div class="status" id="status">Ready</div></div>
+<div class="open" id="open"></div>
+<div class="orbwrap"><div class="orb" id="orb" title="Tap to talk"></div></div>
+<div class="hint" id="hint">Tap the orb to start talking</div>
+<div class="caps"><div class="a" id="capA"></div><div class="u" id="capU"></div></div>
+<div class="bar"><button id="mute" hidden title="Mute">🎙</button><button id="end" class="end" hidden title="End">✕</button></div>
+<div class="done" id="done"><h2>Got it.</h2><p id="doneText">Your answers are saved. Go back to the app and tap “Pull in my conversation” — the checklist updates with your words as evidence.</p>
+  <a href="javascript:window.close()" id="back">Back to the app</a></div>
+<script type="module">
+// Live voice mode (ElevenLabs Conversational AI over WebSocket). ?agent=<agent id>&vars=<url-encoded JSON dynamic variables>
+import { Conversation } from 'https://esm.sh/@elevenlabs/client@0.8';
+const q = new URLSearchParams(location.search);
+const agentId = q.get('agent'), vars = JSON.parse(q.get('vars') || '{}');
+const $ = id => document.getElementById(id);
+const n = (vars.open_questions || '').split('\n').filter(Boolean).length;
+$('open').textContent = n ? `${n} thing${n > 1 ? 's' : ''} still open for ${vars.visit_name || 'this visit'}` : '';
+let conv = null, muted = false, raf = 0;
+
+async function start() {
+  if (conv) return;
+  $('status').textContent = 'Connecting…'; $('hint').textContent = '';
+  try {
+    await navigator.mediaDevices.getUserMedia({audio: true});
+    conv = await Conversation.startSession({
+      agentId, connectionType: 'websocket', dynamicVariables: vars,
+      onConnect: () => { $('status').textContent = 'Live'; $('status').classList.add('live'); $('mute').hidden = $('end').hidden = false; animate(); },
+      onDisconnect: () => finish(),
+      onError: e => { $('status').textContent = 'Error'; $('hint').textContent = String(e?.message || e); },
+      onModeChange: ({mode}) => { $('orb').classList.toggle('agent', mode === 'speaking'); $('status').textContent = mode === 'speaking' ? 'Speaking' : 'Listening'; },
+      onMessage: ({message, source}) => { if (source === 'ai') { $('capA').textContent = message; $('capU').textContent = ''; } else $('capU').textContent = '“' + message + '”'; },
+    });
+  } catch (e) { $('status').textContent = 'Microphone needed'; $('hint').textContent = 'Allow the microphone and tap again'; conv = null; }
+}
+function animate() {
+  if (!conv) return;
+  const v = Math.max(conv.getInputVolume?.() || 0, conv.getOutputVolume?.() || 0);
+  $('orb').style.transform = `scale(${1 + Math.min(.35, v * 1.4)})`;
+  raf = requestAnimationFrame(animate);
+}
+function finish() {
+  cancelAnimationFrame(raf);
+  const id = conv?.getId?.();
+  conv = null; $('done').style.display = 'flex';
+  if (id) $('doneText').textContent += ` (conversation ${id.slice(0, 14)}…)`;
+}
+$('orb').onclick = start;
+$('end').onclick = async () => { await conv?.endSession(); finish(); };
+$('mute').onclick = () => { muted = !muted; conv?.setMicMuted?.(muted); $('mute').textContent = muted ? '🔇' : '🎙'; };
+</script></body></html>

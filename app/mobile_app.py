@@ -265,11 +265,12 @@ def screen_call() -> None:
                 "<div class='callhead'><div class='av'>BYL</div><div><b>Before You Leave</b><br>"
                 "<span class='note'>ElevenLabs voice assistant · calls the homeowner</span></div>"
                 f"{'<span class=live>LIVE</span>' if ss.get('calling') else ''}</div>", unsafe_allow_html=True)
+    live_box()
     if ss.call is None:
         st.markdown("<div class='h2'>It will ask<small>conflicts first</small></div><ol class='qlist'>"
                     + "".join(f"<li class='rise' style='animation-delay:{.07 * i:.2f}s'>{human_q(q)}</li>"
                               for i, q in enumerate(qs)) + "</ol>", unsafe_allow_html=True)
-        dock(f"{len(qs)} questions", "Simulated homeowner answers", "Start call  ☎", start_call, "call")
+        dock(f"{len(qs)} questions", "Talk live, or run the simulated demo call", "Demo call  ☎", start_call, "call")
         return
     if ss.call.get("audio"):   # synced player: both voices, bubbles appear as each line is spoken
         st.markdown("<div class='note'>Press ▶ to hear the call — assistant and homeowner voices by ElevenLabs</div>",
@@ -282,6 +283,40 @@ def screen_call() -> None:
                         f"{E(t['message'])}</div>", unsafe_allow_html=True)
     dock("Call finished", f"{len(ss.deltas)} answers updated", "See checklist  →",
          lambda: go("checklist", reveal=True), "after")
+
+
+def live_box() -> None:
+    """ChatGPT-style live voice mode (opens full screen: browsers only grant the mic to top-level pages)."""
+    agent_id = os.getenv("ELEVENLABS_AGENT_ID")
+    if not agent_id:
+        return
+    from urllib.parse import urlencode
+    variables = assistant.dynamic_variables(ss.result, VOICE_LIST, transcript().get("meetingName", ss.visit))
+    url = "/app/static/voice.html?" + urlencode({"agent": agent_id, "vars": json.dumps(variables)})
+    c1, c2 = st.columns(2)
+    c1.link_button("🎙  Talk live (voice mode)", url, type="primary", use_container_width=True)
+    if c2.button("⤵  Pull in my conversation", use_container_width=True, key="pull_live"):
+        pull_live(agent_id)
+
+
+def pull_live(agent_id: str) -> None:
+    cid = assistant.latest_conversation_id(agent_id)
+    if not cid:
+        st.warning("No live conversation found yet — talk to the assistant first.")
+        return
+    turns = assistant.fetch_turns(cid)
+    before = ss.result
+    ss.notes = ss.notes + simulate.turns_to_notes(turns)
+    with st.spinner("Updating the checklist from your conversation…"):
+        analyse()
+    deltas = []
+    for it in unique_items():
+        b, a = before.items.get(it.id), ss.result.items.get(it.id)
+        if b and a and b.status != "filled" and a.status == "filled":
+            val = ", ".join(a.value) if isinstance(a.value, list) else a.value
+            deltas.append(f"{it.title}: {val}")
+    ss.call, ss.deltas = {"turns": turns, "audio": None, "live": True}, deltas
+    st.rerun()
 
 
 def start_call() -> None:

@@ -46,19 +46,35 @@ def load_persona(visit: str) -> str:
 
 @observe(name="voice.simulated_call")
 def simulate_call(dynamic_variables: dict, facts: str, agent_id: str | None = None,
-                  max_turns: int = 24) -> list[dict]:
-    """Run one full simulated call. Returns turns [{'role': 'agent'|'user', 'message': str}, ...]."""
+                  max_turns: int = 24, timeout_s: int = 240) -> list[dict]:
+    """Run one full simulated call via ElevenLabs agent testing (the old simulate-conversation endpoint was
+    removed on 31 Oct 2026): create a simulation test with the homeowner persona + this visit's dynamic variables,
+    run it against our agent, poll until done, return [{'role': 'agent'|'user', 'message': str}, ...]."""
+    import time
+
     import httpx
 
-    body = {"simulation_specification": {
-                "simulated_user_config": {"prompt": {"prompt": PERSONA_RULES.format(facts=facts)}},
-                "dynamic_variables": dynamic_variables},
-            "new_turns_limit": max_turns}
-    r = httpx.post(f"{API}/convai/agents/{agent_id or os.environ['ELEVENLABS_AGENT_ID']}/simulate-conversation",
-                   headers=_key(), json=body, timeout=300)
-    r.raise_for_status()
-    return [{"role": t.get("role"), "message": (t.get("message") or "").strip()}
-            for t in r.json().get("simulated_conversation", []) if (t.get("message") or "").strip()]
+    agent_id = agent_id or os.environ["ELEVENLABS_AGENT_ID"]
+    t = httpx.post(f"{API}/convai/agent-testing/create", headers=_key(), timeout=60, json={
+        "type": "simulation", "name": f"simulated homeowner · {dynamic_variables.get('visit_name', 'visit')}"[:200],
+        "simulation_scenario": PERSONA_RULES.format(facts=facts), "simulation_max_turns": max_turns,
+        "success_conditions": ["The assistant asks about the open items and recaps the answers."],
+        "dynamic_variables": dynamic_variables, "conversation_initiation_source": "widget"})
+    t.raise_for_status()
+    run = httpx.post(f"{API}/convai/agents/{agent_id}/run-tests", headers=_key(), timeout=60,
+                     json={"tests": [{"test_id": t.json()["id"]}]})
+    run.raise_for_status()
+    inv = run.json()["id"]
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        r = httpx.get(f"{API}/convai/test-invocations/{inv}", headers=_key(), timeout=60)
+        r.raise_for_status()
+        tr = (r.json().get("test_runs") or [{}])[0]
+        if tr.get("status") not in (None, "pending", "running"):
+            return [{"role": "agent" if m.get("role") == "agent" else "user", "message": (m.get("message") or "").strip()}
+                    for m in tr.get("agent_responses", []) if (m.get("message") or "").strip()]
+        time.sleep(4)
+    raise TimeoutError("simulated call did not finish in time")
 
 
 def turns_to_notes(turns: list[dict]) -> list[str]:

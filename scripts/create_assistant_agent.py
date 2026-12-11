@@ -74,6 +74,12 @@ def main() -> None:
         r = httpx.patch(f"{API}/{os.environ['ELEVENLABS_AGENT_ID']}", headers=h, json=config(), timeout=60)
     else:
         r = httpx.post(f"{API}/create", headers=h, json=config(), timeout=60)
+    if r.status_code == 400 and "voice_not_found" in r.text:   # library voice not in this workspace -> default voice
+        cfg = config(); cfg["conversation_config"].pop("tts")
+        r = (httpx.patch(f"{API}/{os.environ['ELEVENLABS_AGENT_ID']}", headers=h, json=cfg, timeout=60) if args.update
+             else httpx.post(f"{API}/create", headers=h, json=cfg, timeout=60))
+        print("note: using the workspace's default agent voice (add the Corbin voice to the workspace to change it)",
+              file=sys.stderr)
     if r.status_code >= 400:
         sys.exit(f"{r.status_code}: {r.text[:500]}")
     print(r.json().get("agent_id") or os.environ.get("ELEVENLABS_AGENT_ID"))

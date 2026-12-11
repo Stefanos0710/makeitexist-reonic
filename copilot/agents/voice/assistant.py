@@ -103,3 +103,14 @@ def latest_conversation_id(agent_id: str | None = None) -> str | None:
     r.raise_for_status()
     convs = r.json().get("conversations", [])
     return convs[0]["conversation_id"] if convs else None
+
+
+def fetch_turns(conversation_id: str) -> list[dict]:
+    """Finished ElevenLabs conversation -> [{'role': 'agent'|'user', 'message': str}] (for display + turns_to_notes)."""
+    import httpx
+
+    r = httpx.get(f"{API}/convai/conversations/{conversation_id}",
+                  headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]}, timeout=60)
+    r.raise_for_status()
+    return [{"role": "agent" if t.get("role") == "agent" else "user", "message": (t.get("message") or "").strip()}
+            for t in r.json().get("transcript", []) if (t.get("message") or "").strip()]
