@@ -2,7 +2,9 @@
 
 > **Purpose:** Align the entire team (**Benno, Donghyun, Stefano, Harismitha, Aditya**) on the exact end deliverable, 5-minute demo user story, UX state machine, backend API contract, and per-person ownership before consolidating into the unified app.
 >
-> **Core UX Principle:** *Effortless capture, zero-friction confirmation, never invent.* Any checklist built from `data/checklist.types.ts` renders automatically; 3 hero domains (**Roof**, **Electrical**, **Address/Maps**) get bespoke Duolingo-style visual widgets.
+> **Golden UX Rule (Mobile-First):** *At any point, any interaction can be abandoned for the user to add a photo or fill in information. Anything unresolved, needing review, or autofilled and never seen lives in the **bottom Toast Stack**. Every single dialog except the **take-picture screen (`📷`)** opens by tapping that Toast Stack (or clicking deeper inside a dialog) and can be **compacted (`⌄`) right back into the stack** without losing progress.*
+>
+> **Core Principle:** *Effortless capture, zero-friction confirmation, never invent.* Any checklist built from `data/checklist.types.ts` renders automatically; 3 hero domains (**Roof + 360° 3D**, **Electrical**, **Address/Maps**) get bespoke Duolingo-style visual widgets.
 
 ---
 
@@ -78,15 +80,14 @@ We build **one unified React + Tailwind + FastAPI app** wrapping `copilot/orches
 └───────────────────────────────────────────────────────────────────┘
 ```
 
-### Interaction Details
-- **Floating Bottom Activity Toast (Wide, Centered):**
-  - Accumulates updates across rapid back-to-back captures so nothing is ever lost.
-  - Stays **non-blocking** during rapid photo snapping; turns **amber/red & pulses** on Blurry Photo / Outdated Cabinet / Asbestos / Conflict alerts.
-  - **Auto-expands upward** into the full **Review Sheet** after bulk uploads, or anytime the user taps the toast.
-  - Inside the expanded **Review Sheet**: grouped by checklist section, showing **only items in the latest unreviewed batch delta**, with per-row Confirm / Edit / `X` + top alert callouts (e.g. Outdated Cabinet with `?` details and `"Add to further notes"`).
-- **Camera FAB (Bottom-Right) + Voice/Note + Bulk Upload:**
-  - Quick tap on Camera FAB → snap/upload 1 photo immediately.
-  - Secondary icon/drawer → **Mic voice note** (Web Speech API / Whisper STT), **text note**, or **Bulk Upload (20 photos + transcript JSON)**.
+### Interaction Details (Mobile-First Toast-Stack Architecture)
+- **Bottom Toast Stack (Persistent Universal Inbox — Wide, Centered beside `📷` FAB):**
+  - **Every** async AI update, blurry alert, 360° capture prompt, outdated cabinet callout, and bulk conflict lands as a stacked card in the bottom Toast Stack (with visible stack-depth badge e.g. `2`).
+  - **Nothing ever blocks the consultant:** even alerts & bulk uploads land cleanly in the stack so rapid photo snapping or manual checklist entry is never interrupted.
+  - **Expand / Compact Symmetry:** Every dialog (except the direct `📷` camera screen) opens by tapping a toast in the stack, and every dialog has a **`⌄ Compact`** handle to fold right back into the stack mid-review with zero lost work!
+  - Only explicit completion (`✓ Confirm`, `✕ Keep as AI`, `Skip 360°`, conflict resolution) removes a card from the stack.
+- **Camera FAB (Bottom-Right) + Batch Upload (`📂`) + Voice/Note:**
+  - Always reachable in the thumb zone; the **only** direct full-screen modal so snapping a photo is always 1 tap away from anywhere.
 - **Decluttered Visual Density:**
   - Confidence scores live **inside** the selected chip (`93%`) — never in separate noisy banners.
   - AI reasoning, visual cues, and evidence thumbnails stay tucked inside a collapsed `▸ Details` toggle unless an item is **uncertain, conflicting, blurry, or flagged**.
