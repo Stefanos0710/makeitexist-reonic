@@ -48,6 +48,16 @@ import { CaptureScreen } from "./CaptureScreen";
 
 type Toast = ToastItem & { delta?: BatchDelta; finish?: ProjectState["finish_readiness"] };
 
+/** "Electrical" tab: items the electrical agent + photo sorter fill (owner: Donghyun) */
+const ELECTRICAL_TITLES = new Set([
+  "Meter cabinet replacement", "Meter change needed?", "Meters need merging?", "Meter number", "Meter cabinet number",
+  "Meter location", "Photos of the meter cabinet", "Photo of meter 1.8.0 (readable meter number and reading)",
+  "Photo of meter 2.8.0 (readable meter number and reading)", "Photo of the service connection box",
+  "Photo quality check", "How is hot water supplied?", "Photos of the current heating system",
+  "Location of the new heat pump's indoor unit", "Heat pump location outdoors", "Wall penetration, inside",
+  "Wall penetration, outside",
+]);
+
 const TOAST_KIND: Record<BatchDelta["toast_kind"], ToastItem["kind"]> = {
   review: "ready",
   retake: "warning",
@@ -158,6 +168,7 @@ export const VisitApp: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [blocking, setBlocking] = useState<Set<string>>(new Set());
   const [noteAdded, setNoteAdded] = useState<Set<string>>(new Set());
+  const [onlyMine, setOnlyMine] = useState(location.hash.includes("electrical"));
 
   const mode = new URLSearchParams(location.search).get("mode") as "offline" | "live" | null;
 
@@ -228,15 +239,16 @@ export const VisitApp: React.FC = () => {
   const sections = useMemo(() => {
     const out: { block: string; segment: string; items: Item[] }[] = [];
     for (const it of project?.checklist.items ?? []) {
+      if (onlyMine && !ELECTRICAL_TITLES.has(it.title)) continue;
       let s = out.find((x) => x.block === it.block && x.segment === it.segment);
       if (!s) out.push((s = { block: it.block, segment: it.segment, items: [] }));
       s.items.push(it);
     }
     return out;
-  }, [project]);
+  }, [project, onlyMine]);
 
   const counts = useMemo(() => {
-    const items = project?.checklist.items ?? [];
+    const items = (project?.checklist.items ?? []).filter((i) => !onlyMine || ELECTRICAL_TITLES.has(i.title));
     return {
       green: items.filter((i) => i.status === "filled" && isHuman(i)).length,
       yellow: items.filter((i) => i.status === "filled" && !isHuman(i)).length,
@@ -244,7 +256,7 @@ export const VisitApp: React.FC = () => {
       conflict: items.filter((i) => i.status === "conflict").length,
       total: items.length,
     };
-  }, [project]);
+  }, [project, onlyMine]);
 
   const active = toasts[0] ?? null;
   const opened = toasts.find((t) => t.id === openToast) ?? null;
@@ -308,12 +320,29 @@ export const VisitApp: React.FC = () => {
           </p>
         </SectionCard>
 
+        <div className="flex rounded-2xl border-2 border-[#C7D4F5] bg-white p-1">
+          {[
+            [false, "All sections"],
+            [true, "Electrical (my part)"],
+          ].map(([mine, label]) => (
+            <button
+              key={String(label)}
+              onClick={() => setOnlyMine(mine as boolean)}
+              className={`flex-1 cursor-pointer rounded-xl px-3 py-2 text-sm font-extrabold ${
+                onlyMine === mine ? "bg-[#071B71] text-white" : "text-[#586A9C]"
+              }`}
+            >
+              {label as string}
+            </button>
+          ))}
+        </div>
+
         {sections.map((s) => {
           const done = s.items.filter((i) => i.status === "filled").length;
           const active = s.items.some((i) => i.status !== "missing");
           return (
             <SectionCard
-              key={s.block + s.segment}
+              key={s.block + s.segment + String(onlyMine)}
               eyebrow={s.block}
               title={s.segment.replace(/^(PV|HP): /, "")}
               icon={sectionIcon(s.block, s.segment)}
@@ -321,7 +350,7 @@ export const VisitApp: React.FC = () => {
               progressText={`${done}/${s.items.length}`}
               attentionBadge={blocking.has(s.segment)}
               collapsible
-              defaultOpen={false}
+              defaultOpen={onlyMine}
             >
               <div className="space-y-2">
                 {uniqueByTitleInSection(s.items).map((it) => (
