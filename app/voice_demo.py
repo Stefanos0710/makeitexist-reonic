@@ -23,7 +23,7 @@ os.chdir(ROOT)
 
 from copilot.agents.base import VisitContext  # noqa: E402
 from copilot.agents.voice import agent as voice  # noqa: E402
-from copilot.agents.voice import assistant  # noqa: E402
+from copilot.agents.voice import assistant, simulate  # noqa: E402
 from copilot.agents.voice.prompt import ITEMS as VOICE_ITEMS  # noqa: E402
 from copilot.checklist import flatten, load_checklist  # noqa: E402
 from copilot.crosscheck import merge  # noqa: E402
@@ -64,7 +64,7 @@ if not os.getenv("OPENAI_API_KEY"):
 
 run = st.sidebar.button("▶ Run voice agent", type="primary", use_container_width=True)
 if st.sidebar.button("Reset corrections & notes"):
-    ss.notes, ss.overrides, ss.result = [], {}, None
+    ss.notes, ss.overrides, ss.result, ss.call = [], {}, None, None
 
 
 def analyse() -> None:
@@ -151,6 +151,31 @@ with right:
     qs = assistant.open_questions(res, VOICE_LIST)
     st.markdown("\n".join(f"{n}. {q}" for n, q in enumerate(qs, 1)) or "Nothing open 🎉")
     agent_id = os.getenv("ELEVENLABS_AGENT_ID")
+    if agent_id and os.getenv("ELEVENLABS_API_KEY") and qs:
+        visit = choice.split(": ")[-1]
+        st.caption(f"Simulated customer: `eval/personas/{visit}.md`" if Path(f"eval/personas/{visit}.md").exists()
+                   else "Simulated customer: generic homeowner")
+        with_audio = st.checkbox("Also render the call as audio (2 voices)", value=True)
+        if st.button("🤖 Simulate customer call", type="primary"):
+            with st.spinner("ElevenLabs: our assistant is calling the simulated homeowner…"):
+                turns = simulate.simulate_call(
+                    assistant.dynamic_variables(res, VOICE_LIST, (transcript or {}).get("meetingName", visit)),
+                    simulate.load_persona(visit), agent_id)
+            ss.call = {"turns": turns, "audio": None}
+            if with_audio:
+                with st.spinner("Rendering the call audio…"):
+                    ss.call["audio"] = str(simulate.render_audio(turns, f"out/media/calls/{visit}.mp3"))
+            ss.notes += simulate.turns_to_notes(turns)
+            with st.spinner("Updating the checklist from the call…"):
+                analyse()
+            st.rerun()
+    if ss.get("call"):
+        with st.expander("📞 Last simulated call", expanded=True):
+            if ss.call.get("audio"):
+                st.audio(ss.call["audio"])
+            for t in ss.call["turns"]:
+                with st.chat_message("assistant" if t["role"] == "agent" else "user"):
+                    st.write(t["message"])
     if agent_id:
         st.caption("Talk to the ElevenLabs assistant: it asks exactly these questions.")
         components.html(assistant.widget_html(

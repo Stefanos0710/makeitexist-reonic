@@ -121,6 +121,15 @@ def test_repeated_titles_fill_every_id_and_voice_notes_are_evidence():
     assert by[dob[0]].evidence[0].type == "voice_note"
 
 
+def test_simulated_call_turns_become_answer_notes():
+    from copilot.agents.voice.simulate import turns_to_notes
+
+    notes = turns_to_notes([{"role": "agent", "message": "Is the building listed?"},
+                            {"role": "user", "message": "No, it's not listed."},
+                            {"role": "agent", "message": "Got it."}])
+    assert notes == ["Voice assistant call. Q: Is the building listed? A: No, it's not listed."]
+
+
 def test_listed_building_yes_raises_high_flag():
     out, _ = decide([fact("listed_building", ["Yes"], [4], "Denkmalschutz")])
     assert any(f.level == "high" and "heritage" in f.text for f in out.flags)
