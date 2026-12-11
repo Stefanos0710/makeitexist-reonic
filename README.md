@@ -95,6 +95,27 @@ python eval/electrical_eval.py                       # vision vs. hand labels (d
 Offline mode uses hand-labelled observations, so the rule layer is testable without an API key
 (`tests/test_electrical.py`: old house, modern house, two meters + glare, unclear cabinet, no photos).
 
+## Guided capture mode (step by step)
+
+Two input modes share one pipeline. **All at once**: upload everything, the agents fill the checklist.
+**Guided**: the consultant picks a part (electrical first) and the app turns the checklist into a photo guide,
+one step at a time. Each photo is checked right away (right subject? quality? does it show what we need?), then
+the part's normal pipeline (vision -> aggregate -> YAML rules) re-runs, so later steps branch on what was seen.
+No new judging logic: the summary equals the all-at-once result on the same photos (tested).
+
+- Steps are data: `copilot/guided/parts/electrical.yaml` (prompt, hint, expected photo type, retake/warn quality
+  issues, needs, branching `when`, `done_if`, max tries, linked checklist items, short questions).
+  Electrical flow: whole cabinet -> meter close-up -> [2nd meter if 2 meters] -> fuses (auto-done if visible)
+  -> [wall around cabinet if screw fuses] -> service connection box, cover closed -> [fuse label if rating unknown]
+  -> meter count / location / planned wallbox + heat pump.
+- Never invents: "Can't find it" -> needs_human + flag; step out of tries -> closed with gaps + flag; an answer
+  that contradicts a photo -> item `conflict`, both candidates as evidence, high flag. Photos can be added until
+  Confirm (`reopen` a skipped step).
+- New part (roof, heating): add `parts/<part>.yaml` and register its pipeline in `copilot/guided/pipelines.py`.
+- API for the UI: `uvicorn copilot.guided.api:app --reload` (endpoint list in `copilot/guided/api.py`, docs at `/docs`).
+- Terminal harness: `ELECTRICAL_OFFLINE=1 python -m copilot.guided demo old_house|modern_house|gaps` or
+  `python -m copilot.guided interactive`.
+
 ## Testing
 Our own synthetic site visits live in `eval/cases/` (photos + transcript + expected answers decided up front).
 `python eval/run_cases.py` runs them all and prints value accuracy, status accuracy and flag recall per case.
