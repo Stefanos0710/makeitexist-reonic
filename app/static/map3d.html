@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>html,body,#map{margin:0;height:100%;background:#F3F1EC}#map{border-radius:18px;overflow:hidden}
+.maplibregl-popup-content{border-radius:14px;padding:10px 12px;font:12px Inter,system-ui,sans-serif}
+.maplibregl-popup-content td{padding:2px 8px 2px 0}</style></head>
+<body><div id="map"></div>
+<script>
+// 3D site view, served as a real page (Streamlit's sandboxed components block MapLibre's tile workers).
+// Params: ?lat=&lon=&colour=%23hex&title=&facts=<url-encoded JSON [[k,v],...]>
+const q = new URLSearchParams(location.search);
+const lat = +q.get('lat'), lon = +q.get('lon'), colour = q.get('colour') || '#2e9e5b';
+const facts = JSON.parse(q.get('facts') || '[]'), title = q.get('title') || 'Site';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const map = new maplibregl.Map({container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
+  center: [lon, lat], zoom: 17.6, pitch: 62, bearing: -25, antialias: true});
+map.addControl(new maplibregl.NavigationControl({visualizePitch: true}));
+map.on('load', () => {
+  const pt = map.project([lon, lat]);
+  const hit = map.queryRenderedFeatures([[pt.x - 40, pt.y - 40], [pt.x + 40, pt.y + 40]], {layers: ['building-3d']})[0];
+  if (hit && hit.id !== undefined) {
+    map.addLayer({id: 'site-building', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building',
+      filter: ['==', ['id'], hit.id],
+      paint: {'fill-extrusion-color': colour, 'fill-extrusion-opacity': 0.95,
+               'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 9],
+               'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0]}});
+  }
+  const rows = facts.map(([k, v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('');
+  new maplibregl.Marker({color: colour}).setLngLat([lon, lat])
+    .setPopup(new maplibregl.Popup({offset: 26, maxWidth: '300px'}).setHTML(`<b>${esc(title)}</b><table>${rows}</table>`))
+    .addTo(map).togglePopup();
+  let b = -25;   // slow orbit, pauses while the user drags
+  setInterval(() => { if (!map.isMoving()) map.easeTo({bearing: (b += 25) % 360, duration: 7000, easing: t => t}); }, 7200);
+});
+</script></body></html>

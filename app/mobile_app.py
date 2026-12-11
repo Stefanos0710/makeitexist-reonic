@@ -30,7 +30,7 @@ os.chdir(ROOT)
 from app import building3d  # noqa: E402
 from copilot.agents.base import VisitContext  # noqa: E402
 from copilot.agents.voice import agent as voice  # noqa: E402
-from copilot.agents.voice import assistant, simulate  # noqa: E402
+from copilot.agents.voice import assistant, building, simulate  # noqa: E402
 from copilot.agents.voice.prompt import ITEMS as VOICE_ITEMS  # noqa: E402
 from copilot.checklist import flatten, load_checklist  # noqa: E402
 from copilot.crosscheck import merge  # noqa: E402
@@ -38,7 +38,10 @@ from copilot.schema import ChecklistOutput, Evidence, ItemResult  # noqa: E402
 
 st.set_page_config(page_title="Before You Leave.", page_icon="●", layout="centered",
                    initial_sidebar_state="collapsed")
-st.markdown(f"<style>{(ROOT / 'app/ui_theme.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
+st.html("<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>"
+        "<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700"
+        "&family=Instrument+Serif:ital@0;1&display=swap'>"
+        f"<style>{(ROOT / 'app/ui_theme.css').read_text(encoding='utf-8')}</style>")
 
 CHECKLIST = flatten(load_checklist("data/checklist.example.en.json"))
 VOICE_LIST = [i for i in CHECKLIST if i.title in [t for t, _ in VOICE_ITEMS.values()]]
@@ -84,12 +87,29 @@ def go(screen: str, **kw) -> None:
         ss[k] = v
 
 
-def hero(words: list[str], italic_last: bool = False) -> str:
+def friendly(text: str) -> str:
+    """Internal crosscheck wording -> plain language for the consultant."""
+    heard = re.findall(r"says (.+?)(?=; \w+ says |$)", text)
+    if text.startswith("Sources disagree") and heard:
+        return "Two answers: " + " vs ".join(h.strip("'\"[]") for h in heard)
+    return text
+
+
+def human_q(q: str) -> str:
+    """Agent briefing line -> what a person reads: '<title>' + 'A or B?' for conflicts, no option lists."""
+    m = re.match(r"CONFLICT — we heard (.+?)\. Ask which is right: (.+?)(?: \(options:.*)?$", q)
+    if m:
+        both = m.group(1).replace("' and '", "' or '")
+        return f"{E(m.group(2))} <span class='chip conflict'>{E(both)}?</span>"
+    return E(re.sub(r" \(options:.*\)$", "", q))
+
+
+def hero(words: list[str], italic_last: bool = False, small: bool = False) -> str:
     spans = []
     for i, w in enumerate(words):
         inner = f"<em>{E(w)}</em>" if italic_last and i == len(words) - 1 else E(w)
         spans.append(f"<span class='w'><span style='animation-delay:{.08 * i:.2f}s'>{inner}</span></span>")
-    return "<div class='hero'>" + " ".join(spans) + "</div>"
+    return f"<div class='hero{' small' if small else ''}'>" + " ".join(spans) + "</div>"
 
 
 def unique_items():
@@ -118,7 +138,7 @@ def card(it, r: ItemResult, segs, delay: float) -> str:
     val = ", ".join(r.value) if isinstance(r.value, list) else (r.value or "")
     v = f"<div class='v'>{E(val)}</div>" if val else "<div class='v none'>— not answered yet</div>"
     quotes = "".join(ev_html(e, segs) for e in r.evidence[:2])
-    note = f"<div class='note'>{E(r.note)}</div>" if r.note and r.status in ("conflict", "needs_human") else ""
+    note = f"<div class='note'>{E(friendly(r.note))}</div>" if r.note and r.status in ("conflict", "needs_human") else ""
     chip = "Corrected" if st_ == "user" else LABEL[r.status]
     return (f"<div class='card {r.status}' style='animation-delay:{delay:.2f}s'><div class='top'>"
             f"<span class='q'>{E(it.title)}</span><span class='chip {st_}'>{chip}</span></div>{v}{quotes}{note}</div>")
@@ -165,6 +185,9 @@ def screen_start() -> None:
 
 def screen_listening() -> None:
     bars = "".join(f"<i style='animation-delay:{(i % 7) * .09:.2f}s;height:{40 + (i * 37) % 60}%'></i>" for i in range(23))
+    with st.container(key="dock"):
+        st.markdown("<div class='label'>Listening…<small>OpenAI is reading the conversation</small></div>",
+                    unsafe_allow_html=True)
     st.markdown(f"<div class='listen'>{hero(['Listening'], False)}<div class='waveform'>{bars}</div>"
                 f"<div class='ticker'>reading the conversation like a technician would…</div></div>",
                 unsafe_allow_html=True)
@@ -196,7 +219,7 @@ def screen_checklist() -> None:
     counts = {k: sum(r.status == k for _, r in items) for k in LABEL}
     pct = int(100 * counts["filled"] / max(len(items), 1))
     st.markdown(f"<div class='eyebrow rise'><span class='dot'></span>{E(transcript().get('meetingName', ''))}</div>"
-                + hero(["The", "checklist", "filled", "itself."], True), unsafe_allow_html=True)
+                + hero(["The", "checklist", "filled", "itself."], True, small=True), unsafe_allow_html=True)
     kpis = "".join(f"<div class='kpi rise' style='animation-delay:{.1 * i:.1f}s'><b>{counts[k]}</b>"
                    f"<span><i style='background:{DOT[k]}'></i>{LABEL[k]}</span></div>" for i, k in enumerate(LABEL))
     st.markdown(f"<div class='kpis'>{kpis}</div><div class='progress'><b style='width:{pct}%'></b></div>",
@@ -205,7 +228,7 @@ def screen_checklist() -> None:
         st.markdown("".join(f"<div class='delta'><b>Updated by the call</b>{E(d)}</div>" for d in ss.deltas),
                     unsafe_allow_html=True)
     if res.flags:
-        words = "".join(f"<span>{E(f.text[:70])}</span>" for f in res.flags)
+        words = "".join(f"<span>{E(friendly(f.text)[:80])}</span>" for f in res.flags)
         st.markdown(f"<div class='marquee'><div>{words}{words}</div></div>", unsafe_allow_html=True)
 
     order = {"conflict": 0, "needs_human": 1, "missing": 3, "filled": 2}
@@ -230,19 +253,19 @@ def screen_checklist() -> None:
             time.sleep(.12)
     ss.reveal = False
     open_n = counts["conflict"] + counts["needs_human"] + counts["missing"]
-    dock(f"{open_n} things still open", "Close them before you leave", "Call  ☎", lambda: go("call"), "list")
+    dock(f"{open_n} thing{'s' if open_n != 1 else ''} still open", "Close them before you leave", "Call  ☎", lambda: go("call"), "list")
 
 
 def screen_call() -> None:
     res: ChecklistOutput = ss.result
     qs = assistant.open_questions(res, VOICE_LIST)
-    st.markdown(hero(["Before", "you", "leave."], True) +
+    st.markdown(hero(["Before", "you", "leave."], True, small=True) +
                 "<div class='callhead'><div class='av'>BYL</div><div><b>Before You Leave</b><br>"
                 "<span class='note'>ElevenLabs voice assistant · calls the homeowner</span></div>"
                 f"{'<span class=live>LIVE</span>' if ss.get('calling') else ''}</div>", unsafe_allow_html=True)
     if ss.call is None:
         st.markdown("<div class='h2'>It will ask<small>conflicts first</small></div><ol class='qlist'>"
-                    + "".join(f"<li class='rise' style='animation-delay:{.07 * i:.2f}s'>{E(q)}</li>"
+                    + "".join(f"<li class='rise' style='animation-delay:{.07 * i:.2f}s'>{human_q(q)}</li>"
                               for i, q in enumerate(qs)) + "</ol>", unsafe_allow_html=True)
         dock(f"{len(qs)} questions", "Simulated homeowner answers", "Start call  ☎", start_call, "call")
         return
@@ -307,32 +330,65 @@ def screen_house() -> None:
     for it in VOICE_LIST:
         by_title.setdefault(it.title, res.items.get(it.id))
     media = MEDIA.get(ss.visit, {})
-    st.markdown(hero(["The", "house."], True), unsafe_allow_html=True)
-    if media.get("image"):
-        st.markdown(f"<div class='render stage' style='height:46vh'><img src='{src(media['image'])}'/>"
-                    "<div class='badge'>Illustration · ElevenLabs render</div></div>", unsafe_allow_html=True)
+    st.markdown(hero(["The", "house", "in", "3D."], True, small=True), unsafe_allow_html=True)
     pitch_r, size_r = by_title.get("Roof pitch"), by_title.get("Desired system size in kWp")
     pitch = building3d.pitch_degrees(pitch_r.value if pitch_r else None)
     kwp = building3d.kwp_from_size(size_r.value if size_r else None)
-    orientation = media.get("orientation", "south")
+    with st.spinner("Reading the building's measurements from the conversation…"):
+        bf = building.building_facts(transcript(), ss.notes)
+    orientation = {"east-west": "east-west", "south": "south"}.get(getattr(bf, "roof_orientation", ""), "south")
+    roof_flags = [f for f in res.flags if f.level == "high" and re.search(r"asbestos|roof", f.text, re.I)]
+    status = pitch_r.status if pitch_r else "missing"
+
+    # 1) the data-driven 3D model: roof, panels, heat pump, neighbour, basement access (cut-away)
+    components.iframe(building3d.house_url(bf, pitch, kwp, status, bool(roof_flags)), height=520)
+
+    # 2) the numbers behind it, each from the conversation
     address = media.get("address", "Freising, Germany")
     geo = building3d.geocode(address)
     est = building3d.pvgis_yield(geo[0], geo[1], kwp or 10.0, pitch or 30.0, orientation) if geo else None
+    v = lambda n: getattr(getattr(bf, n, None), "value", None) if bf else None  # noqa: E731
+    access = "—"
+    if v("passage_door_width_cm"):
+        access = f"door {v('passage_door_width_cm'):g}×{v('passage_door_height_cm') or 0:g} cm"
+    tank_ok = not (v("tank_required_height_m") and v("room_ceiling_height_m")
+                   and v("tank_required_height_m") > v("room_ceiling_height_m"))
     facts = [("Roof pitch", f"{pitch:g}°" if pitch else "—"), ("Roof faces", orientation),
-             ("System", f"≈ {kwp:g} kWp" if kwp else "—"), ("Yield (PVGIS est.)", f"{est:,} kWh/yr" if est else "—")]
+             ("System", f"≈ {kwp:g} kWp" if kwp else "—"), ("Yield (PVGIS est.)", f"{est:,} kWh/yr" if est else "—"),
+             ("Neighbour", f"{v('neighbour_distance_m'):g} m" if v("neighbour_distance_m") else "—"),
+             ("Access", access),
+             ("Room ceiling", f"{v('room_ceiling_height_m'):g} m" if v("room_ceiling_height_m") else "—"),
+             ("Standard tank", ("fits" if tank_ok else f"{v('tank_required_height_m'):g} m — too tall, low tank")
+              if v("tank_required_height_m") else "—")]
     st.markdown("<div class='facts'>" + "".join(
-        f"<div class='fact rise' style='animation-delay:{.08 * i:.2f}s'><span>{E(k)}</span><b>{E(v)}</b></div>"
-        for i, (k, v) in enumerate(facts)) + "</div>", unsafe_allow_html=True)
+        f"<div class='fact rise' style='animation-delay:{.06 * i:.2f}s'><span>{E(k)}</span><b>{E(val)}</b></div>"
+        for i, (k, val) in enumerate(facts)) + "</div>", unsafe_allow_html=True)
+    if bf:
+        quotes = [(k, getattr(bf, n).quote) for k, n in [("Ceiling", "room_ceiling_height_m"),
+                  ("Door", "passage_door_width_cm"), ("Neighbour", "neighbour_distance_m")] if getattr(bf, n).quote]
+        st.markdown("".join(f"<div class='quote'>“{E(q)}”<span class='meta'>{E(k)} · from the visit</span></div>"
+                            for k, q in quotes), unsafe_allow_html=True)
+
+    # 3) where it is + what it will look like
     if geo:
-        roof_flags = [f for f in res.flags if f.level == "high" and re.search(r"asbestos|roof", f.text, re.I)]
-        colour = building3d.STATUS_COLOUR["danger" if roof_flags else (pitch_r.status if pitch_r else "missing")]
-        components.html(building3d.map_html(geo[0], geo[1], "Site", facts, colour, height=420), height=440)
-        st.markdown(f"<div class='note'>Live 3D: OpenStreetMap buildings · demo location {E(address)} "
-                    "(Reonic's transcripts are fictional, no address)</div>", unsafe_allow_html=True)
-    dock("The house", "Render + live 3D + solar estimate", "Checklist  →", lambda: go("checklist"), "house")
+        colour = building3d.STATUS_COLOUR["danger" if roof_flags else status]
+        st.markdown("<div class='h2'>Location<small>OpenStreetMap 3D · demo address</small></div>", unsafe_allow_html=True)
+        components.iframe(building3d.map_url(geo[0], geo[1], "The site", facts[:4], colour), height=320)
+    if media.get("image"):
+        st.markdown("<div class='h2'>After installation<small>illustration</small></div>"
+                    f"<div class='render stage' style='height:42vh'><img src='{src(media['image'])}'/>"
+                    "<div class='badge'>Illustration · ElevenLabs render</div></div>", unsafe_allow_html=True)
+    dock("The house", "3D model from the conversation", "Checklist  →", lambda: go("checklist"), "house")
 
 
 # ================================================================== router
+# demo / recording shortcut: ?visit=transcript-1&jump=checklist|call|house (uses the cached analysis)
+_qp = st.query_params
+if _qp.get("jump") and ss.result is None and _qp.get("visit", "transcript-1") in visits:
+    ss.visit = _qp.get("visit", "transcript-1")
+    with st.spinner("Loading the visit…"):
+        analyse()
+    ss.before_call, ss.screen = ss.result, _qp["jump"]
 if ss.get("pending_call"):
     screen_call()
     run_call()

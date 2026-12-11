@@ -89,3 +89,33 @@ map.on('load', () => {{
   let b = -25; setInterval(() => {{ if (!map.isMoving()) map.rotateTo((b += 20) % 360, {{duration: 6000}}); }}, 6500);
 }});
 </script>"""
+
+
+def house_url(facts, pitch: float | None, kwp: float | None, status: str, asbestos: bool, mode: str = "") -> str:
+    """URL of the data-driven 3D house (app/static/house3d.html). facts: voice.building.BuildingFacts or None."""
+    from urllib.parse import urlencode
+
+    def val(name):
+        f = getattr(facts, name, None) if facts else None
+        return getattr(f, "value", None) if f is not None else None
+
+    def flag(name):
+        f = getattr(facts, name, None) if facts else None
+        return 1 if f is not None and f.present else 0
+
+    orient = getattr(facts, "roof_orientation", "unknown") if facts else "unknown"
+    kwp = kwp or 10.0
+    params = {"pitch": pitch or 30, "orient": "ew" if orient == "east-west" else "ns", "kwp": round(kwp, 1),
+              "panels": max(2, round(kwp * 1000 / 450)), "floors": int(val("floors_above_ground") or 2),
+              "dormers": flag("dormers"), "skylight": flag("skylight"), "antenna": flag("antenna"),
+              "asbestos": int(asbestos), "status": status, "nd": val("neighbour_distance_m") or "",
+              "door_w": val("passage_door_width_cm") or "", "door_h": val("passage_door_height_cm") or "",
+              "ceiling": val("room_ceiling_height_m") or "", "tank": val("tank_required_height_m") or "", "mode": mode}
+    return "/app/static/house3d.html?" + urlencode(params)
+
+
+def map_url(lat: float, lon: float, title: str, facts: list[tuple[str, str]], colour: str) -> str:
+    """URL of the static 3D page (app/static/map3d.html, needs server.enableStaticServing)."""
+    from urllib.parse import urlencode
+    return "/app/static/map3d.html?" + urlencode({"lat": lat, "lon": lon, "colour": colour, "title": title,
+                                                  "facts": json.dumps(facts)})
