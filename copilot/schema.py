@@ -32,6 +32,9 @@ class ItemResult(BaseModel):
     evidence: list[Evidence] = []
     note: Optional[str] = None
     source_agent: Optional[str] = None
+    # docs/DEMO_WORKFLOW_SPEC.md §2: yellow = ai_estimate, green = confirmed_by_user / corrected_by_user
+    review_state: Optional[Literal["ai_estimate", "confirmed_by_user", "corrected_by_user"]] = None
+    acknowledged_evidence_refs: list[str] = []   # photo files / transcript segments seen when the human confirmed
 
 
 class Flag(BaseModel):

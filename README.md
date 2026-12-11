@@ -146,7 +146,7 @@ No new judging logic: the summary equals the all-at-once result on the same phot
   that contradicts a photo -> item `conflict`, both candidates as evidence, high flag. Photos can be added until
   Confirm (`reopen` a skipped step).
 - New part (roof, heating): add `parts/<part>.yaml` and register its pipeline in `copilot/guided/pipelines.py`.
-- API for the UI: `uvicorn copilot.guided.api:app --reload` (endpoint list in `copilot/guided/api.py`, docs at `/docs`).
+- API for the UI: `uvicorn copilot.guided.api:app --reload` (`/api/guided/...`, list in `copilot/guided/api.py`). Follows `docs/DEMO_WORKFLOW_SPEC.md`: every action returns `batch_delta` (same shape as `/ingest`), items carry `review_state` (yellow `ai_estimate` / green `confirmed_by_user`), the 0.70 confidence gate applies (`copilot/review.py`), and the summary has `finish_readiness`.
 - Terminal harness: `ELECTRICAL_OFFLINE=1 python -m copilot.guided demo old_house|modern_house|gaps` or
   `python -m copilot.guided interactive`.
 

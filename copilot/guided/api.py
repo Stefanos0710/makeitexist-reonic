@@ -3,15 +3,20 @@
 Run:  uvicorn copilot.guided.api:app --reload      (docs at http://127.0.0.1:8000/docs)
 Or mount the router in a bigger app:  app.include_router(router)
 
-  GET  /guided/parts                                   -> ["electrical", ...]
-  POST /guided/sessions            {"part": "electrical"}                 -> state
-  GET  /guided/sessions/{id}                                              -> state (current step, progress, steps)
-  POST /guided/sessions/{id}/photos  multipart: file, step_id?, force?   -> Feedback
-  POST /guided/sessions/{id}/answers {"step_id": ..., "value": ...}       -> {conflicts, next_step}
-  POST /guided/sessions/{id}/skip    {"step_id"?: ..., "reason"?: ...}    -> {next_step}
-  POST /guided/sessions/{id}/reopen  {"step_id": ...}                     -> state
-  GET  /guided/sessions/{id}/summary                                      -> items, flags, open_items, photos
-  POST /guided/sessions/{id}/confirm                                      -> summary, session locked
+Paths sit under /api like the shared project API (docs/DEMO_WORKFLOW_SPEC.md §4). Every photo / answer / skip
+response carries batch_delta {batch_id, affected_item_ids, new_flags, rejected_photos, new_conflicts,
+finish_readiness}, the same shape as POST /api/projects/{id}/ingest, so the Activity Toast works for both modes.
+Items carry review_state (ai_estimate = yellow, confirmed_by_user = green) and the 0.70 confidence gate applies.
+
+  GET  /api/guided/parts                                   -> ["electrical", ...]
+  POST /api/guided/sessions            {"part": "electrical"}                 -> state
+  GET  /api/guided/sessions/{id}                                              -> state (current step, progress, steps)
+  POST /api/guided/sessions/{id}/photos  multipart: file, step_id?, force?   -> Feedback
+  POST /api/guided/sessions/{id}/answers {"step_id": ..., "value": ...}       -> {conflicts, next_step}
+  POST /api/guided/sessions/{id}/skip    {"step_id"?: ..., "reason"?: ...}    -> {next_step}
+  POST /api/guided/sessions/{id}/reopen  {"step_id": ...}                     -> state
+  GET  /api/guided/sessions/{id}/summary                                      -> items, flags, open_items, photos
+  POST /api/guided/sessions/{id}/confirm                                      -> summary, session locked
 Sessions live in memory (hackathon scope). Uploads are stored in out/guided/<session_id>/.
 """
 from __future__ import annotations
@@ -27,11 +32,12 @@ from copilot.guided.spec import list_parts
 
 UPLOAD_DIR = Path("out/guided")
 SESSIONS: dict[str, GuidedSession] = {}
-router = APIRouter(prefix="/guided", tags=["guided capture"])
+router = APIRouter(prefix="/api/guided", tags=["guided capture"])
 
 
 class NewSession(BaseModel):
     part: str = "electrical"
+    project_id: Optional[str] = None     # link to the unified project store once it exists
     checklist_path: str = DEFAULT_CHECKLIST
 
 
@@ -74,6 +80,7 @@ def create(body: NewSession) -> dict:
     if body.part not in list_parts():
         raise HTTPException(404, f"unknown part {body.part}; have {list_parts()}")
     s = GuidedSession(body.part, checklist_path=body.checklist_path)
+    s.project_id = body.project_id
     SESSIONS[s.id] = s
     return s.state()
 

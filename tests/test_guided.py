@@ -10,6 +10,7 @@ from copilot.agents.base import VisitContext  # noqa: E402
 from copilot.agents.electrical import agent as electrical  # noqa: E402
 from copilot.guided.session import GuidedSession, SessionLocked  # noqa: E402
 from copilot.guided.spec import Step, list_parts, load_part  # noqa: E402
+from copilot.review import confidence_gate  # noqa: E402
 
 IMG = Path("data/images")
 WOOD_MIXED_2M, MODERN, UNCLEAR, TOO_FAR = (
@@ -192,7 +193,7 @@ def test_guided_result_equals_all_at_once_on_same_photos(files):
         photo(s, f, force=True)
     guided = s.summary()["items"]
     ctx = VisitContext(checklist_items=s.checklist, photos=[IMG / f for f in files])
-    once = {r.item_id: r for r in reversed(electrical.run(ctx).items)}
+    once = {r.item_id: r for r in reversed(confidence_gate(electrical.run(ctx).items))}
     for iid, r in once.items():
         assert guided[iid]["value"] == r.value and guided[iid]["status"] == r.status
 
@@ -230,22 +231,67 @@ def test_api_end_to_end(tmp_path, monkeypatch):
     import copilot.guided.api as api
     monkeypatch.setattr(api, "UPLOAD_DIR", tmp_path)
     c = TestClient(api.app)
-    assert "electrical" in c.get("/guided/parts").json()
-    sid = c.post("/guided/sessions", json={"part": "electrical"}).json()["session_id"]
+    assert "electrical" in c.get("/api/guided/parts").json()
+    sid = c.post("/api/guided/sessions", json={"part": "electrical"}).json()["session_id"]
 
     def up(name, **form):
-        return c.post(f"/guided/sessions/{sid}/photos", files={"file": (name, b"fake-jpeg", "image/jpeg")},
+        return c.post(f"/api/guided/sessions/{sid}/photos", files={"file": (name, b"fake-jpeg", "image/jpeg")},
                       data=form).json()
 
     assert up(ROOF)["status"] == "retake"
     assert up(MODERN)["status"] == "done"
     assert up(DIGITAL)["next_step"]["id"] == "hak"
-    assert c.post(f"/guided/sessions/{sid}/skip", json={"reason": "no access"}).json()["step_id"] == "hak"
-    r = c.post(f"/guided/sessions/{sid}/answers", json={"step_id": "q_meter_count", "value": "1"})
+    assert c.post(f"/api/guided/sessions/{sid}/skip", json={"reason": "no access"}).json()["step_id"] == "hak"
+    r = c.post(f"/api/guided/sessions/{sid}/answers", json={"step_id": "q_meter_count", "value": "1"})
     assert r.status_code == 200
-    assert c.post(f"/guided/sessions/{sid}/answers", json={"step_id": "q_meter_count", "value": "x"}).status_code == 422
-    summ = c.get(f"/guided/sessions/{sid}/summary").json()
+    assert c.post(f"/api/guided/sessions/{sid}/answers", json={"step_id": "q_meter_count", "value": "x"}).status_code == 422
+    summ = c.get(f"/api/guided/sessions/{sid}/summary").json()
     assert "Photo of the service connection box" in summ["open_items"]
-    assert c.post(f"/guided/sessions/{sid}/confirm").json()["confirmed"]
-    assert c.post(f"/guided/sessions/{sid}/skip", json={}).status_code == 409
-    assert c.get("/guided/sessions/nope").status_code == 404
+    assert c.post(f"/api/guided/sessions/{sid}/confirm").json()["confirmed"]
+    assert c.post(f"/api/guided/sessions/{sid}/skip", json={}).status_code == 409
+    assert c.get("/api/guided/sessions/nope").status_code == 404
+
+
+# ------------------------------------------------------------------ docs/DEMO_WORKFLOW_SPEC.md alignment
+def test_confidence_gate_leaves_low_confidence_answers_empty():
+    s = new()
+    photo(s, MODERN)
+    photo(s, DIGITAL)                                        # digital meter rule: confidence 0.6
+    change = by_title(s, s.summary())["Meter change needed?"]
+    assert change["status"] == "needs_human" and change["value"] is None
+    assert "not pre-selected" in change["note"] and "'No'" in change["note"]
+
+
+def test_ai_items_are_yellow_and_answers_are_green():
+    s = new()
+    photo(s, OLD_SCREW)
+    s.answer("q_meter_count", "1")                           # photo says 1 too: no new info, stays AI
+    out = by_title(s, s.summary())
+    assert out["Meter cabinet replacement"]["review_state"] == "ai_estimate"
+    s2 = new()
+    s2.answer("q_meter_location", "garage")
+    assert by_title(s2, s2.summary())["Meter location"]["review_state"] == "confirmed_by_user"
+
+
+def test_every_action_returns_a_batch_delta():
+    s = new()
+    fb = photo(s, ROOF)
+    assert fb.batch_delta["rejected_photos"][0]["file"] == ROOF
+    assert fb.batch_delta["affected_item_ids"] == []
+    fb = photo(s, OLD_SCREW)
+    d = fb.batch_delta
+    assert d["affected_item_ids"] and any("wooden board" in f["text"].lower() for f in d["new_flags"])
+    assert d["batch_id"].endswith("-2")
+    photo(s, WOOD_MIXED_2M, step_id="cabinet_overview", force=True)
+    r = s.answer("q_meter_count", "1")
+    assert r["batch_delta"]["new_conflicts"]
+
+
+def test_finish_readiness_lists_what_blocks():
+    s = new()
+    photo(s, MODERN)
+    s.skip("meter_closeup", "locked")
+    fr = s.summary()["finish_readiness"]
+    assert fr["ready"] is False
+    reasons = " ".join(r for b in fr["blocking_sections"] for r in b["reasons"])
+    assert "needs a human check" in reasons

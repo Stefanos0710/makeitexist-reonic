@@ -28,6 +28,7 @@ from copilot.agents.base import VisitContext
 from copilot.checklist import FlatItem, flatten, load_checklist
 from copilot.guided.pipelines import PIPELINES
 from copilot.guided.spec import PartSpec, Step, all_hold, load_part
+from copilot.review import confidence_gate, finish_readiness
 from copilot.schema import Evidence, Flag, ItemResult
 
 DEFAULT_CHECKLIST = "data/checklist.example.en.json"
@@ -49,8 +50,9 @@ class Feedback(BaseModel):
     missing: list[str] = []          # hard needs still open for this step
     can_force: bool = False          # UI may offer "use this photo anyway"
     moved_to: Optional[str] = None   # photo fitted another step better and was saved there
-    observation: dict = {}           # raw observation (description, photo_type, bbox if the vision step adds one)
+    observation: dict = {}           # raw observation (description, photo_type, regions with boxes)
     next_step: Optional[dict] = None
+    batch_delta: dict = {}           # same shape as POST /api/projects/{id}/ingest (docs/DEMO_WORKFLOW_SPEC.md §4)
 
 
 @dataclass
@@ -69,7 +71,7 @@ class Conflict:
     photo_value: Any
     answer_value: Any
     step_id: str
-    photo_files: list[str]
+    photo_files: list[dict]   # aggregate() source refs: {"file", "region"?, "box"?, "note"?}
 
 
 class SessionLocked(RuntimeError):
@@ -90,6 +92,7 @@ class GuidedSession:
     skipped: dict[str, str] = field(default_factory=dict)
     gaps: dict[str, list[str]] = field(default_factory=dict)
     confirmed: bool = False
+    project_id: str | None = None
 
     def __post_init__(self):
         self.spec: PartSpec = load_part(self.part)
@@ -98,6 +101,7 @@ class GuidedSession:
         self._facts: dict = {}
         self._sources: dict = {}
         self._conflicts: list[Conflict] = []
+        self._batch = 0
         self._recompute()
 
     # ------------------------------------------------------------------ state
@@ -117,6 +121,7 @@ class GuidedSession:
         obs = [p.obs for p in self.accepted()]
         facts, sources = self.pipeline.facts(obs)
         self._conflicts = []
+        self._answered_facts: set[str] = set()
         for s in self.spec.steps:
             if s.kind != "question" or s.id not in self.answers:
                 continue
@@ -127,6 +132,7 @@ class GuidedSession:
                 elif seen is None:
                     facts[fact] = val
                     sources[fact] = []
+                    self._answered_facts.add(fact)
         self._facts, self._sources = facts, sources
 
     @staticmethod
@@ -185,7 +191,8 @@ class GuidedSession:
         cur = self.current()
         steps = [self.step_view(s) for s in self.spec.steps]
         active = [v for v in steps if v["status"] != "inactive"]
-        return {"session_id": self.id, "part": self.part, "title": self.spec.title, "confirmed": self.confirmed,
+        return {"session_id": self.id, "project_id": self.project_id, "part": self.part, "title": self.spec.title,
+                "confirmed": self.confirmed,
                 "current": self.step_view(cur) if cur else None,
                 "progress": {"done": sum(v["status"] not in ("todo",) for v in active), "total": len(active)},
                 "steps": steps}
@@ -195,9 +202,33 @@ class GuidedSession:
         if self.confirmed:
             raise SessionLocked("session already confirmed")
 
+    def _snapshot(self) -> dict:
+        out = self.summary()
+        return {"items": {k: (v["status"], repr(v["value"])) for k, v in out["items"].items()},
+                "flags": {f["text"] for f in out["flags"]}, "out": out, "n_photos": len(self.photos)}
+
+    def _delta(self, before: dict) -> dict:
+        """What changed with this action -> the UI's Activity Toast / Review Sheet shows only these items."""
+        after = self._snapshot()
+        changed = sorted(k for k, v in after["items"].items() if before["items"].get(k) != v)
+        self._batch += 1
+        return {"batch_id": f"{self.id}-{self._batch}",
+                "affected_item_ids": changed,
+                "new_flags": [f for f in after["out"]["flags"] if f["text"] not in before["flags"]],
+                "rejected_photos": [{"file": p.file, "reason": p.reason, "step_id": p.step_id}
+                                    for p in self.photos[before["n_photos"]:] if not p.accepted],
+                "new_conflicts": [k for k in changed if after["items"][k][0] == "conflict"],
+                "finish_readiness": after["out"]["finish_readiness"]}
+
     def submit_photo(self, path: str | Path, step_id: str | None = None, force: bool = False) -> Feedback:
-        """Check one photo against a step (default: the current one) and store it."""
+        """Check one photo against a step (default: the current one) and store it. Response carries batch_delta."""
         self._check_open()
+        before = self._snapshot()
+        fb = self._submit_photo(path, step_id, force)
+        fb.batch_delta = self._delta(before)
+        return fb
+
+    def _submit_photo(self, path, step_id, force) -> Feedback:
         path = Path(path)
         s = self.spec.step(step_id) if step_id else self.current()
         if s is None:
@@ -271,6 +302,7 @@ class GuidedSession:
 
     def answer(self, step_id: str, value) -> dict:
         self._check_open()
+        before = self._snapshot()
         s = self.spec.step(step_id)
         if s.kind != "question":
             raise ValueError(f"step '{step_id}' is not a question")
@@ -279,7 +311,8 @@ class GuidedSession:
         self._recompute()
         conflicts = [c for c in self._conflicts if c.step_id == step_id]
         return {"step_id": step_id, "value": self.answers[step_id],
-                "conflicts": [self._conflict_text(c) for c in conflicts], "next_step": self._next_view()}
+                "conflicts": [self._conflict_text(c) for c in conflicts], "next_step": self._next_view(),
+                "batch_delta": self._delta(before)}
 
     @staticmethod
     def _parse_answer(s: Step, value):
@@ -314,8 +347,10 @@ class GuidedSession:
         s = self.spec.step(step_id) if step_id else self.current()
         if s is None:
             raise ValueError("nothing to skip")
+        before = self._snapshot()
         self.skipped[s.id] = reason or s.skip_label or "Skipped on site"
-        return {"step_id": s.id, "reason": self.skipped[s.id], "next_step": self._next_view()}
+        return {"step_id": s.id, "reason": self.skipped[s.id], "next_step": self._next_view(),
+                "batch_delta": self._delta(before)}
 
     def reopen(self, step_id: str) -> dict:
         """Undo a skip / gap so more photos can be added to that step before confirming."""
@@ -357,8 +392,11 @@ class GuidedSession:
             if s.kind == "question" and s.id in self.answers:
                 ev = Evidence(type="user", quote=f"{s.render(self._facts)} -> {self.answers[s.id]}",
                               source_agent=f"guided.{self.part}")
+                from_answer = bool(set(self._answer_facts(s, self.answers[s.id])) & self._answered_facts)
                 for r in ensure_titles(ensure, s.items):
                     r.evidence = [*r.evidence, ev]
+                    if from_answer and r.status == "filled":   # the consultant said it on site: green, not yellow
+                        r.review_state = "confirmed_by_user"
             if s.id in self.skipped:
                 reason = self.skipped[s.id]
                 for r in ensure_titles(ensure, s.items):
@@ -373,7 +411,8 @@ class GuidedSession:
 
         for c in self._conflicts:
             s = self.spec.step(c.step_id)
-            ev = [Evidence(type="photo", file=f, source_agent=self.part) for f in c.photo_files]
+            ev = [Evidence(type="photo", file=ref["file"], region=ref.get("region"), box=ref.get("box"),
+                           quote=ref.get("note"), source_agent=self.part) for ref in c.photo_files]
             ev.append(Evidence(type="user", quote=f"{s.render(self._facts)} -> {self.answers[s.id]}",
                                source_agent=f"guided.{self.part}"))
             ids = [i for t in s.items for i in ids_of.get(t, [])]
@@ -383,8 +422,10 @@ class GuidedSession:
                 r.evidence = [*r.evidence, *ev]
             flags.append(Flag(level="high", text=self._conflict_text(c), item_ids=ids, evidence=ev))
 
+        items = {r.item_id: r for r in confidence_gate(list(items.values()))}
         open_items = sorted({title_of.get(r.item_id, r.item_id) for r in items.values() if r.status != "filled"})
         return {"session_id": self.id, "part": self.part, "confirmed": self.confirmed,
+                "finish_readiness": finish_readiness(items, self.checklist, flags, only_item_ids=set(items)),
                 "items": {k: v.model_dump() for k, v in items.items()},
                 "flags": [f.model_dump() for f in flags],
                 "open_items": open_items,
