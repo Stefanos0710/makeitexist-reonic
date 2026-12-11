@@ -5,6 +5,11 @@ export { StatusBadge, ConfidenceChip, type ReviewStatus } from "./components/Sta
 export { SectionCard, type SectionCardProps } from "./components/SectionCard";
 export { CalloutBanner, type CalloutBannerProps, type CalloutTone } from "./components/CalloutBanner";
 export { OptionTile, type OptionTileProps } from "./components/OptionTile";
-export { ChecklistRow, type ChecklistRowProps, type ConflictChoice } from "./components/ChecklistRow";
+export {
+  ChecklistRow,
+  type ChecklistRowProps,
+  type ConflictChoice,
+  type FieldInputKind,
+} from "./components/ChecklistRow";
 export { ToastDock, type ToastItem, type ToastKind } from "./components/ToastDock";
 export { ReviewSheet, type ReviewSheetProps } from "./components/ReviewSheet";

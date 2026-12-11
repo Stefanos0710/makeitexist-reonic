@@ -14,7 +14,9 @@ export type CalloutTone = "danger" | "gold" | "navy";
 export interface CalloutBannerProps {
   tone?: CalloutTone;
   title: string;
-  summary: string;
+  summary?: string;
+  /** Compact scannable chips so the user grasps the issue without reading a paragraph */
+  tags?: string[];
   details?: string;
   actionLabel?: string;
   actionDoneLabel?: string;
@@ -24,13 +26,14 @@ export interface CalloutBannerProps {
 
 const TONE_STYLES: Record<
   CalloutTone,
-  { wrapper: string; iconBg: string; title: string; body: string; icon: React.ReactNode }
+  { wrapper: string; iconBg: string; title: string; body: string; tag: string; icon: React.ReactNode }
 > = {
   danger: {
     wrapper: "bg-[#FEE8E8] border-[#DC2626] text-[#7F1D1D]",
     iconBg: "bg-[#DC2626] text-white",
     title: "text-[#991B1B]",
     body: "text-[#7F1D1D]",
+    tag: "bg-white border-[#F8B4B4] text-[#991B1B]",
     icon: <ShieldWarning size={22} weight="bold" />,
   },
   gold: {
@@ -38,6 +41,7 @@ const TONE_STYLES: Record<
     iconBg: "bg-[#FFC043] text-[#071B71]",
     title: "text-[#071B71]",
     body: "text-[#5C3D00]",
+    tag: "bg-white border-[#F3C85C] text-[#071B71]",
     icon: <CubeFocus size={22} weight="bold" />,
   },
   navy: {
@@ -45,18 +49,20 @@ const TONE_STYLES: Record<
     iconBg: "bg-[#FFC043] text-[#071B71]",
     title: "text-white",
     body: "text-[#D4DFFA]",
+    tag: "bg-[#071B71] border-[#314BC2] text-[#FFC043]",
     icon: <Info size={22} weight="bold" />,
   },
 };
 
 /**
- * High-visibility callout banner for critical flags (e.g. outdated electrical cabinet,
- * 360° exterior capture prompt) with expandable `?` details and one-tap note append.
+ * High-visibility callout banner with compact visual tags, expandable `?` technical details,
+ * and one-tap note append.
  */
 export const CalloutBanner: React.FC<CalloutBannerProps> = ({
   tone = "danger",
   title,
   summary,
+  tags,
   details,
   actionLabel,
   actionDoneLabel = "Added to notes",
@@ -68,7 +74,7 @@ export const CalloutBanner: React.FC<CalloutBannerProps> = ({
   const style = TONE_STYLES[tone];
 
   return (
-    <div className={`rounded-2xl border-2 p-3.5 sm:p-4 ${style.wrapper} ${className}`}>
+    <div className={`rounded-2xl border-2 p-3.5 ${style.wrapper} ${className}`}>
       <div className="flex items-start gap-3">
         <span
           className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${style.iconBg}`}
@@ -89,7 +95,7 @@ export const CalloutBanner: React.FC<CalloutBannerProps> = ({
                 className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 transition ${
                   tone === "navy"
                     ? "border-[#314BC2] bg-[#071B71] text-[#FFC043] hover:bg-[#1C36AD]"
-                    : "border-current/25 bg-white/80 text-current hover:bg-white"
+                    : "border-current/25 bg-white/85 text-current hover:bg-white"
                 }`}
               >
                 <Question size={18} weight="bold" />
@@ -97,9 +103,24 @@ export const CalloutBanner: React.FC<CalloutBannerProps> = ({
             )}
           </div>
 
-          <p className={`mt-1 text-xs leading-relaxed font-semibold ${style.body}`}>
-            {summary}
-          </p>
+          {tags && tags.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {tags.map((t) => (
+                <span
+                  key={t}
+                  className={`rounded-lg border-2 px-2 py-0.5 text-[11px] font-extrabold ${style.tag}`}
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {summary && (
+            <p className={`mt-1.5 text-xs leading-relaxed font-semibold ${style.body}`}>
+              {summary}
+            </p>
+          )}
 
           {showDetails && details && (
             <div
