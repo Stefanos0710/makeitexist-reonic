@@ -37,8 +37,9 @@ class ItemResult(BaseModel):
     evidence: list[Evidence] = []
     note: Optional[str] = None
     source_agent: Optional[str] = None
-    # spec section 2/4: set by the API / UI on human review; agents leave the defaults
-    review_state: ReviewState = "ai_estimate"
+    # docs/DEMO_WORKFLOW_SPEC.md section 2: yellow = ai_estimate, green = confirmed_by_user / corrected_by_user.
+    # Agents leave it None; copilot/review.py sets ai_estimate on filled AI answers, the API sets the human states.
+    review_state: Optional[ReviewState] = None
     acknowledged_evidence_refs: list[str] = []   # photo files / transcript segments the human saw when confirming
 
 

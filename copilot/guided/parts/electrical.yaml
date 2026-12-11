@@ -1,0 +1,163 @@
+# Guided capture, electrical part. The sales rep doesn't need to know electrics: the app asks for one photo at a
+# time, checks it right away and moves on. Steps are data: add roof.yaml / heating.yaml with the same shape.
+#
+# Step fields
+#   id, kind: photo | question, title, prompt (what the screen says), hint (how to take it), example (image path or null)
+#   when:            step is only active if these conditions hold on the visit facts (dynamic branching).
+#                    Same condition syntax as copilot/rules/engine.py, plus not_in / not_null.
+#   done_if:         step counts as already done if these facts hold (e.g. fuses already visible on the cabinet photo)
+#   optional:        true -> "next" is offered without a photo; never blocks the flow
+#   photo steps:
+#     expect:        accepted photo_type values (null = any photo)
+#     wrong_subject: {photo_type: message} specific retake messages
+#     retake_on:     quality issues that block the photo (ask for a retake right away)
+#     warn_on:       quality issues that are reported but don't block
+#     need:          observation conditions; each needs at least one accepted photo where it holds.
+#                    hard need -> "need more", soft (optional: true) -> tip only
+#     max_tries:     after this many photos the step closes with gaps (flagged, never invented)
+#     items:         checklist item titles this step feeds (skip -> these become needs_human)
+#   question steps:
+#     answer: {type: choice|multi|int|text, options: [...]} ; fact: fact name the answer sets
+#     map: {answer option: fact value}  (multi: each picked option sets its own fact to true)
+
+part: electrical
+title: Electrical
+pipeline: electrical
+steps:
+  - id: cabinet_overview
+    kind: photo
+    title: Meter cabinet, whole
+    prompt: "Open the meter cabinet door and take one photo that shows the whole cabinet."
+    hint: "Step back until all four edges are in the frame. Door fully open, no flash."
+    example: null
+    expect: [meter_cabinet_open]
+    wrong_subject:
+      meter_cabinet_closed: "The cabinet door looks closed. Please open it and take the photo again."
+      meter_closeup: "That's a close-up of the meter. We'll need it in the next step, but first take the whole cabinet."
+    retake_on: [blur, too_far, obstructed, too_dark]
+    warn_on: [finger_or_object, reflection, too_bright]
+    need:
+      - {field: board_material, not_in: [unknown], missing: "I can't see what the components are mounted on (wooden board or modern enclosure). Take one more photo that shows the back panel."}
+      - {field: free_meter_space, not_null: true, missing: "I can't tell if there is a free meter place. Take a photo that shows empty slots or blank covers.", optional: true}
+    max_tries: 3
+    items: ["Photos of the meter cabinet", "Meter cabinet replacement"]
+
+  - id: meter_closeup
+    kind: photo
+    title: Meter close-up
+    prompt: "Take a close-up of the meter so the numbers on the display or counter can be read."
+    hint: "Hold the phone at a slight angle to avoid reflections. Fill the frame with the meter."
+    example: null
+    expect: [meter_closeup]
+    wrong_subject:
+      meter_cabinet_open: "That's the whole cabinet again. Please get closer to the meter itself."
+    retake_on: [blur, reflection, too_dark, too_far]
+    warn_on: [finger_or_object]
+    need:
+      - {field: meter_reading_kwh, not_null: true, missing: "The meter reading isn't readable yet. Get closer and avoid the glare."}
+      - {field: meter_number, not_null: true, missing: "Tip: if the meter number (e.g. 1EMH...) is printed on the meter, include it.", optional: true}
+    max_tries: 3
+    items: ["Photo of meter 1.8.0 (readable meter number and reading)", "Meter number", "Meter change needed?"]
+
+  - id: second_meter_closeup
+    kind: photo
+    title: Second meter close-up
+    when: [{fact: meter_count, gte: 2}]
+    prompt: "There are {meter_count} meters in the cabinet. Please take a close-up of the second meter too."
+    hint: "Same as before: readable numbers, no glare."
+    example: null
+    expect: [meter_closeup]
+    retake_on: [blur, reflection, too_dark]
+    need:
+      - {field: meter_reading_kwh, not_null: true, missing: "The second meter's reading isn't readable yet."}
+    max_tries: 2
+    optional: true
+    items: ["If meters are merged: both meter numbers", "Meters need merging?"]
+
+  - id: fuses
+    kind: photo
+    title: Fuses
+    done_if: [{fact: fuse_type, not_in: [null, none_visible]}]
+    prompt: "Take a photo of the fuses from the front."
+    hint: "The row of fuses or circuit breakers, straight on."
+    example: null
+    expect: [meter_cabinet_open, other_electrical]
+    retake_on: [blur, too_dark]
+    need:
+      - {field: fuse_type, not_in: [none_visible], missing: "I can't see the fuses yet. Take the photo straight onto the fuse row."}
+    max_tries: 2
+    items: ["Meter cabinet replacement"]
+
+  - id: wall_space
+    kind: photo
+    title: Wall around the cabinet
+    when: [{fact: fuse_type, in: [screw, mixed]}]
+    prompt: "Old screw-in fuses: the cabinet will probably be replaced. Take a photo of the wall around it, so the installer sees if a bigger cabinet fits."
+    hint: "Step back two metres. Include the floor and ceiling if you can."
+    example: null
+    expect: null
+    retake_on: [blur, too_dark]
+    max_tries: 2
+    optional: true
+    items: []
+
+  - id: hak
+    kind: photo
+    title: Service connection box (HAK)
+    prompt: "Find the grey service connection box (usually in the basement, where the power cable enters the house) and take a photo. Do NOT open the cover."
+    hint: "The box is sealed by the grid operator. A photo of the closed box is fine."
+    example: null
+    expect: [service_connection_box]
+    wrong_subject:
+      meter_cabinet_open: "That's the meter cabinet. The service connection box is a separate, usually grey, sealed box where the cable enters the house."
+    retake_on: [blur]
+    warn_on: [too_dark, finger_or_object]
+    max_tries: 2
+    skip_label: "Can't find the service connection box"
+    items: ["Photo of the service connection box"]
+
+  - id: hak_label
+    kind: photo
+    title: Main fuse label
+    when:
+      - {fact: hak_photo, equals: true}
+      - {fact: main_fuse_a, is_null: true}
+    prompt: "Is there a label with the main fuse rating (e.g. '63 A') on or next to the box? If yes, photograph it. Don't open the cover."
+    hint: "If there is no label, tap 'No label'. We'll leave it for the electrician instead of guessing."
+    example: null
+    expect: [service_connection_box, other_electrical]
+    retake_on: [blur]
+    need:
+      - {field: main_fuse_a, not_null: true, missing: "No fuse rating readable on this photo. That's fine: tap 'No label' and the electrician will check."}
+    max_tries: 2
+    optional: true
+    skip_label: "No label"
+    items: []
+
+  - id: q_meter_count
+    kind: question
+    title: Number of meters
+    prompt: "How many electricity meters does the house have?"
+    hint: "You can answer by voice."
+    answer: {type: choice, options: ["1", "2", "3 or more"]}
+    fact: meter_count
+    map: {"1": 1, "2": 2, "3 or more": 3}
+    items: ["Meters need merging?"]
+
+  - id: q_meter_location
+    kind: question
+    title: Meter location
+    when: [{fact: meter_location, is_null: true}]
+    prompt: "Where is the meter cabinet? (e.g. basement, hallway, garage)"
+    answer: {type: text}
+    fact: meter_location
+    items: ["Meter location"]
+
+  - id: q_planned_loads
+    kind: question
+    title: Planned big loads
+    prompt: "Is a wallbox or a heat pump planned (now or later)?"
+    hint: "Pick all that apply."
+    answer: {type: multi, options: ["Wallbox", "Heat pump", "Neither"]}
+    map: {"Wallbox": planned_wallbox, "Heat pump": planned_heat_pump}
+    items: []

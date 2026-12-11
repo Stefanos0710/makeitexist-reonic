@@ -69,8 +69,10 @@ Every agent returns `ItemResult` from [`copilot/schema.py`](copilot/schema.py):
 Team rules from [`docs/DEMO_WORKFLOW_SPEC.md`](docs/DEMO_WORKFLOW_SPEC.md) that the contract carries:
 - **Confidence gate 0.70** (`CONFIDENCE_GATE`): below it don't pre-select. `value=None`, `needs_human`, top-2
   candidates in the note. The YAML rule engine applies it automatically (`engine.gate`).
-- `ItemResult.review_state` (`ai_estimate` | `confirmed_by_user` | `corrected_by_user`) and
-  `acknowledged_evidence_refs` are set by the API on human review; agents leave the defaults.
+- `ItemResult.review_state` (`ai_estimate` | `confirmed_by_user` | `corrected_by_user`, default `None`) and
+  `acknowledged_evidence_refs`: agents leave them empty. `copilot/review.confidence_gate` marks filled AI answers
+  `ai_estimate` (yellow) and gates non-rule items too; the API sets the human states (green) on review.
+  `copilot/review.finish_readiness` is the shared Finish gate.
 - `Flag.code` (stable id for the UI, e.g. `outdated_cabinet`, `retake_photo`), `Flag.explanation` (the "?" details),
   `Flag.append_note = {item_id, text}` (1-tap "Add to further notes"). `level: high` = critical, must be acknowledged
   before Finish.
@@ -156,6 +158,27 @@ yet. Results are cached in `out/cache/` per model and prompt version (a prompt c
 
 **Any agent can use this:** set `region` / `box` (0-1 fractions, `[x_min, y_min, x_max, y_max]`) on your photo
 `Evidence` and `copilot.annotate.annotate(photos, items, flags)` draws it.
+
+## Guided capture mode (step by step)
+
+Two input modes share one pipeline. **All at once**: upload everything, the agents fill the checklist.
+**Guided**: the consultant picks a part (electrical first) and the app turns the checklist into a photo guide,
+one step at a time. Each photo is checked right away (right subject? quality? does it show what we need?), then
+the part's normal pipeline (vision -> aggregate -> YAML rules) re-runs, so later steps branch on what was seen.
+No new judging logic: the summary equals the all-at-once result on the same photos (tested).
+
+- Steps are data: `copilot/guided/parts/electrical.yaml` (prompt, hint, expected photo type, retake/warn quality
+  issues, needs, branching `when`, `done_if`, max tries, linked checklist items, short questions).
+  Electrical flow: whole cabinet -> meter close-up -> [2nd meter if 2 meters] -> fuses (auto-done if visible)
+  -> [wall around cabinet if screw fuses] -> service connection box, cover closed -> [fuse label if rating unknown]
+  -> meter count / location / planned wallbox + heat pump.
+- Never invents: "Can't find it" -> needs_human + flag; step out of tries -> closed with gaps + flag; an answer
+  that contradicts a photo -> item `conflict`, both candidates as evidence, high flag. Photos can be added until
+  Confirm (`reopen` a skipped step).
+- New part (roof, heating): add `parts/<part>.yaml` and register its pipeline in `copilot/guided/pipelines.py`.
+- API for the UI: `uvicorn copilot.guided.api:app --reload` (`/api/guided/...`, list in `copilot/guided/api.py`). Follows `docs/DEMO_WORKFLOW_SPEC.md`: every action returns `batch_delta` (same shape as `/ingest`), items carry `review_state` (yellow `ai_estimate` / green `confirmed_by_user`), the 0.70 confidence gate applies (`copilot/review.py`), and the summary has `finish_readiness`.
+- Terminal harness: `ELECTRICAL_OFFLINE=1 python -m copilot.guided demo old_house|modern_house|gaps` or
+  `python -m copilot.guided interactive`.
 
 ## Testing
 Our own synthetic site visits live in `eval/cases/` (photos + transcript + expected answers decided up front).

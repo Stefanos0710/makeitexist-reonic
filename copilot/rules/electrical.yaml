@@ -169,6 +169,22 @@ rules:
     then:
       flag: {level: low, text: "Meter cabinet photographed from too far / partly hidden. Retake close up with the door fully open."}
 
+  # ---------------- Planned big loads (facts from the guided capture questions / voice agent)
+  - id: planned_heat_pump_fuse_unknown
+    when: [{fact: planned_heat_pump, equals: true}, {fact: main_fuse_a, is_null: true}]
+    then:
+      flag: {level: medium, text: "Heat pump planned but the main fuse rating is unknown: an electrician must check the grid connection before quoting."}
+
+  - id: planned_load_small_fuse
+    when: [{fact: planned_heat_pump, equals: true}, {fact: main_fuse_a, lt: 50}]
+    then:
+      flag: {level: high, text: "Heat pump planned with a {main_fuse_a} A main fuse: likely too small. Grid operator request needed."}
+
+  - id: planned_wallbox_fuse_small
+    when: [{fact: planned_wallbox, equals: true}, {fact: main_fuse_a, lt: 50}]
+    then:
+      flag: {level: medium, text: "Wallbox planned with a {main_fuse_a} A main fuse: load management needed."}
+
   # ---------------- Pipeline health
   - id: vision_failed
     when: [{fact: vision_failed, equals: true}]
