@@ -65,3 +65,15 @@ def test_bad_photo_names_are_refused():
     pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
     assert c.post(f"/api/projects/{pid}/ingest", data={"demo_photos": json.dumps(["../.env"])}).status_code == 400
     assert c.get("/api/photos/..%2F.env").status_code in (400, 404)
+
+
+def test_bulk_upload_of_demo_photos_keeps_their_labels():
+    """Beat 6 offline: photos picked from data/images in the file picker are recognised by name + bytes."""
+    pid = c.post("/api/projects", json={"name": "Bulk", "mode": "offline"}).json()["id"]
+    names = ["img_lzqddulzqddulzqd.jpg", "img_jqbxgmjqbxgmjqbx.jpg", "img_5cq8xi5cq8xi5cq8.jpg"]
+    files = [("files", (n, open(f"data/images/{n}", "rb").read(), "image/jpeg")) for n in names]
+    r = c.post(f"/api/projects/{pid}/ingest", files=files)
+    assert r.status_code == 200, r.text
+    d = r.json()["batch_delta"]
+    assert d["source"] == "photos_bulk" and d["photos"] == names and d["affected_item_ids"]
+    assert any(i["value"] for i in _items(r.json(), "How is hot water supplied?"))

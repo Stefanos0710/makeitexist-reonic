@@ -205,8 +205,10 @@ export const VisitApp: React.FC = () => {
       const res = await api.ingest(project.id, { ...shot, replaces });
       setProject(res);
       const d = res.batch_delta;
+      const nothingNew = !d.affected_item_ids.length && !d.new_flags.length && !d.rejected_photos.length && !d.new_conflicts.length;
       setToasts((t) => [
-        { id: d.batch_id, kind: TOAST_KIND[d.toast_kind], title: d.toast_title, subtitle: d.toast_subtitle, delta: d },
+        // AGENTS.md: a toast is only an open review task, never a plain "photo added"
+        ...(nothingNew ? [] : [{ id: d.batch_id, kind: TOAST_KIND[d.toast_kind], title: d.toast_title, subtitle: d.toast_subtitle, delta: d }]),
         ...t.filter((x) => x.id !== tmp),
       ]);
     } catch (e) {
@@ -473,7 +475,9 @@ const BatchSheet: React.FC<SheetProps> = (p) => {
       p.onDone();
     };
     return (
-      <ReviewSheet open eyebrow="Electrical · critical" title="Meter cabinet check" subtitle={`${flagged.length + others.length} items from this photo`}
+      <ReviewSheet open eyebrow={f.code === "outdated_cabinet" ? "Electrical · critical" : "Critical finding"}
+        title={f.code === "outdated_cabinet" ? "Meter cabinet check" : "Check before planning"}
+        subtitle={`${flagged.length + others.length} items from ${d.photos.length > 1 ? `${d.photos.length} photos` : "this photo"}`}
         onCompactToToast={p.onMinimize} onQuickCamera={() => p.onCamera()}
         footer={
           <div className="flex gap-2">
@@ -522,7 +526,7 @@ const BatchSheet: React.FC<SheetProps> = (p) => {
     p.onDone();
   };
   return (
-    <ReviewSheet open eyebrow={d.toast_kind === "conflict" ? "Conflict" : "From this photo"} title={d.toast_title}
+    <ReviewSheet open eyebrow={d.toast_kind === "conflict" ? "Conflict" : d.photos.length > 1 ? `From ${d.photos.length} photos` : "From this photo"} title={d.toast_title}
       subtitle={d.toast_kind === "conflict" ? "Transcript and photo disagree: pick the right one" : "Check the AI answers (yellow). Edit anything that is wrong."}
       onCompactToToast={p.onMinimize} onQuickCamera={() => p.onCamera()}
       footer={
@@ -539,7 +543,7 @@ const BatchSheet: React.FC<SheetProps> = (p) => {
       )}
       {d.photos.map((file) => <PhotoWithBoxes key={file} file={file} evidence={evidence} tone="green" caption={labels[file]?.description} />)}
       {uniqueByTitle(rows).map((it) => <ItemRow key={it.id} it={it} onReview={p.onReview} />)}
-      {!rows.length && <p className="text-sm font-semibold text-[#586A9C]">Nothing new from this photo.</p>}
+      {!rows.length && <p className="text-sm font-semibold text-[#586A9C]">Nothing new from {d.photos.length > 1 ? "these photos" : "this photo"}.</p>}
     </ReviewSheet>
   );
 };

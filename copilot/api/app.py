@@ -188,9 +188,16 @@ async def ingest(pid: str, files: list[UploadFile] = File(default=[]), demo_phot
         ext = Path(f.filename or "x.jpg").suffix.lower()
         if ext not in (".jpg", ".jpeg", ".png"):
             raise HTTPException(400, "jpg or png only")
+        data = await f.read()
+        # a picked copy of a demo photo (e.g. bulk upload from data/images) keeps its name, so offline labels
+        # and the live vision cache still apply to it
+        known = IMAGES / Path(f.filename or "").name
+        if SAFE.match(known.name) and known.is_file() and known.read_bytes() == data:
+            new.append(known)
+            continue
         folder.mkdir(parents=True, exist_ok=True)
         dest = folder / f"upload_{uuid.uuid4().hex[:8]}{ext}"
-        dest.write_bytes(await f.read())
+        dest.write_bytes(data)
         new.append(dest)
     for name in json.loads(demo_photos or "[]"):
         new.append(_photo_path(name))
@@ -239,7 +246,7 @@ def _batch_delta(p: Project, new, affected, new_flags, rejected, conflicts) -> d
         segs = sorted({p.by_id[i].segment for i in affected if i in p.by_id})
         kind = "review"
         title = (f"{segs[0]} · {len(titles)} filled" if len(segs) == 1 else f"{len(titles)} items filled") \
-            if titles else "Photo added · nothing new"
+            if titles else (f"{len(new)} photos added" if len(new) > 1 else "Photo added") + " · nothing new"
         sub = ", ".join(titles[:3]) + ("…" if len(titles) > 3 else "") if titles else "Tap to review"
     return {"batch_id": f"{p.id}-{p.batches}", "source": "photo" if len(new) == 1 else "photos_bulk",
             "photos": [n.name for n in new], "toast_kind": kind, "toast_title": title, "toast_subtitle": sub,
