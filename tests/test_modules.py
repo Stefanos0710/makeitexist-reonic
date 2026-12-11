@@ -612,3 +612,33 @@ def test_model3d_pack_references_heights_to_the_ground_around_the_house():
     out = model3d.pack(lifted, inside, __import__("PIL.Image", fromlist=["Image"]).new("RGB", (120, 120)), 0.0, {"w": 120, "h": 120}, px, (-5, -4, 5, 4), segs)
     h = np.frombuffer(base64.b64decode(out["heights_b64"]), dtype="<i2").reshape(120, 120) / 100
     assert abs(out["ground_local_offset_m"] - 3.0) < 0.1 and abs(h.max() - 8.0) < 0.2 and len(out["faces"]) == 2
+
+
+# ---------- lod2_3d: exact LoD2 solids around the address ----------
+def _solid(bid, lng, lat, w=0.0001):
+    ring = [[lng, lat, 500.0], [lng + w, lat, 500.0], [lng + w, lat + w, 500.0], [lng, lat + w, 500.0], [lng, lat, 500.0]]
+    return {"id": bid, "function": "x", "roof_form": "Gable roof", "ground_z": 500.0,
+            "surfaces": [{"t": "ground", "rings": [ring]}, {"t": "roof", "rings": [[[p[0], p[1], 508.0] for p in ring]]}]}
+
+
+def _geo(lat, lng, hint=None):
+    from maps_agent.geocode import Geo
+    return Geo(lat=lat, lng=lng, formatted="Teststr. 1, München", plz="80331", city="München", state="Bayern", street="Teststr.", number="1", precise=True, hint=hint)
+
+
+def test_lod2_3d_picks_building_under_the_point_and_reports_ground(monkeypatch, tmp_path):
+    import asyncio
+    from maps_agent import lod2_3d
+    a, b = _solid("A", 11.5, 48.1), _solid("B", 11.5005, 48.1)
+    monkeypatch.setattr(lod2_3d, "load", lambda lat, lng: [a, b])
+    out = asyncio.run(lod2_3d.fetch(None, (_geo(48.10005, 11.50005), None)))
+    assert out["target_id"] == "A" and out["ground_z"] == 500.0 and len(out["buildings"]) >= 1
+
+
+def test_lod2_3d_without_imported_data_is_missing_with_import_hint(monkeypatch):
+    import asyncio
+    from maps_agent import contract, lod2_3d
+    monkeypatch.setattr(lod2_3d, "load", lambda lat, lng: [])
+    with pytest.raises(contract.NoData) as e:
+        asyncio.run(lod2_3d.fetch(None, (_geo(48.1, 11.5), None)))
+    assert "import_lod2" in str(e.value)

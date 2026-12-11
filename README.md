@@ -125,8 +125,15 @@ Never `filled` (by design, no open source holds it): desired system size, owners
 
 ## 3D roof model
 
-`maps_agent/model3d.py` fetches the Google Solar API Data Layers (DSM elevation, RGB, building mask) around the roof and sends a compact height grid in `raw.model3d`
-(int16 centimetres above the local ground, 25 cm per pixel for roofs up to about 40 m). It is not a checklist item. The page renders it with three.js
-(loaded from a CDN, needs internet) in three modes: aerial image, roof faces coloured by the *measured* slope direction with pitch labels from the Solar API, and height.
-The target building is the mask area connected to the LoD2 outline. Trees, cars, fences and sheds are flattened because the vertical image smears over steep sides.
-Layers are cached 30 days like the other Solar data. Decoder: `tifffile` (PIL misreads Google's float32 GeoTIFF).
+The view in the page is built from the **exact LoD2-BY solids**: every roof, wall and ground polygon of the buildings within about 95 m, with real heights, so the roofs are straight
+planes with sharp ridges and hips, not a pixel mesh. Roof faces get the Google Solar aerial image as texture (RGB layer, orthorectified, so it lines up with the LoD2 roof),
+walls are plain plaster with generic windows, and the sun slider casts real shadows (solar time, no weather). Modes: Realistic, Roof faces (colour by slope direction, pitch labels,
+hover tooltip and table row) and Sun yield (kWh per kWp and year of the matching Google Solar segment). Each LoD2 face is matched to a Solar segment by direction, slope and distance;
+the table shows both pitches so disagreements are visible. No trees are modelled. LoD2 has no eaves overhang, dormers, chimneys, roof terraces or balconies, so those are added from the measured Solar surface: where it is clearly higher than the LoD2 roof (blocks of at least 1.2 m², flattened to one straight top height) or where the building mask sticks out past the LoD2 roof (balcony slabs and eaves, only within 1.6 m of the building). Only within 17 m of the target house; neighbours stay plain LoD2 solids. They are approximations of what the aerial elevation shows, not a survey.
+
+- `maps_agent/import_lod2.py` also writes `data/lod2_3d/<tile>.json` (3D surfaces within 130 m of each imported address). Import once per area:
+  `python -m maps_agent.import_lod2 "Possartstrasse 23, 81679 Muenchen"`. Without it `raw.lod2_3d` is missing with this command in the note and the page falls back to the approximate model.
+- `maps_agent/lod2_3d.py` reads that file (offline) and picks the target building by overlap with the Solar roof box, else the point inside, else the nearest within 25 m.
+- `maps_agent/model3d.py` (fallback and aerial image) fetches the Solar Data Layers (DSM, RGB, mask), cached 30 days, and fits planes to the measured surface when no exact LoD2 3D data exists.
+  Decoder: `tifffile` (PIL misreads Google's float32 GeoTIFF). Heights are referenced to the ground right around the target building (sloping sites).
+- Licence: 3D buildings LoD2-BY, LDBV, CC BY 4.0 (added to the dossier licences).

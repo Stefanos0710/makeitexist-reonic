@@ -9,7 +9,7 @@ import re
 
 import httpx
 
-from . import buildings, config, geocode, grid_operator, heritage, model3d, priors, solar, vision
+from . import buildings, config, geocode, grid_operator, heritage, lod2_3d, model3d, priors, solar, vision
 from .contract import GOOD, HIGH, LOW, MEDIUM, ROOT, NoData, derived, fid, maps, missing, radio_opt, settle
 
 MODULES = {"solar": solar, "buildings": buildings, "grid_operator": grid_operator,
@@ -151,8 +151,16 @@ async def build_dossier(address):
             box = solar.building_box(solar_res[0]) if solar_res[0] else None
             geo = dataclasses.replace(geo, hint=box) if box else geo
             m3d_task = None if config.mock() else asyncio.create_task(_call("model3d", model3d, client, (geo, solar_res[0]), address))  # extra for the 3D view, not an item
+            lod_task = None if config.mock() else asyncio.create_task(_call("lod2_3d", lod2_3d, client, (geo, solar_res[0]), address))
             rest = await asyncio.gather(*(_module(n, m, client, geo, address) for n, m in MODULES.items() if n != "solar"))
             results = [solar_res, *rest]
+            if lod_task:
+                l3d, l3d_err = await lod_task
+                raw["lod2_3d"] = l3d
+                if l3d_err:
+                    errors["lod2_3d"] = l3d_err
+                if l3d:
+                    lic.append(lod2_3d.LICENSE)
             if m3d_task:
                 m3d, m3d_err = await m3d_task
                 raw["model3d"] = m3d
@@ -180,6 +188,7 @@ async def build_dossier(address):
     if geo:
         _resolve_pv(items, raw, geo)
     raw["model3d"] = raw.get("model3d")
+    raw["lod2_3d"] = raw.get("lod2_3d")
     return {"stage": "pre_visit", "mode": "mock" if config.mock() else "live", "address": address,
             "geo": geo and {"formatted": geo.formatted, "lat": geo.lat, "lng": geo.lng, "plz": geo.plz,
                             "city": geo.city, "state": geo.state, "precise": geo.precise, "hint": geo.hint, "view": geo.view_bbox()},
