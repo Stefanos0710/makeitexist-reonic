@@ -151,3 +151,9 @@ rules:
     when: [{fact: q_too_far, equals: true}]
     then:
       flag: {level: low, text: "Meter cabinet photographed from too far / partly hidden. Retake close up with the door fully open."}
+
+  # ---------------- Pipeline health
+  - id: vision_failed
+    when: [{fact: vision_failed, equals: true}]
+    then:
+      flag: {level: low, text: "Vision step failed on some photos (see evidence). They were not assessed: check them manually."}

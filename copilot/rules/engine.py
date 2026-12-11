@@ -1,5 +1,5 @@
 """Tiny YAML rule engine. Deterministic, testable, explainable: every decision cites the rule id, the facts it
-used and the photos those facts came from.
+used and the photos (and, if the agent localized them, the regions on those photos) those facts came from.
 
 Rule format (see electrical.yaml):
   - id: ...
@@ -53,7 +53,21 @@ def load_rules(name: str) -> list[dict]:
     return yaml.safe_load((RULES_DIR / f"{name}.yaml").read_text())["rules"]
 
 
-def evaluate(name: str, facts: dict, ctx=None, fact_sources: dict[str, list[str]] | None = None):
+def photo_evidence(refs: list, source_agent: str) -> list[Evidence]:
+    """refs: file names, or dicts {file, region?, box?, note?} (a region on the photo). Deduplicated, stable order."""
+    out, seen = [], set()
+    for ref in refs:
+        ref = {"file": ref} if isinstance(ref, str) else ref
+        key = (ref["file"], ref.get("region"), tuple(ref.get("box") or ()))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(Evidence(type="photo", file=ref["file"], region=ref.get("region"), box=ref.get("box"),
+                            quote=ref.get("note") or None, source_agent=source_agent))
+    return sorted(out, key=lambda e: (e.file or "", e.region or ""))
+
+
+def evaluate(name: str, facts: dict, ctx=None, fact_sources: dict[str, list] | None = None):
     """-> AgentOutput(items, flags). Items are addressed by title and resolved to ids via ctx.checklist_items."""
     from copilot.agents.base import AgentOutput
 
@@ -71,8 +85,7 @@ def evaluate(name: str, facts: dict, ctx=None, fact_sources: dict[str, list[str]
         used = [c["fact"] for c in r["when"]]
         ev = [Evidence(type="rule", quote=f"rule '{r['id']}': " + ", ".join(f"{f}={facts.get(f)!r}" for f in used),
                       source_agent=name)]
-        for f in sorted({f for u in used for f in fact_sources.get(u, [])}):
-            ev.append(Evidence(type="photo", file=f, source_agent=name))
+        ev += photo_evidence([ref for u in used for ref in fact_sources.get(u, [])], name)
         t = r["then"]
         ids: list[str] = []
         if "item" in t:

@@ -19,6 +19,12 @@ Field guide:
   printed and readable (e.g. a label "3 x 35 A" -> 35). Otherwise null.
 - quality_issues: blur, reflection (glare on display), too_dark, too_bright, finger_or_object (finger, glove,
   boot, tool in frame), too_far (subject small in frame), obstructed (subject partly hidden).
+- regions: WHERE you saw it. One box per relevant component or problem, as [x_min, y_min, x_max, y_max] in
+  fractions of the image width / height (0,0 = top-left, 1,1 = bottom-right). Box exactly the thing you base a
+  field on: the screw fuses you counted, each meter, the display with the reading, the rating label, the closed
+  cover, the free meter place, the glare spot, the finger / glove / boot, coats hiding the cabinet. Use
+  meter_cabinet for the whole open cabinet. Keep boxes tight. Do NOT box irrelevant things (water meter, pipes,
+  paint cans, ladders). not_electrical photo -> regions = [].
 - description: one short factual sentence. confidence: how sure you are overall (0-1).
 """
 

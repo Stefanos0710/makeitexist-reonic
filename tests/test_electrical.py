@@ -96,7 +96,7 @@ def test_duplicate_titles_filled_in_every_block(title):
 
 
 def test_vision_request_shape(monkeypatch, tmp_path):
-    """The online path sends the image + schema to OpenAI and keeps our file name (mocked, no network)."""
+    """The online path sends the image + schema to OpenAI (Responses API) and keeps our file name (mocked)."""
     from types import SimpleNamespace
 
     from copilot.agents.electrical import vision
@@ -104,22 +104,48 @@ def test_vision_request_shape(monkeypatch, tmp_path):
 
     sent = {}
 
-    class FakeCompletions:
+    class FakeResponses:
         def parse(self, **kw):
             sent.update(kw)
-            parsed = ElectricalObservation(file="model-made-this-up.jpg", photo_type="meter_closeup")
-            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=parsed))])
+            parsed = ElectricalObservation(file="model-made-this-up.jpg", photo_type="meter_closeup",
+                                           regions=[{"label": "meter_display", "box": [0.3, 0.3, 0.7, 0.6]}])
+            usage = SimpleNamespace(input_tokens=1200, output_tokens=300,
+                                    output_tokens_details=SimpleNamespace(reasoning_tokens=100))
+            return SimpleNamespace(output_parsed=parsed, usage=usage, status="completed")
 
     class FakeClient:
-        chat = SimpleNamespace(completions=FakeCompletions())
+        responses = FakeResponses()
 
     import copilot.tracing as tracing
     monkeypatch.setattr(tracing.openai, "OpenAI", lambda: FakeClient())
     from PIL import Image
     img = tmp_path / DIGITAL_CLOSEUP
     Image.new("RGB", (8, 8)).save(img)                  # works without the (uncommitted) Reonic photos
-    obs = vision.observe_photo(img)
-    assert obs.file == DIGITAL_CLOSEUP
-    assert sent["response_format"] is ElectricalObservation
-    content = sent["messages"][1]["content"]
-    assert content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+    obs, meta = vision.call_vision(img, model="some-model")
+    assert obs.file == DIGITAL_CLOSEUP and obs.regions[0].label == "meter_display"
+    assert meta["model"] == "some-model" and meta["input_tokens"] == 1200 and meta["reasoning_tokens"] == 100
+    assert sent["text_format"] is ElectricalObservation
+    content = sent["input"][0]["content"]
+    assert content[1]["type"] == "input_image" and content[1]["image_url"].startswith("data:image/jpeg;base64,")
+
+
+def test_vision_failure_on_one_photo_becomes_a_flag(monkeypatch, tmp_path):
+    from copilot.agents.electrical import vision
+    from copilot.rules.engine import evaluate
+    from copilot.agents.electrical.aggregate import aggregate
+    from PIL import Image
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.delenv("ELECTRICAL_OFFLINE", raising=False)
+    monkeypatch.setattr(vision, "CACHE", tmp_path / "cache")
+
+    def boom(path, model=None):
+        raise TimeoutError("slow")
+    monkeypatch.setattr(vision, "observe_photo", boom)
+    img = tmp_path / "x.jpg"
+    Image.new("RGB", (8, 8)).save(img)
+    obs = vision.observe_all([img])
+    assert vision.failed(obs[0])
+    facts, src = aggregate(obs)
+    out = evaluate("electrical", facts, VisitContext(checklist_items=CL), src)
+    assert any("vision step failed" in f.text.lower() and f.evidence[-1].file == "x.jpg" for f in out.flags)

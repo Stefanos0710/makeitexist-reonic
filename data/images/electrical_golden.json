@@ -1,10 +1,10 @@
 {
- "note": "Hand-labelled ground truth (Claude + team review) for the electrical photos. Observations only. All other photos count as not_electrical. Used for offline runs and to score the vision step.",
+ "note": "Hand-labelled ground truth (Claude + team review) for the electrical photos. Observations only. All other photos count as not_electrical. Used for offline runs and to score the vision step. regions: hand-drawn boxes [x_min, y_min, x_max, y_max] as 0-1 fractions of the image (approximate).",
  "observations": [
   {
    "file": "img_1l7ird1l7ird1l7i.jpg",
    "photo_type": "meter_cabinet_open",
-   "board_material": "unknown",
+   "board_material": "wood",
    "fuse_type": "screw",
    "has_rcd": false,
    "meter_types": [
@@ -13,8 +13,50 @@
    "meter_count": 1,
    "free_meter_space": false,
    "meter_location": "basement",
-   "description": "Old grey metal cabinet on a brick wall: one Ferraris meter, screw-in fuses, cloth-insulated wiring.",
-   "confidence": 0.8
+   "description": "Old grey metal cabinet on a brick wall: wooden board with one Ferraris meter and screw-in fuses, cloth-insulated wiring.",
+   "confidence": 0.8,
+   "regions": [
+    {
+     "label": "meter_cabinet",
+     "box": [
+      0.13,
+      0.18,
+      0.84,
+      0.76
+     ],
+     "note": "open grey metal cabinet"
+    },
+    {
+     "label": "wooden_board",
+     "box": [
+      0.21,
+      0.24,
+      0.72,
+      0.7
+     ],
+     "note": "brown wooden mounting board"
+    },
+    {
+     "label": "meter_ferraris",
+     "box": [
+      0.32,
+      0.33,
+      0.55,
+      0.55
+     ],
+     "note": "Ferraris meter"
+    },
+    {
+     "label": "screw_fuses",
+     "box": [
+      0.56,
+      0.33,
+      0.75,
+      0.53
+     ],
+     "note": "4 screw-in fuses"
+    }
+   ]
   },
   {
    "file": "img_299wuk299wuk299w.jpg",
@@ -29,7 +71,39 @@
    "free_meter_space": null,
    "meter_location": "basement",
    "description": "Beige plastic cabinet: Ferraris meter, row of MCBs with RCD and main switch, messy wiring; free meter space unclear.",
-   "confidence": 0.6
+   "confidence": 0.6,
+   "regions": [
+    {
+     "label": "meter_cabinet",
+     "box": [
+      0.38,
+      0.09,
+      0.74,
+      0.84
+     ],
+     "note": "beige plastic cabinet"
+    },
+    {
+     "label": "meter_ferraris",
+     "box": [
+      0.44,
+      0.32,
+      0.56,
+      0.65
+     ],
+     "note": "Ferraris meter"
+    },
+    {
+     "label": "mcb_row",
+     "box": [
+      0.6,
+      0.34,
+      0.7,
+      0.68
+     ],
+     "note": "MCBs with RCD"
+    }
+   ]
   },
   {
    "file": "img_7fn4l17fn4l17fn4.jpg",
@@ -41,7 +115,29 @@
    "obis_code": "1.8.0",
    "meter_reading_kwh": "48312.7",
    "description": "Close-up of a digital meter display: 1.8.0 48312.7 kWh, slightly angled.",
-   "confidence": 0.85
+   "confidence": 0.85,
+   "regions": [
+    {
+     "label": "meter_digital",
+     "box": [
+      0.13,
+      0.12,
+      1.0,
+      1.0
+     ],
+     "note": "digital meter"
+    },
+    {
+     "label": "meter_display",
+     "box": [
+      0.28,
+      0.38,
+      0.8,
+      0.65
+     ],
+     "note": "1.8.0 48312.7 kWh"
+    }
+   ]
   },
   {
    "file": "img_a7y88la7y88la7y8.jpg",
@@ -52,7 +148,29 @@
    "meter_count": 1,
    "meter_reading_kwh": "27519.4",
    "description": "Close-up of a Ferraris meter: drum counter 27519.4 kWh, spinning disc.",
-   "confidence": 0.8
+   "confidence": 0.8,
+   "regions": [
+    {
+     "label": "meter_ferraris",
+     "box": [
+      0.29,
+      0.15,
+      0.72,
+      0.93
+     ],
+     "note": "Ferraris meter"
+    },
+    {
+     "label": "meter_display",
+     "box": [
+      0.39,
+      0.35,
+      0.65,
+      0.46
+     ],
+     "note": "drum counter 27519.4"
+    }
+   ]
   },
   {
    "file": "img_dick59dick59dick.jpg",
@@ -66,7 +184,49 @@
    "meter_count": 1,
    "free_meter_space": true,
    "description": "Modern meter cabinet, door open: digital meter on DIN rail, MCB rows, blank panel below.",
-   "confidence": 0.8
+   "confidence": 0.8,
+   "regions": [
+    {
+     "label": "meter_cabinet",
+     "box": [
+      0.05,
+      0.1,
+      1.0,
+      1.0
+     ],
+     "note": "modern meter cabinet"
+    },
+    {
+     "label": "meter_digital",
+     "box": [
+      0.24,
+      0.28,
+      0.5,
+      0.51
+     ],
+     "note": "digital meter"
+    },
+    {
+     "label": "mcb_row",
+     "box": [
+      0.66,
+      0.26,
+      1.0,
+      0.6
+     ],
+     "note": "MCB rows"
+    },
+    {
+     "label": "free_meter_space",
+     "box": [
+      0.13,
+      0.7,
+      1.0,
+      1.0
+     ],
+     "note": "blank panel below"
+    }
+   ]
   },
   {
    "file": "img_dojgfxdojgfxdojg.jpg",
@@ -79,7 +239,39 @@
     "reflection"
    ],
    "description": "Digital meter close-up, display hidden by a strong light reflection.",
-   "confidence": 0.85
+   "confidence": 0.85,
+   "regions": [
+    {
+     "label": "meter_digital",
+     "box": [
+      0.31,
+      0.21,
+      0.72,
+      1.0
+     ],
+     "note": "digital meter"
+    },
+    {
+     "label": "meter_display",
+     "box": [
+      0.4,
+      0.33,
+      0.64,
+      0.5
+     ],
+     "note": "LCD display, not readable"
+    },
+    {
+     "label": "glare",
+     "box": [
+      0.43,
+      0.33,
+      0.57,
+      0.5
+     ],
+     "note": "light reflection on the display"
+    }
+   ]
   },
   {
    "file": "img_g9h527g9h527g9h5.jpg",
@@ -88,7 +280,29 @@
    "main_fuse_a": null,
    "meter_location": "basement",
    "description": "Open service connection box with three NH fuse holders; rating not readable.",
-   "confidence": 0.8
+   "confidence": 0.8,
+   "regions": [
+    {
+     "label": "service_connection_box",
+     "box": [
+      0.33,
+      0.04,
+      0.74,
+      0.95
+     ],
+     "note": "open service connection box"
+    },
+    {
+     "label": "main_fuses",
+     "box": [
+      0.45,
+      0.28,
+      0.7,
+      0.66
+     ],
+     "note": "3 NH fuses, rating not readable"
+    }
+   ]
   },
   {
    "file": "img_hsizg1hsizg1hsiz.jpg",
@@ -103,7 +317,49 @@
    "free_meter_space": false,
    "meter_location": "basement",
    "description": "Very old cabinet: wooden board with screw-in fuses and a Ferraris meter, damp wall.",
-   "confidence": 0.9
+   "confidence": 0.9,
+   "regions": [
+    {
+     "label": "meter_cabinet",
+     "box": [
+      0.27,
+      0.08,
+      0.79,
+      0.86
+     ],
+     "note": "open metal cabinet"
+    },
+    {
+     "label": "wooden_board",
+     "box": [
+      0.32,
+      0.15,
+      0.74,
+      0.79
+     ],
+     "note": "wooden mounting board"
+    },
+    {
+     "label": "meter_ferraris",
+     "box": [
+      0.44,
+      0.31,
+      0.57,
+      0.64
+     ],
+     "note": "Ferraris meter"
+    },
+    {
+     "label": "screw_fuses",
+     "box": [
+      0.6,
+      0.34,
+      0.72,
+      0.59
+     ],
+     "note": "4 screw-in fuses"
+    }
+   ]
   },
   {
    "file": "img_jjtt1yjjtt1yjjtt.jpg",
@@ -122,7 +378,79 @@
     "finger_or_object"
    ],
    "description": "Wooden board with screw-in fuses and MCBs, one Ferraris and one digital meter; boot in frame.",
-   "confidence": 0.85
+   "confidence": 0.85,
+   "regions": [
+    {
+     "label": "meter_cabinet",
+     "box": [
+      0.35,
+      0.14,
+      0.76,
+      0.87
+     ],
+     "note": "open metal cabinet"
+    },
+    {
+     "label": "wooden_board",
+     "box": [
+      0.4,
+      0.21,
+      0.74,
+      0.8
+     ],
+     "note": "wooden mounting board"
+    },
+    {
+     "label": "screw_fuses",
+     "box": [
+      0.4,
+      0.27,
+      0.53,
+      0.39
+     ],
+     "note": "8 screw-in fuses"
+    },
+    {
+     "label": "mcb_row",
+     "box": [
+      0.56,
+      0.29,
+      0.71,
+      0.42
+     ],
+     "note": "row of MCBs"
+    },
+    {
+     "label": "meter_ferraris",
+     "box": [
+      0.4,
+      0.42,
+      0.51,
+      0.68
+     ],
+     "note": "Ferraris meter"
+    },
+    {
+     "label": "meter_digital",
+     "box": [
+      0.54,
+      0.48,
+      0.64,
+      0.73
+     ],
+     "note": "digital meter"
+    },
+    {
+     "label": "finger_or_object",
+     "box": [
+      0.34,
+      0.8,
+      0.51,
+      1.0
+     ],
+     "note": "boot in frame"
+    }
+   ]
   },
   {
    "file": "img_jqbxgmjqbxgmjqbx.jpg",
@@ -133,13 +461,67 @@
     "finger_or_object"
    ],
    "description": "Open service connection box labelled '3 x 35 A'; glove in frame.",
-   "confidence": 0.9
+   "confidence": 0.9,
+   "regions": [
+    {
+     "label": "service_connection_box",
+     "box": [
+      0.33,
+      0.15,
+      0.67,
+      0.81
+     ],
+     "note": "open service connection box"
+    },
+    {
+     "label": "rating_label",
+     "box": [
+      0.4,
+      0.24,
+      0.59,
+      0.35
+     ],
+     "note": "label '3 x 35 A'"
+    },
+    {
+     "label": "main_fuses",
+     "box": [
+      0.42,
+      0.38,
+      0.57,
+      0.61
+     ],
+     "note": "3 main fuses"
+    },
+    {
+     "label": "finger_or_object",
+     "box": [
+      0.66,
+      0.86,
+      0.95,
+      1.0
+     ],
+     "note": "work glove in frame"
+    }
+   ]
   },
   {
    "file": "img_lqvh9llqvh9llqvh.jpg",
    "photo_type": "wallbox",
    "description": "Garage with a wall-mounted EV charger (wallbox) and a parked car.",
-   "confidence": 0.9
+   "confidence": 0.9,
+   "regions": [
+    {
+     "label": "wallbox",
+     "box": [
+      0.4,
+      0.2,
+      0.56,
+      0.64
+     ],
+     "note": "wallbox with charging cable"
+    }
+   ]
   },
   {
    "file": "img_qej4l7qej4l7qej4.jpg",
@@ -153,7 +535,49 @@
    "meter_count": 1,
    "free_meter_space": true,
    "description": "Modern full-height meter cabinet: digital meter, MCBs, empty lower section.",
-   "confidence": 0.8
+   "confidence": 0.8,
+   "regions": [
+    {
+     "label": "meter_cabinet",
+     "box": [
+      0.1,
+      0.14,
+      0.8,
+      0.89
+     ],
+     "note": "modern full-height cabinet"
+    },
+    {
+     "label": "meter_digital",
+     "box": [
+      0.22,
+      0.26,
+      0.42,
+      0.4
+     ],
+     "note": "digital meter"
+    },
+    {
+     "label": "mcb_row",
+     "box": [
+      0.48,
+      0.21,
+      0.76,
+      0.48
+     ],
+     "note": "MCB rows"
+    },
+    {
+     "label": "free_meter_space",
+     "box": [
+      0.16,
+      0.51,
+      0.78,
+      0.86
+     ],
+     "note": "empty lower section"
+    }
+   ]
   },
   {
    "file": "img_r6syotr6syotr6sy.jpg",
@@ -165,7 +589,29 @@
    "obis_code": "1.8.0",
    "meter_reading_kwh": "48312.7",
    "description": "Sharp close-up of a digital meter: 1.8.0 48312.7 kWh.",
-   "confidence": 0.9
+   "confidence": 0.9,
+   "regions": [
+    {
+     "label": "meter_digital",
+     "box": [
+      0.2,
+      0.12,
+      0.81,
+      0.85
+     ],
+     "note": "digital meter"
+    },
+    {
+     "label": "meter_display",
+     "box": [
+      0.33,
+      0.34,
+      0.69,
+      0.57
+     ],
+     "note": "1.8.0 48312.7 kWh"
+    }
+   ]
   },
   {
    "file": "img_rmd9u5rmd9u5rmd9.jpg",
@@ -183,7 +629,39 @@
     "obstructed"
    ],
    "description": "Meter cabinet in a hallway behind coats, photographed from a distance; digital meter visible.",
-   "confidence": 0.6
+   "confidence": 0.6,
+   "regions": [
+    {
+     "label": "meter_cabinet",
+     "box": [
+      0.43,
+      0.09,
+      0.61,
+      0.71
+     ],
+     "note": "meter cabinet, small in frame"
+    },
+    {
+     "label": "meter_digital",
+     "box": [
+      0.49,
+      0.3,
+      0.56,
+      0.48
+     ],
+     "note": "digital meter"
+    },
+    {
+     "label": "obstruction",
+     "box": [
+      0.16,
+      0.45,
+      0.47,
+      1.0
+     ],
+     "note": "coats in front of the cabinet"
+    }
+   ]
   },
   {
    "file": "img_sevd9xsevd9xsevd.jpg",
@@ -197,7 +675,49 @@
    "meter_count": 1,
    "free_meter_space": true,
    "description": "Modern meter cabinet, door open: digital meter, MCBs, spare module space.",
-   "confidence": 0.8
+   "confidence": 0.8,
+   "regions": [
+    {
+     "label": "meter_cabinet",
+     "box": [
+      0.37,
+      0.08,
+      0.68,
+      0.83
+     ],
+     "note": "modern meter cabinet"
+    },
+    {
+     "label": "meter_digital",
+     "box": [
+      0.42,
+      0.21,
+      0.52,
+      0.45
+     ],
+     "note": "digital meter"
+    },
+    {
+     "label": "free_meter_space",
+     "box": [
+      0.53,
+      0.21,
+      0.63,
+      0.44
+     ],
+     "note": "blank panel, spare meter place"
+    },
+    {
+     "label": "mcb_row",
+     "box": [
+      0.41,
+      0.49,
+      0.63,
+      0.61
+     ],
+     "note": "row of MCBs"
+    }
+   ]
   },
   {
    "file": "img_z587n9z587n9z587.jpg",
@@ -209,7 +729,19 @@
     "too_dark"
    ],
    "description": "Dark basement: closed grey service connection box on the wall next to a water meter.",
-   "confidence": 0.7
+   "confidence": 0.7,
+   "regions": [
+    {
+     "label": "closed_cover",
+     "box": [
+      0.57,
+      0.18,
+      0.73,
+      0.48
+     ],
+     "note": "closed service connection box"
+    }
+   ]
   }
  ]
 }

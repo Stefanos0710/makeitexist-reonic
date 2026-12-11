@@ -28,6 +28,7 @@ copilot/
   orchestrator.py        runs photo_sorter, then all agents in parallel, then crosscheck
   crosscheck.py          merges agents' answers: agree = filled, disagree = conflict (never auto-resolved)
   tracing.py             Langfuse + OpenAI wiring: import `openai` and `observe` from here
+  annotate.py            draws evidence boxes on photos (red flag / green answer / dimmed = not relevant)
   agents/
     base.py              VisitContext (input) and AgentOutput (items + flags)
     photo_sorter/        Donghyun + Benno: photo -> category, checklist slot, quality
@@ -44,6 +45,8 @@ eval/
   cases/<case>/          our synthetic site visits: photos.txt, transcript.json, expected.json, STORY.md
   run_cases.py           runs every case end to end and prints the score table
   score.py               value / status accuracy + flag recall
+  electrical_eval.py     vision step vs golden labels (fields + box IoU)
+  compare_models.py      same photos on several OpenAI models: accuracy, boxes, checklist score, latency, cost
 tests/                   pytest, runs offline without API keys
 ```
 
@@ -80,20 +83,36 @@ streamlit run app/streamlit_app.py
 ## Electrical agent (Donghyun)
 
 ```
-photo ──► vision (OpenAI, structured output: ElectricalObservation, cached)   copilot/agents/electrical/vision.py
-      ──► aggregate (visit facts + which photo backs each fact, pure Python)  copilot/agents/electrical/aggregate.py
+photo ──► vision (OpenAI Responses API, structured output: ElectricalObservation + region boxes, cached)
+                                                                              copilot/agents/electrical/vision.py
+      ──► aggregate (visit facts + which photo AND which region backs each fact, pure Python)
+                                                                              copilot/agents/electrical/aggregate.py
       ──► YAML rules (decisions + flags, editable by domain experts)          copilot/rules/electrical.yaml
       ──► direct fills (meter number, location, photo slots, quality check)  copilot/agents/electrical/agent.py
+      ──► annotate (boxes on the photo: red = flag, orange = human decides,   copilot/annotate.py
+          green = backs an answer, grey = seen; the rest is dimmed = not relevant)
 ```
 
 ```bash
 ELECTRICAL_OFFLINE=1 python -m copilot.agents.electrical data/images/img_hsizg1hsizg1hsiz.jpg data/images/img_z587n9z587n9z587.jpg
-python -m copilot.agents.electrical <photos...>      # with OPENAI_API_KEY: real vision model
-python eval/electrical_eval.py                       # vision vs. hand labels (data/images/electrical_golden.json)
+python -m copilot.agents.electrical --annotate <photos...>   # real vision model + annotated photos in out/annotated/
+python eval/electrical_eval.py                       # vision vs. hand labels (fields + box IoU)
+python eval/compare_models.py                        # several models: accuracy, boxes, checklist score, latency, $
 ```
 
-Offline mode uses hand-labelled observations, so the rule layer is testable without an API key
-(`tests/test_electrical.py`: old house, modern house, two meters + glare, unclear cabinet, no photos).
+Offline mode uses hand-labelled observations (incl. hand-drawn boxes), so the rule layer is testable without an
+API key (`tests/test_electrical.py`, `tests/test_regions.py`).
+
+**Regions (where on the photo).** The vision step also returns `regions`: one box per relevant component or problem
+(`screw_fuses`, `wooden_board`, `meter_display`, `rating_label`, `closed_cover`, `glare`, `finger_or_object`, ...).
+Every answer and flag carries photo `Evidence` with `region` + `box`, so the UI / annotate can show exactly which
+part of which photo a flag comes from. The sales rep sees what to retake, the engineer what to check. Boxes come
+from the model and are approximate (pointing at the thing, not pixel-exact segmentation); `compare_models.py`
+measures how well each model points (IoU with the golden boxes). Problems that concern the whole photo (too dark,
+blur) have no box and are listed as "whole photo".
+
+**Any agent can use this:** set `region` / `box` (0-1 fractions, `[x_min, y_min, x_max, y_max]`) on your photo
+`Evidence` and `copilot.annotate.annotate(photos, items, flags)` draws it.
 
 ## Testing
 Our own synthetic site visits live in `eval/cases/` (photos + transcript + expected answers decided up front).
