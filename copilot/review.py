@@ -38,7 +38,7 @@ def finish_readiness(items: dict[str, ItemResult], checklist: list[FlatItem], fl
 
     def block(iid, reason):
         it = by_id.get(iid)
-        seg = f"{it.block}: {it.segment}" if it else "Other"
+        seg = (it.segment if it.segment.startswith(it.block) else f"{it.block}: {it.segment}") if it else "Other"
         if iid not in blocks[seg]["item_ids"]:
             blocks[seg]["item_ids"].append(iid)
         blocks[seg]["reasons"].append(f"{it.title if it else iid}: {reason}")
