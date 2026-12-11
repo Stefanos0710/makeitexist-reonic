@@ -62,6 +62,8 @@ visits |= {p.parent.name: p for p in sorted(Path("eval/cases").glob("*/transcrip
 @st.cache_data
 def src(path_or_url: str) -> str:
     """Local media -> data URI (st.markdown HTML can't read files); URLs pass through."""
+    if path_or_url.startswith("/"):          # served by Streamlit static serving (large media, e.g. video)
+        return path_or_url
     p = ROOT / path_or_url
     if p.exists():
         import base64
@@ -169,7 +171,7 @@ def screen_start() -> None:
     ss.visit = st.selectbox("Visit", list(visits), index=list(visits).index(ss.get("visit", "transcript-1"))
                             if ss.get("visit") in visits else 0, label_visibility="collapsed")
     media = MEDIA.get(ss.visit, {})
-    bg = (f"<video src='{src(media['video'])}' autoplay muted loop playsinline></video>" if media.get("video") else
+    bg = (f"<video src='{src(media['video'])}' poster='{src(media['image'])}' autoplay muted loop playsinline></video>" if media.get("video") else
           f"<img src='{src(media['image'])}'/>" if media.get("image") else "")
     name = transcript().get("meetingName", ss.visit)
     st.markdown(f"<div class='stage'>{bg}<div class='badge'><b></b>Site visit · live</div><div class='over'>"
@@ -269,12 +271,15 @@ def screen_call() -> None:
                               for i, q in enumerate(qs)) + "</ol>", unsafe_allow_html=True)
         dock(f"{len(qs)} questions", "Simulated homeowner answers", "Start call  ☎", start_call, "call")
         return
-    for t in ss.call["turns"]:
-        who = "agent" if t["role"] == "agent" else "user"
-        st.markdown(f"<div class='bubble {who}'><small>{'Assistant' if who == 'agent' else 'Homeowner'}</small>"
-                    f"{E(t['message'])}</div>", unsafe_allow_html=True)
-    if ss.call.get("audio"):
-        st.audio(ss.call["audio"])
+    if ss.call.get("audio"):   # synced player: both voices, bubbles appear as each line is spoken
+        st.markdown("<div class='note'>Press ▶ to hear the call — assistant and homeowner voices by ElevenLabs</div>",
+                    unsafe_allow_html=True)
+        components.iframe(f"/app/static/call.html?src=/app/static/calls/{ss.visit}&v={len(ss.notes)}", height=640)
+    else:
+        for t in ss.call["turns"]:
+            who = "agent" if t["role"] == "agent" else "user"
+            st.markdown(f"<div class='bubble {who}'><small>{'Assistant' if who == 'agent' else 'Homeowner'}</small>"
+                        f"{E(t['message'])}</div>", unsafe_allow_html=True)
     dock("Call finished", f"{len(ss.deltas)} answers updated", "See checklist  →",
          lambda: go("checklist", reveal=True), "after")
 
@@ -307,7 +312,13 @@ def run_call() -> None:
         time.sleep(.35)
     audio = None
     try:
-        audio = str(simulate.render_audio(turns, f"out/media/calls/{ss.visit}.mp3"))
+        target = Path(f"app/static/calls/{ss.visit}.mp3")
+        cached = target.with_suffix(".json")
+        if not (cached.exists() and json.loads(cached.read_text(encoding="utf-8"))[0]["message"] == turns[0]["message"]
+                and len(json.loads(cached.read_text(encoding="utf-8"))) == len(turns)):
+            with st.spinner("Giving the call its voices (ElevenLabs)…"):
+                simulate.render_audio(turns, target)
+        audio = str(target)
     except Exception:  # noqa: BLE001
         pass
     before = ss.result

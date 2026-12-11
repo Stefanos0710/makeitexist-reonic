@@ -1,0 +1,71 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap">
+<style>
+  html,body{margin:0;background:#F3F1EC;font-family:Inter,system-ui,sans-serif;color:#111}
+  .wrap{padding:6px 2px 90px}
+  .stage{display:flex;justify-content:space-around;align-items:center;background:#111;border-radius:24px;padding:22px 14px;margin-bottom:12px}
+  .who{text-align:center;color:#fff;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.55;transition:opacity .3s}
+  .who.on{opacity:1}
+  .av{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;margin:0 auto 8px;font:22px Anton,Impact,sans-serif;transition:box-shadow .3s,transform .3s}
+  .agent .av{background:#A8EFC8;color:#111}.user .av{background:#fff;color:#111}
+  .who.on .av{transform:scale(1.07);box-shadow:0 0 0 6px rgba(168,239,200,.25),0 0 0 14px rgba(168,239,200,.12);animation:ring 1.2s infinite}
+  @keyframes ring{50%{box-shadow:0 0 0 10px rgba(168,239,200,.18),0 0 0 22px rgba(168,239,200,.06)}}
+  .bars{display:flex;gap:4px;height:34px;align-items:center}
+  .bars i{width:5px;border-radius:5px;background:#555;height:20%;transition:height .12s}
+  .play{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E2DED6;border-radius:999px;padding:8px 10px;margin-bottom:12px}
+  .play button{width:46px;height:46px;border-radius:50%;border:0;background:#A8EFC8;font-size:18px;cursor:pointer}
+  .play .t{font-size:12px;color:#6b6862;font-variant-numeric:tabular-nums}
+  .play .bar{flex:1;height:6px;background:#e3dfd7;border-radius:9px;overflow:hidden}.play .bar b{display:block;height:100%;width:0;background:#111}
+  .b{max-width:86%;padding:10px 14px;border-radius:18px;margin:6px 0;font-size:14.5px;line-height:1.4;animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+  .b small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.6;margin-bottom:2px}
+  .b.agent{background:#111;color:#fff;border-bottom-left-radius:6px}
+  .b.user{background:#fff;border:1px solid #E2DED6;margin-left:auto;border-bottom-right-radius:6px}
+  .b.now{outline:3px solid #A8EFC8}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+</style></head><body><div class="wrap">
+<div class="stage">
+  <div class="who agent" id="wa"><div class="av">BYL</div>Assistant</div>
+  <div class="bars" id="bars"></div>
+  <div class="who user" id="wu"><div class="av">HO</div>Homeowner</div>
+</div>
+<div class="play"><button id="pp">▶</button><div class="bar"><b id="prog"></b></div><span class="t" id="time">0:00</span></div>
+<div id="chat"></div>
+<audio id="au" preload="auto"></audio>
+</div>
+<script>
+// Synced call player: ?src=/app/static/calls/<visit>  (expects <visit>.mp3 + <visit>.json with start/dur per turn)
+const src = new URLSearchParams(location.search).get('src');
+const au = document.getElementById('au'), chat = document.getElementById('chat'), bars = document.getElementById('bars');
+for (let i = 0; i < 18; i++) bars.appendChild(document.createElement('i'));
+au.src = src + '.mp3';
+let turns = [], shown = 0;
+fetch(src + '.json').then(r => r.json()).then(t => turns = t);
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+document.getElementById('pp').onclick = () => au.paused ? au.play() : au.pause();
+au.onplay = () => document.getElementById('pp').textContent = '❚❚';
+au.onpause = () => document.getElementById('pp').textContent = '▶';
+function tick() {
+  const t = au.currentTime;
+  while (shown < turns.length && turns[shown].start <= t + .05) {
+    const x = turns[shown++], el = document.createElement('div');
+    el.className = 'b ' + (x.role === 'agent' ? 'agent' : 'user');
+    el.innerHTML = `<small>${x.role === 'agent' ? 'Assistant' : 'Homeowner'}</small>`;
+    el.appendChild(document.createTextNode(x.message)); el.id = 't' + (shown - 1);
+    chat.appendChild(el); el.scrollIntoView({behavior: 'smooth', block: 'end'});
+  }
+  const cur = turns.findIndex(x => t >= x.start && t < x.start + x.dur);
+  document.querySelectorAll('.b.now').forEach(e => e.classList.remove('now'));
+  if (cur >= 0 && !au.paused) document.getElementById('t' + cur)?.classList.add('now');
+  const role = cur >= 0 && !au.paused ? turns[cur].role : null;
+  document.getElementById('wa').classList.toggle('on', role === 'agent');
+  document.getElementById('wu').classList.toggle('on', role === 'user');
+  bars.querySelectorAll('i').forEach((b, i) => b.style.height = role ? (20 + Math.abs(Math.sin(t * 9 + i)) * 80) + '%' : '20%');
+  bars.querySelectorAll('i').forEach(b => b.style.background = role === 'agent' ? '#A8EFC8' : role ? '#fff' : '#555');
+  document.getElementById('prog').style.width = (au.duration ? 100 * t / au.duration : 0) + '%';
+  document.getElementById('time').textContent = fmt(t) + ' / ' + fmt(au.duration || 0);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+au.onended = () => { shown = turns.length; };
+</script></body></html>

@@ -12,3 +12,6 @@ data/images_raw/
 data/images/*.jpg
 data/transcripts/
 docs/CONTEXT.md
+
+# generated call audio (TTS)
+app/static/calls/

@@ -73,20 +73,36 @@ def turns_to_notes(turns: list[dict]) -> list[str]:
     return notes
 
 
+def _strip_id3(mp3: bytes) -> bytes:
+    """Drop a leading ID3v2 tag so concatenated TTS clips play back-to-back in every browser."""
+    if mp3[:3] == b"ID3" and len(mp3) > 10:
+        size = (mp3[6] << 21) | (mp3[7] << 14) | (mp3[8] << 7) | mp3[9]
+        return mp3[10 + size:]
+    return mp3
+
+
 @observe(name="voice.render_call_audio")
 def render_audio(turns: list[dict], out_path: str | Path, model_id: str = "eleven_multilingual_v2") -> Path:
-    """Text-to-speech every turn with the agent's / customer's voice and concatenate into one MP3."""
+    """Text-to-speech every turn with the agent's / customer's voice -> one MP3 + <name>.json with the start time
+    and duration of every turn (128 kbit/s CBR, so duration = bytes * 8 / 128000), for the synced call player."""
+    import json as _json
+
     import httpx
 
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    chunks = []
-    for t in turns:
-        voice = AGENT_VOICE if t["role"] == "agent" else CUSTOMER_VOICE
+    chunks, timeline, t = [], [], 0.0
+    for turn in turns:
+        voice = AGENT_VOICE if turn["role"] == "agent" else CUSTOMER_VOICE
         r = httpx.post(f"{API}/text-to-speech/{voice}", headers=_key(), timeout=120,
                        params={"output_format": "mp3_44100_128"},
-                       json={"text": t["message"], "model_id": model_id})
+                       json={"text": turn["message"], "model_id": model_id})
         r.raise_for_status()
-        chunks.append(r.content)
-    out.write_bytes(b"".join(chunks))  # MP3 frames concatenate cleanly at the same bitrate
+        clip = _strip_id3(r.content)
+        dur = len(clip) * 8 / 128000
+        chunks.append(clip)
+        timeline.append({**turn, "start": round(t, 2), "dur": round(dur, 2)})
+        t += dur
+    out.write_bytes(b"".join(chunks))
+    out.with_suffix(".json").write_text(_json.dumps(timeline, indent=1), encoding="utf-8")
     return out
