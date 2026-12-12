@@ -97,10 +97,14 @@ def _slot_photos(state: dict, item: dict) -> list[dict]:
     return [l for l in state.get("photo_labels", []) if parts & set(l.get("slot_ids") or [])]
 
 
-def _retake_files(state: dict) -> dict[str, list[str]]:
-    """photo file → quality issues named in an open retake flag."""
+def _retake_files(state: dict, item_id: str | None = None) -> dict[str, list[str]]:
+    """photo file → open retake flag. With item_id: only flags raised for that item (or for no item in particular);
+    another agent's retake for a different item (e.g. roof condition) must not block this photo task."""
     out: dict[str, list[str]] = {}
     for f in state.get("checklist", {}).get("flags", []):
+        ids = f.get("item_ids") or []
+        if item_id and ids and item_id not in ids:
+            continue
         if f.get("code") == "retake_photo" and not f.get("acknowledged"):
             for e in f.get("evidence", []):
                 if e.get("file"):
@@ -113,7 +117,7 @@ def _slot(state: dict, item: dict, lang: str, role: str) -> dict:
                                       de=("", "Ein klares Foto machen.", "Ein klares Foto machen.")))
     why, how_sales, how_home = h[lang]
     photos = _slot_photos(state, item)
-    retakes = _retake_files(state)
+    retakes = _retake_files(state, item["id"])
     good = [p for p in photos if not p.get("quality_issues") and p["file"] not in retakes]
     bad = [p for p in photos if p.get("quality_issues") or p["file"] in retakes]
     status = "done" if good or (item.get("status") == "filled" and not bad) else ("retake" if bad else "open")

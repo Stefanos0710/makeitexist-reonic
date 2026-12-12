@@ -39,24 +39,30 @@ interface Line { who: "agent" | "user" | "app"; text: string }
 
 /** Demo photos (the team's generated test photos — never Reonic photos) per slot: bad first, then good. */
 export const DEMO_PHOTOS: Record<string, { bad?: string; good?: string }> = {
-  "Photo of meter 1.8.0 (readable meter number and reading)": { bad: "syn_meter_thumb_over_display.jpg", good: "syn_meter_digital_readable.jpg" },
-  "Photo of meter 2.8.0 (readable meter number and reading)": { good: "syn_meter_feed_in_2_8_0.jpg" },
-  "Photos of the meter cabinet": { bad: "syn_cabinet_too_dark.jpg", good: "syn_cabinet_old_metal_no_rcd.jpg" },
-  "Photo of the service connection box": { good: "syn_hak_3x63_readable.jpg" },
+  "Scaffolding area": { bad: "syn_scaffolding_blurry.jpg", good: "syn_scaffolding_wall.jpg" },
+  "Heat pump location outdoors": { good: "syn_hp_location_garden.jpg" },
+  "Wall penetration, outside": { good: "syn_wall_outside.jpg" },
+  "Photos of the roof surfaces": { bad: "syn_roof_blurry.jpg", good: "syn_roof_side.jpg" },
+  "Photo of a roof tile": { good: "syn_roof_tile.jpg" },
+  "Photos of the solar thermal system": { good: "syn_solar_thermal.jpg" },
   "Photos of the current heating system": { good: "syn_oil_boiler_with_tank.jpg" },
   "Location of the new heat pump's indoor unit": { good: "syn_hp_indoor_with_tank.jpg" },
+  "Wall penetration, inside": { good: "syn_wall_inside.jpg" },
+  "Photo of the service connection box": { good: "syn_hak_3x63_readable.jpg" },
+  "Photos of the meter cabinet": { bad: "syn_cabinet_too_dark.jpg", good: "syn_cabinet_old_metal_no_rcd.jpg" },
+  "Photo of meter 1.8.0 (readable meter number and reading)": { bad: "syn_meter_thumb_over_display.jpg", good: "syn_meter_digital_readable.jpg" },
+  "Photo of meter 2.8.0 (readable meter number and reading)": { good: "syn_meter_feed_in_2_8_0.jpg" },
+  "Photo or file of the power of attorney": { good: "syn_power_of_attorney.jpg" },
 };
 
 /** Lines the simulated homeowner (Roger, ElevenLabs voice) says in "Simulate a visit", in order. */
-const SIM_LINES: Record<"en" | "de", string[]> = {
-  en: ["I'm ready. I'm in the basement, so let's start with the electricity meter.",
-       "Sorry, I can't take this one, the room is locked. What should I do?",
-       "What is the house connection box exactly? Should I open it?",
-       "I have to leave now. Thanks for your help, goodbye!"],
-  de: ["Ich bin bereit. Ich bin im Keller, fangen wir mit dem Stromzähler an.",
-       "Das geht leider nicht, der Raum ist abgeschlossen. Was soll ich machen?",
-       "Was ist eigentlich der Hausanschlusskasten? Soll ich den öffnen?",
-       "Ich muss jetzt leider los. Danke für die Hilfe, auf Wiederhören!"],
+const SIM_LINES: Record<"en" | "de", { start: string; hak: string; bye: string }> = {
+  en: { start: "I'm ready. Let's start outside, then the roof, then the basement.",
+        hak: "Wait, what is the house connection box exactly? Should I open it?",
+        bye: "That was everything, thanks for your help. Goodbye!" },
+  de: { start: "Ich bin bereit. Fangen wir draußen an, dann das Dach, dann der Keller.",
+        hak: "Moment, was ist eigentlich der Hausanschlusskasten? Soll ich den öffnen?",
+        bye: "Das war alles, danke für die Hilfe. Auf Wiederhören!" },
 };
 
 const j = async <T,>(r: Response): Promise<T> => {
@@ -100,9 +106,12 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
   guideRef.current = guide;
   // SIMULATION: Roger's voice is the microphone, a simulated camera "takes" demo photos when Lena calls open_camera
   const sim = useRef<{ ctx: AudioContext; dest: MediaStreamAudioDestinationNode; restore: () => void; line: number;
-    shots: Record<string, number>; total: number; busy: boolean; timer?: number } | null>(null);
+    shots: Record<string, number>; total: number; busy: boolean; timer?: number; started?: boolean; askedHak?: boolean;
+    bye?: boolean; camOpen?: boolean } | null>(null);
   const speakingRef = useRef(false);
-  const [simCam, setSimCam] = useState<{ title: string; file: string | null; flash: boolean } | null>(null);
+  const lastEnd = useRef(0);                       // no accidental restart right after a call ends
+  const [simCam, setSimCam] = useState<{ title: string; file: string | null; flash: boolean;
+    checking?: boolean; verdict?: "done" | "retake" | "open"; issues?: string[] } | null>(null);
 
   const say = (who: Line["who"], text: string) => setLines((p): Line[] => [...p, { who, text }].slice(-6));
 
@@ -131,6 +140,12 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
         say("app", r.message);
         setCurrent(r);
         await refresh();
+        if (sim.current) {                             // simulation: the verdict on the camera screen first
+          setSimCam((c) => c && { ...c, checking: false, verdict: r.status, issues: r.issues_text });
+          await new Promise((res) => window.setTimeout(res, 2600));
+          setSimCam(null);
+          sim.current.camOpen = false;
+        }
         conv.current?.sendUserMessage(`[app] ${r.message}`);
         if (sim.current) sim.current.busy = false;
       } catch {
@@ -169,47 +184,55 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
     }
   };
 
-  /** Lena is waiting for the person and nothing is pending → Roger says his next line. */
+  /** Lena is waiting for the person and nothing is pending → the simulated person does the next thing. */
   const simNext = () => {
     const s = sim.current;
     if (!s) return;
     window.clearTimeout(s.timer);
     s.timer = window.setTimeout(() => {
       if (!sim.current || s.busy || !conv.current) return;
-      if (s.line > 0 && s.line < 2 && guideRef.current && s.total < 5) {
-        const slot = guideRef.current.slots.find((x) => x.status !== "done" && DEMO_PHOTOS[x.title]);
-        if (slot) { setCurrent(slot); simCamera(slot); return; }
-      }
       const lines = SIM_LINES[lang];
-      if (s.line >= lines.length) { void end(); return; }
-      void rogerSay(lines[s.line++]);
-    }, 2500);
+      if (!s.started) { s.started = true; void rogerSay(lines.start); return; }
+      // Lena asked for a photo without opening the camera → the person opens it for the next open task
+      const slot = guideRef.current?.slots.find((x) => x.status !== "done" && DEMO_PHOTOS[x.title]);
+      if (slot) { setCurrent(slot); simCamera(slot); return; }
+      if (!s.bye) { s.bye = true; void rogerSay(lines.bye); return; }
+      void end();
+    }, 3000);
   };
 
   /** Simulated camera: shows the viewfinder, "takes" the demo photo (bad first, then good), sends it for checking. */
   const simCamera = (slot: GuideSlot) => {
     const s = sim.current!;
+    if (s.camOpen) return;                           // already taking a photo
     s.busy = true;
     window.clearTimeout(s.timer);
     const files = DEMO_PHOTOS[slot.title];
     const n = s.shots[slot.item_id] ?? 0;
-    const file = !files || s.total >= 5 ? null : n === 0 && files.bad ? files.bad : files.good ?? files.bad ?? null;
+    const file = !files ? null : n === 0 && files.bad ? files.bad : files.good ?? files.bad ?? null;
+    if (/service connection/i.test(slot.title) && !s.askedHak) {   // the person asks before taking it
+      s.askedHak = true;
+      void rogerSay(SIM_LINES[lang].hak).then(() => { s.busy = false; simNext(); });
+      return;
+    }
     setSimCam({ title: slot.title, file, flash: false });
+    s.camOpen = true;
     const whenLenaDone = (fn: () => void) => {         // a person listens first, then takes the photo
       const t0 = Date.now();
       const poll = () => (speakingRef.current && Date.now() - t0 < 30000 ? window.setTimeout(poll, 300) : window.setTimeout(fn, 1800));
       window.setTimeout(poll, 800);
     };
     whenLenaDone(() => {
-      if (!file) {                                   // can't take it: Roger says so (locked room)
+      if (!file) {                                   // nothing to photograph here
         setSimCam(null);
+        s.camOpen = false;
         s.busy = false;
         simNext();
         return;
       }
       setSimCam({ title: slot.title, file, flash: true });
       window.setTimeout(() => {
-        setSimCam(null);
+        setSimCam({ title: slot.title, file, flash: false, checking: true });   // stays open until the check is back
         s.shots[slot.item_id] = n + 1;
         s.total += 1;
         onDemoPhoto(slot, file);                     // real upload + real photo check → [app] result to Lena
@@ -218,18 +241,19 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
   };
 
   const simulate = async () => {
-    if (conv.current || starting.current) return;
+    if (conv.current || starting.current || Date.now() - lastEnd.current < 10000) return;
     const ctx = new AudioContext();
     const dest = ctx.createMediaStreamDestination();
     // the simulation never uses your microphone: Lena gets a silent stand-in, Roger's words arrive as his turns
     const md = navigator.mediaDevices;
     const orig = md.getUserMedia.bind(md);
     md.getUserMedia = async (c?: MediaStreamConstraints) => (c?.audio && !c?.video ? dest.stream : orig(c));
-    sim.current = { ctx, dest, restore: () => { md.getUserMedia = orig; }, line: 0, shots: {}, total: 0, busy: true };
+    sim.current = { ctx, dest, restore: () => { md.getUserMedia = orig; }, line: 0, shots: {}, total: 0, busy: false };
     await start();
   };
 
   const stopSim = () => {
+    lastEnd.current = Date.now();
     const s = sim.current;
     if (!s) return;
     window.clearTimeout(s.timer);
@@ -275,7 +299,6 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
           setSpeaking(mode === "speaking");
           speakingRef.current = mode === "speaking";
           if (mode === "listening" && sim.current) {
-            if (sim.current.line === 0 && sim.current.total === 0) sim.current.busy = false;   // after the greeting
             simNext();
           }
         },
@@ -455,6 +478,20 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
               <span className="absolute bottom-3 left-3 h-8 w-8 border-b-4 border-l-4 border-white" />
               <span className="absolute right-3 bottom-3 h-8 w-8 border-r-4 border-b-4 border-white" />
               {simCam.flash && <div className="absolute inset-0 animate-pulse bg-white/80" />}
+              {simCam.checking && (
+                <div className="absolute inset-x-0 bottom-0 bg-black/75 px-4 py-3 text-center text-sm font-extrabold">
+                  {lang === "de" ? "Foto wird geprüft…" : "Checking the photo…"}
+                </div>
+              )}
+              {simCam.verdict && (
+                <div className={`absolute inset-x-0 bottom-0 px-4 py-3 text-center font-extrabold ${simCam.verdict === "done" ? "bg-[#16A34A]" : "bg-[#DC2626]"}`}>
+                  <p className="text-lg">{simCam.verdict === "done" ? (lang === "de" ? "✅ Gut, erledigt" : "✅ Good, done")
+                    : (lang === "de" ? "❌ Neu aufnehmen" : "❌ Retake needed")}</p>
+                  {simCam.verdict !== "done" && simCam.issues && simCam.issues.length > 0 && (
+                    <p className="text-sm">{simCam.issues.join(", ")}</p>
+                  )}
+                </div>
+              )}
             </div>
             <div className={`h-16 w-16 rounded-full border-4 border-white ${simCam.flash ? "bg-white" : "bg-white/20"}`} />
             <p className="text-xs font-bold text-white/70">{lang === "de" ? "Simulation: Demo-Foto" : "Simulation: demo photo"}</p>
