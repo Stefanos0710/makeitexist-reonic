@@ -41,7 +41,7 @@ import { EngineerExportModal } from "../components/EngineerExportModal";
 import { Roof3DFieldCard } from "../components/roof/Roof3DFieldCard";
 import type { CardId } from "../components/roof/roofTypes";
 import { analyzeRoofLive } from "../api/roofApi";
-import { analyzeTranscript, pullAgentCall, VoiceApiError, VOICE_VISIT_DEFAULT } from "../api/voiceApi";
+import { analyzeTranscript, pullAgentCall, uploadVoiceNote, VoiceApiError, VOICE_VISIT_DEFAULT } from "../api/voiceApi";
 import { VoiceAgentCard } from "../components/voice/VoiceAgentCard";
 import { VoiceCallSheet } from "../components/voice/VoiceCallSheet";
 import { HouseViewCard } from "../components/voice/HouseViewCard";
@@ -132,6 +132,29 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   const [callOpen, setCallOpen] = useState(false);
   const [callLive, setCallLive] = useState(false);
   const [callNote, setCallNote] = useState<string | null>(null);   // inline status under the voice card (not a toast)
+  const [noteBusy, setNoteBusy] = useState(false);
+
+  // Voice note: Scribe transcribes it, the voice agent reads it, answers land as one review toast ("Voice note").
+  const addVoiceNote = async (audio: Blob) => {
+    const jobId = `note-${Date.now()}`;
+    setNoteBusy(true);
+    setCallNote(null);
+    pushOrReplaceJob({ id: jobId, kind: "analyzing", eyebrow: "Voice note", title: "Reading your voice note…",
+                       subtitle: "Speech-to-text · matching answers to checklist fields", affectedItemIds: [] });
+    try {
+      const res = await uploadVoiceNote(audio, voiceVisit);
+      upsertItems(res.items);
+      setCallNote(res.text ? `Voice note: “${res.text}”` : "The voice note was empty — try again a bit louder.");
+      if (res.items.length) reviewJobFor(jobId, res.items, "Voice note · your own words");
+      else setToastStack((prev) => prev.filter((j) => j.id !== jobId));
+    } catch (e) {
+      setToastStack((prev) => prev.filter((j) => j.id !== jobId));
+      const status = e instanceof VoiceApiError ? e.status : 0;
+      setCallNote(status === 0 || status >= 500 ? "Couldn't read the voice note — is the voice API running on port 8001?" : (e as Error).message);
+    } finally {
+      setNoteBusy(false);
+    }
+  };
 
   const reviewJobFor = (jobId: string, rows: ChecklistItemData[], eyebrow: string) => {
     const conflicts = rows.filter((r) => r.status === "conflict");
@@ -1103,6 +1126,9 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             onTalk={() => { setExpandedToastId(null); setCallOpen(true); }}
             onPull={() => { setCallNote(null); void pullCall(); }}
             note={callNote}
+            noteBusy={noteBusy}
+            onVoiceNote={(a) => void addVoiceNote(a)}
+            onNoteError={setCallNote}
           />
           {itemsBySection.voice_heating.map(renderRow)}
         </div>

@@ -59,3 +59,31 @@ def test_pull_imports_a_call_once(client, monkeypatch):
 def test_session_needs_agent_id(client, monkeypatch):
     monkeypatch.delenv("ELEVENLABS_AGENT_ID", raising=False)
     assert client.get("/api/voice/session?visit=v1").status_code == 503
+
+
+def test_voice_note_returns_only_answers_from_the_note(client, monkeypatch, tmp_path):
+    from copilot.schema import Evidence, ItemResult
+    item = next(iter(api.BY_ID.values()))
+    other = list(api.BY_ID.values())[1]
+    monkeypatch.setattr(api, "ROOT", tmp_path)
+    monkeypatch.setattr(api.voice, "transcribe", lambda path: "There is no competing offer for this house.")
+
+    def analyse(visit, notes):
+        if not notes:
+            return api.ChecklistOutput(items={other.id: ItemResult(item_id=other.id, value="old wording", status="filled")}, flags=[])
+        return api.ChecklistOutput(items={
+            item.id: ItemResult(item_id=item.id, value="No", status="filled", evidence=[
+                Evidence(type="voice_note", quote="no competing offer for this house")]),
+            other.id: ItemResult(item_id=other.id, value="new wording", status="filled"),   # reworded, not from note
+        }, flags=[])
+
+    monkeypatch.setattr(api, "_analyse", analyse)
+    r = client.post("/api/voice/note", data={"visit": "v1"}, files={"audio": ("n.webm", b"abc", "audio/webm")})
+    assert r.status_code == 200
+    labels = [i["label"] for i in r.json()["items"]]
+    assert labels == [item.title] and r.json()["items"][0]["evidenceSummary"].startswith("Voice note")
+
+
+def test_voice_note_rejects_empty_and_unknown_visit(client):
+    assert client.post("/api/voice/note", data={"visit": "v1"}, files={"audio": ("n.webm", b"", "audio/webm")}).status_code == 400
+    assert client.post("/api/voice/note", data={"visit": "nope"}, files={"audio": ("n.webm", b"x", "audio/webm")}).status_code == 404

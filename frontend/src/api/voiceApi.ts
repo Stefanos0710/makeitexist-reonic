@@ -83,3 +83,21 @@ export interface VoiceSession {
 
 export const voiceSession = (visit = VOICE_VISIT_DEFAULT) =>
   fetch(`/api/voice/session?visit=${encodeURIComponent(visit)}`).then((r) => j<VoiceSession>(r));
+
+/** Consultant voice note -> ElevenLabs Scribe -> voice agent -> changed checklist rows (evidence "Voice note"). */
+export async function uploadVoiceNote(audio: Blob, visit = VOICE_VISIT_DEFAULT): Promise<{ text: string; items: ChecklistItemData[] }> {
+  const form = new FormData();
+  form.append("visit", visit);
+  form.append("audio", audio, `note.${audio.type.includes("mp4") ? "m4a" : audio.type.includes("ogg") ? "ogg" : "webm"}`);
+  const r = await fetch("/api/voice/note", { method: "POST", body: form });
+  if (!r.ok) {
+    let detail = r.statusText;
+    try {
+      detail = (await r.json()).detail ?? detail;
+    } catch {
+      /* keep statusText */
+    }
+    throw new VoiceApiError(r.status, String(detail));
+  }
+  return r.json();
+}

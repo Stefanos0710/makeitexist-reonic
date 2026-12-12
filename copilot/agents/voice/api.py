@@ -9,6 +9,7 @@ Endpoints (all JSON; items come back in the frontend's ChecklistItemData shape, 
   GET  /api/voice/session?visit=          agent id + this visit's questions for the in-app call (@elevenlabs/client)
   GET  /api/voice/mia?visit=&back=          (legacy) link to the separate voice page
   POST /api/voice/pull      {visit, conversation_id?}   the call -> answers on checklist items (caller's words)
+  POST /api/voice/note      visit + audio   consultant's voice note -> Scribe -> answers (evidence "Voice note")
   GET  /api/voice/house?visit=              house video (narrated), before/after, 3D model links
 Never guesses: statuses map filled -> ai_preliminary, needs_human -> needs_review, conflict -> conflict, missing.
 """
@@ -22,7 +23,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -50,7 +51,9 @@ STATUS = {"filled": "ai_preliminary", "needs_human": "needs_review", "conflict":
 FRONTEND_IDS = {"Ownership": "ownership", "How is hot water supplied?": "hot_water_system",
                 "When should the project be carried out?": "project_timeline"}
 _NOTES: dict[str, list[str]] = {}          # visit -> voice notes from the agent's calls (demo: in memory)
-_PULLED: dict[tuple[str, str], dict] = {}   # (visit, conversation id) -> pull result: one call is imported once
+_PULLED: dict[tuple[str, str], dict] = {}
+VOICE_NOTE_PREFIX = "Consultant voice note: "
+MAX_NOTE_BYTES = 15 * 1024 * 1024           # ~ several minutes of compressed audio   # (visit, conversation id) -> pull result: one call is imported once
 
 
 def _visits() -> dict[str, Path]:
@@ -77,7 +80,13 @@ def _meta(visit: str, ev) -> str:
     if ev.type == "transcript" and ev.segment is not None and ev.segment < len(segs):
         t = int(segs[ev.segment].get("timeSeconds") or 0)
         return f"Transcript {t // 60:02d}:{t % 60:02d}"
-    return {"voice_note": f"{AGENT_NAME}'s call", "user": "Corrected on site"}.get(ev.type, ev.type)
+    if ev.type == "voice_note":           # same evidence type for both: tell them apart by the stored note text
+        q = re.sub(r"^(?:Q|A):\s*", "", ev.quote or "")
+        for note in _NOTES.get(visit, []):
+            if q and q in note:
+                return "Voice note" if note.startswith(VOICE_NOTE_PREFIX) else f"{AGENT_NAME}'s call"
+        return f"{AGENT_NAME}'s call"
+    return {"user": "Corrected on site"}.get(ev.type, ev.type)
 
 
 def _choices(visit: str, r: ItemResult):
@@ -211,6 +220,44 @@ def pull(body: PullIn):
 
 
 _HOUSE: dict[tuple[str, int], dict] = {}   # (visit, number of call notes) -> links; built once, not per card mount
+
+
+@app.post("/api/voice/note")
+async def voice_note(visit: str = Form("transcript-1"), audio: UploadFile = File(...)):
+    """Consultant's voice note (browser recording) -> ElevenLabs Scribe text -> voice agent -> changed checklist rows.
+    The note's words become the evidence ("Voice note"); human-confirmed answers are protected in the app."""
+    _transcript(visit)                        # unknown visit -> 404 before spending anything
+    if not (os.getenv("ELEVENLABS_API_KEY") or os.getenv("OPENAI_API_KEY")):
+        raise HTTPException(503, "speech-to-text not configured (ELEVENLABS_API_KEY or OPENAI_API_KEY)")
+    data = await audio.read()
+    if not data:
+        raise HTTPException(400, "empty recording")
+    if len(data) > MAX_NOTE_BYTES:
+        raise HTTPException(413, "recording too long")
+    folder = ROOT / "out" / "voice_notes"     # git-ignored
+    folder.mkdir(parents=True, exist_ok=True)
+    ext = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/mp4": ".m4a", "audio/mpeg": ".mp3",
+           "audio/wav": ".wav", "audio/x-wav": ".wav"}.get((audio.content_type or "").split(";")[0], ".webm")
+    path = folder / f"{visit}-{len(_NOTES.get(visit, []))}{ext}"
+    path.write_bytes(data)
+    text = voice.transcribe(str(path)).strip()
+    if not text:
+        return {"text": "", "items": []}
+    before = _analyse(visit, tuple(_NOTES.get(visit, [])))
+    _NOTES[visit] = _NOTES.get(visit, []) + [VOICE_NOTE_PREFIX + text]
+    after = _analyse(visit, tuple(_NOTES[visit]))
+    # only answers that actually rest on THIS note (re-running the extraction rewords free-text answers; those are
+    # not new information and must not overwrite what the app already shows)
+    from_note = lambda r: any(e.type == "voice_note" and e.quote and re.sub(r"^(?:Q|A):\s*", "", e.quote) in text
+                              for e in r.evidence)  # noqa: E731
+    changed = []
+    for k, r in after.items.items():
+        b = before.items.get(k)
+        if (k in BY_ID and r.status != "missing" and from_note(r)
+                and (b is None or b.status != r.status or b.value != r.value)):
+            changed.append(_row(visit, BY_ID[k], r))
+    uniq = {c["id"]: c for c in changed}
+    return {"text": text, "items": list(uniq.values())}
 
 
 @app.get("/api/voice/house")
