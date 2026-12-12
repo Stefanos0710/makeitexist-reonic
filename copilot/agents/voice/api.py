@@ -47,6 +47,7 @@ STATUS = {"filled": "ai_preliminary", "needs_human": "needs_review", "conflict":
 FRONTEND_IDS = {"Ownership": "ownership", "How is hot water supplied?": "hot_water_system",
                 "When should the project be carried out?": "project_timeline"}
 _NOTES: dict[str, list[str]] = {}          # visit -> voice notes from Mia's calls (demo: in memory)
+_PULLED: dict[tuple[str, str], dict] = {}   # (visit, conversation id) -> pull result: one call is imported once
 
 
 def _visits() -> dict[str, Path]:
@@ -150,6 +151,8 @@ def pull(body: PullIn):
     cid = body.conversation_id if body.conversation_id not in (None, "", "latest") else assistant.latest_conversation_id()
     if not cid:
         raise HTTPException(404, "no call found yet — talk to Mia first")
+    if (body.visit, cid) in _PULLED:          # same call again (reload, second tap): same answers, no double import
+        return _PULLED[(body.visit, cid)]
     turns = assistant.fetch_turns(cid)
     before = _analyse(body.visit, tuple(_NOTES.get(body.visit, [])))
     from copilot.agents.voice import simulate
@@ -165,7 +168,9 @@ def pull(body: PullIn):
             row["sectionId"] = "voice_heating"
             changed.append(row)
     uniq = {c["id"]: c for c in changed}
-    return {"conversation_id": cid, "items": list(uniq.values()), "unanswered": unanswered, "turns": len(turns)}
+    result = {"conversation_id": cid, "items": list(uniq.values()), "unanswered": unanswered, "turns": len(turns)}
+    _PULLED[(body.visit, cid)] = result
+    return result
 
 
 @app.get("/api/voice/house")

@@ -12,7 +12,10 @@ type AppView = "projects" | "visit" | "design_system";
 export function App() {
   const [visits, setVisits] = useState<ProjectVisit[]>(() => [createDemoVisit()]);
   const [activeVisitId, setActiveVisitId] = useState<string>("visit-weber-demo");
-  const [view, setView] = useState<AppView>("projects");
+  // Back from Mia's call page ("Add to checklist" -> ?mia=<id>): open the visit straight away; it pulls the call in.
+  const [view, setView] = useState<AppView>(() =>
+    new URLSearchParams(window.location.search).has("mia") ? "visit" : "projects"
+  );
 
   const activeVisit = visits.find((v) => v.id === activeVisitId) ?? visits[0];
 
