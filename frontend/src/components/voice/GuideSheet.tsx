@@ -673,7 +673,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
             {onNote && !simulating && (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <VoiceNoteButton busy={noteBusy || busy} onRecorded={(audio) => void saveNote({ audio })} onError={(message) => setNotice(message)} />
+                  <VoiceNoteButton lang={lang} busy={noteBusy || busy} onRecorded={(audio) => void saveNote({ audio })} onError={(message) => setNotice(message)} />
                   <button type="button" className={`${pillBtn} !min-h-9 !px-3 !text-xs bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`}
                     aria-expanded={noting} onClick={() => setNoting(!noting)}><NotePencil size={15} />{T.typeNote}</button>
                 </div>
