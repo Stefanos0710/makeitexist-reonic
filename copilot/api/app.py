@@ -62,6 +62,7 @@ from copilot.schema import ChecklistOutput, Flag, ItemResult  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 CHECKLIST = "data/checklist.example.en.json"
 IMAGES = Path("data/images")
+SYNTHETIC = Path("eval/synthetic/photos")   # our generated test photos (copilot/synthetic.py)
 UPLOADS = Path("out/projects")
 LABELS = IMAGES / "LABELS.csv"
 FIXTURES = ROOT / "fixtures" / "demo.json"
@@ -297,7 +298,7 @@ def _get(pid: str) -> Project:
 def _photo_path(name: str) -> Path:
     if not SAFE.match(name):
         raise HTTPException(400, f"bad file name {name!r}")
-    for p in [IMAGES / name, *UPLOADS.glob(f"*/{name}")]:
+    for p in [IMAGES / name, SYNTHETIC / name, *UPLOADS.glob(f"*/{name}")]:
         if p.is_file():
             return p
     raise HTTPException(404, f"no photo {name}")
@@ -608,8 +609,14 @@ async def ingest(
         if ext not in (".jpg", ".jpeg", ".png"):
             raise HTTPException(400, "jpg or png only")
         data = await f.read()
-        known = IMAGES / Path(f.filename or "").name
-        if SAFE.match(known.name) and known.is_file() and known.read_bytes() == data:
+        # a picked copy of a demo photo (e.g. bulk upload from data/images or eval/synthetic) keeps its name,
+        # so offline labels and the live vision cache still apply to it
+        name = Path(f.filename or "").name
+        known = next(
+            (d / name for d in (IMAGES, SYNTHETIC) if SAFE.match(name) and (d / name).is_file() and (d / name).read_bytes() == data),
+            None,
+        )
+        if known:
             new.append(known)
             continue
         folder.mkdir(parents=True, exist_ok=True)
@@ -931,15 +938,27 @@ def export(pid: str):
 # ---------------------------------------------------------------- photos & static demos
 @app.get("/api/demo-photos")
 def demo_photos():
+    from copilot.synthetic import photos as synthetic
     labels = {r["file"]: r for r in csv.DictReader(LABELS.open())} if LABELS.exists() else {}
-    return [
+    reonic = [
         {
             "file": f.name,
             "category": labels.get(f.name, {}).get("category", "?"),
             "description": labels.get(f.name, {}).get("description", ""),
+            "generated": False,
         }
         for f in sorted(IMAGES.glob("*.jp*g"))
     ]
+    ours = [
+        {
+            "file": p["file"],
+            "category": p["sorter"].get("category", "?"),
+            "description": p["desc"],
+            "generated": True,
+        }
+        for p in synthetic()
+    ]
+    return ours + reonic
 
 
 @app.get("/api/demo-addresses")

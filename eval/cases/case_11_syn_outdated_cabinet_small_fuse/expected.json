@@ -1,0 +1,28 @@
+{
+ "items": {
+  "9e18fc3f-02f8-4064-bc94-9179ee9393de": {
+   "title": "Meter cabinet replacement",
+   "value": "Yes",
+   "status": "filled"
+  },
+  "c72e7218-9c14-4299-84a9-f85a80aee8dc": {
+   "title": "Meter change needed?",
+   "value": "Yes",
+   "status": "filled"
+  },
+  "02312763-1094-45f4-89a8-7df62a843f2e": {
+   "title": "Meter number",
+   "value": "7125498",
+   "status": "filled"
+  },
+  "8d990f28-3dc4-43fc-9476-e34b06c5bb4f": {
+   "title": "Meter number",
+   "value": "7125498",
+   "status": "filled"
+  }
+ },
+ "must_flag": [
+  "heavily outdated",
+  "main fuse 25 a"
+ ]
+}

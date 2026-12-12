@@ -1,0 +1,4 @@
+# repo-relative paths, one per line (our generated photos, eval/synthetic)
+eval/synthetic/photos/syn_meter_digital_readable.jpg
+eval/synthetic/photos/syn_cabinet_modern_rcd_free_space.jpg
+eval/synthetic/photos/syn_hak_3x63_readable.jpg

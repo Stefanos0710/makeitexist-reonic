@@ -1,0 +1,24 @@
+{
+ "items": {
+  "bbb6898c-dffd-44d9-8e06-a42e5643d9de": {
+   "title": "Meters need merging?",
+   "value": null,
+   "status": "needs_human"
+  },
+  "02312763-1094-45f4-89a8-7df62a843f2e": {
+   "title": "Meter number",
+   "value": "62 593 274",
+   "status": "filled"
+  },
+  "8d990f28-3dc4-43fc-9476-e34b06c5bb4f": {
+   "title": "Meter number",
+   "value": "62 593 274",
+   "status": "filled"
+  }
+ },
+ "must_flag": [
+  "2 meters",
+  "partly hidden",
+  "too dark"
+ ]
+}

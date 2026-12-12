@@ -65,10 +65,11 @@ def offline() -> bool:
 
 
 def load_labels() -> dict[str, PhotoSort]:
-    """Hand labels for all 48 photos (offline mode + eval)."""
+    """Hand labels for all 48 photos (offline mode + eval), plus our generated test photos (copilot/synthetic.py)."""
+    from copilot.synthetic import sorter_labels
+    out = sorter_labels()
     if not LABELS.exists():
-        return {}
-    out = {}
+        return out
     for r in csv.DictReader(LABELS.open()):
         issues = [i for i in (r.get("quality_issues") or "").split(";") if i]
         out[r["file"]] = PhotoSort(file=r["file"], category=r["category"], quality_issues=issues,

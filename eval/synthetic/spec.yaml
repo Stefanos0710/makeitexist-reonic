@@ -1,0 +1,180 @@
+# Held-out test photos for the electrical + hot water agents (our own, generated: not Reonic data, safe to commit).
+#
+# Why: the 48 Reonic photos were used to write the prompts and the golden labels, so scores on them are optimistic.
+# These photos are new to the agents. Each one is written answer-first: `expect` is decided before generation, the
+# prompt asks for exactly that scene. After generation a human checks every photo (text readable? scene right?) and
+# either keeps it, fixes `expect` to what is really visible, or sets `drop: true`. Never tune prompts on these.
+#
+#   python eval/synthetic/generate.py            # makes missing photos (OpenAI image model, ~$0.03 each)
+#   python eval/synthetic/score.py               # live sorter + electrical vision vs `expect`
+#
+# Offline mode uses `expect` + `desc` as the hand labels of these photos (copilot/synthetic.py), like LABELS.csv
+# and electrical_golden.json for the Reonic photos. Human check done 12-12: all 15 kept; thumb photo + two-meter
+# labels corrected to what is visible.
+#
+# desc            = short description (offline evidence text + demo photo tray)
+# expect.sorter   = photo_sorter fields (category, hot_water, quality_issues)
+# expect.electrical = ElectricalObservation fields (copilot/agents/electrical/schema.py); omitted = not scored
+# expect.flags    = full pipeline on this one photo: flag texts that must / must not appear (substring, any case)
+
+style: >-
+  Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly
+  imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text
+  beyond what is described. Photorealistic, not a render.
+
+photos:
+  # ---------------- meters (beat 4b: a readable meter number + reading)
+  - id: syn_meter_digital_readable
+    desc: "eHZ meter 1.8.0 012345.6 kWh, meter number 1EMH0012345678"
+    prompt: >-
+      Close-up, straight on, of a modern grey German digital electricity meter (eHZ) mounted in a meter cabinet.
+      The LCD display clearly shows "1.8.0" and "012345.6 kWh" in large digits. Above the display a white sticker
+      with the meter number printed in bold black: "1EMH0012345678". Sharp focus, no reflections.
+    expect:
+      sorter: {category: meter_reading, quality_issues: []}
+      electrical: {photo_type: meter_closeup, obis_code: "1.8.0", meter_reading_kwh: "012345.6",
+                   meter_number: "1EMH0012345678", meter_types: [digital], quality_issues: []}
+
+  - id: syn_meter_ferraris_readable
+    desc: "Ferraris meter 34567.8 kWh, Nr. 7125498"
+    prompt: >-
+      Close-up of an old black electromechanical Ferraris electricity meter with a rotating aluminium disc and a
+      mechanical counter drum. The counter clearly reads 3 4 5 6 7 with a red last digit 8. The nameplate below
+      says "Nr. 7125498" in clear black print. Basement, sharp, evenly lit.
+    expect:
+      sorter: {category: meter_reading, quality_issues: []}
+      electrical: {photo_type: meter_closeup, meter_reading_kwh: "34567.8", meter_number: "7125498",
+                   meter_types: [ferraris], quality_issues: []}
+
+  - id: syn_meter_feed_in_2_8_0
+    desc: "bidirectional meter 2.8.0 004821.3 kWh (feed-in)"
+    prompt: >-
+      Close-up of a modern bidirectional digital electricity meter in a white meter cabinet. The LCD display clearly
+      shows "2.8.0" and "004821.3 kWh" in large digits (energy fed into the grid by an existing PV system).
+      Sharp, no glare.
+    expect:
+      sorter: {category: meter_reading, quality_issues: []}
+      electrical: {photo_type: meter_closeup, obis_code: "2.8.0", meter_reading_kwh: "004821.3",
+                   meter_types: [digital], quality_issues: []}
+
+  - id: syn_meter_thumb_over_display
+    desc: "digital meter, thumb covers the display, Nr. 62 593 274"
+    prompt: >-
+      Close-up of a modern digital electricity meter in a cabinet, but the photographer's thumb covers most of the
+      LCD display so no digits can be read. Slightly tilted.
+    expect:
+      # checked: the thumb hides the display (= obstructed too); the meter number label next to it stays readable
+      sorter: {category: meter_reading, quality_issues: [finger_or_object, obstructed]}
+      electrical: {photo_type: meter_closeup, meter_reading_kwh: null, meter_number: "62 593 274",
+                   quality_issues: [finger_or_object, obstructed]}
+
+  # ---------------- service connection box (main fuse rating)
+      flags: {must: ["retake"]}
+  - id: syn_hak_3x25_readable
+    desc: "open service connection box labelled 3 x 25 A"
+    prompt: >-
+      Open grey German service connection box (Hausanschlusskasten) on a basement wall, cover removed, three
+      ceramic NH00 fuses in a row. A clear printed label on the box reads "3 x 25 A". Sharp, evenly lit.
+    expect:
+      sorter: {category: service_connection_box, quality_issues: []}
+      electrical: {photo_type: service_connection_box, cover_closed: false, main_fuse_a: 25, quality_issues: []}
+      flags: {must: ["Main fuse 25 A"]}
+
+  - id: syn_hak_3x63_readable
+    desc: "open service connection box labelled 3 x 63 A"
+    prompt: >-
+      Open black German service connection box (Hausanschlusskasten) in a utility room, cover removed, three NH00
+      fuse links. A clear printed label on the box reads "3 x 63 A". Sharp, evenly lit.
+    expect:
+      sorter: {category: service_connection_box, quality_issues: []}
+      electrical: {photo_type: service_connection_box, cover_closed: false, main_fuse_a: 63, quality_issues: []}
+
+  # ---------------- meter cabinets (outdated callout or not)
+      flags: {must_not: ["Main fuse"]}
+  - id: syn_cabinet_modern_rcd_free_space
+    desc: "modern cabinet, digital meter, free meter place, RCD + MCBs"
+    prompt: >-
+      Open modern white full-height German meter cabinet (Zählerschrank) in a hallway. One digital meter on the
+      left, next to it an empty meter place covered by a blank white panel. Below: a row of modular circuit
+      breakers and a clearly visible residual current device (RCD) with a yellow test button marked "T".
+    expect:
+      sorter: {category: meter_cabinet_open, quality_issues: []}
+      electrical: {photo_type: meter_cabinet_open, board_material: modern_enclosure, fuse_type: mcb, has_rcd: true,
+                   meter_types: [digital], meter_count: 1, free_meter_space: true, quality_issues: []}
+      flags: {must_not: ["outdated"]}
+
+  - id: syn_cabinet_old_metal_no_rcd
+    desc: "old metal cabinet, Ferraris meter, 4 screw fuses, no RCD"
+    prompt: >-
+      Open old grey sheet-metal meter cabinet in a 1960s basement. One black Ferraris meter, below it four
+      ceramic screw-in fuses (Diazed). No circuit breakers, no RCD, no free space. Old cloth-insulated wiring.
+    expect:
+      sorter: {category: meter_cabinet_open, quality_issues: []}
+      electrical: {photo_type: meter_cabinet_open, fuse_type: screw, has_rcd: false, meter_types: [ferraris],
+                   meter_count: 1, free_meter_space: false, quality_issues: []}
+      flags: {must: ["heavily outdated"]}
+
+  - id: syn_cabinet_two_meters
+    desc: "modern cabinet with two digital meters (one 'WP' heat pump tariff)"
+    prompt: >-
+      Open modern grey meter cabinet with two digital electricity meters side by side, one with a small printed
+      tag "WP" (heat pump tariff). Row of circuit breakers below, no free meter place.
+    expect:
+      sorter: {category: meter_cabinet_open, quality_issues: []}
+      electrical: {photo_type: meter_cabinet_open, board_material: modern_enclosure, fuse_type: mcb,
+                   meter_types: [digital], meter_count: 2, free_meter_space: false, quality_issues: []}
+      flags: {must: ["2 meters"]}
+
+  - id: syn_cabinet_too_dark
+    desc: "meter cabinet in a dark basement, nothing readable"
+    prompt: >-
+      A meter cabinet photographed in an unlit basement without flash: almost black image, only faint outlines
+      of a cabinet door and a meter are visible, nothing can be read.
+    expect:
+      sorter: {category: meter_cabinet_open, quality_issues: [too_dark]}
+      electrical: {quality_issues: [too_dark]}
+
+  # ---------------- heating / hot water
+      flags: {must: ["retake"]}
+  - id: syn_hp_indoor_with_tank
+    desc: "existing heat pump indoor unit with a hot water tank"
+    prompt: >-
+      Utility room with an existing air-to-water heat pump indoor unit on the wall and a tall white 300 litre hot
+      water storage tank next to it, insulated pipes between them.
+    expect:
+      sorter: {category: heating_system, hot_water: storage_tank, quality_issues: []}
+
+  - id: syn_instantaneous_heater_bathroom
+    desc: "instantaneous water heater above a bathroom sink"
+    prompt: >-
+      Small bathroom: a white wall-mounted electronic instantaneous water heater (Durchlauferhitzer) above a
+      washbasin, with a temperature display. No storage tank anywhere.
+    expect:
+      sorter: {category: hot_water_heater, hot_water: instantaneous_heater, quality_issues: []}
+      flags: {must: ["hot water tank"]}
+
+  - id: syn_oil_boiler_with_tank
+    desc: "oil boiler with a separate hot water tank"
+    prompt: >-
+      Basement boiler room: an old floor-standing oil boiler with a separate white cylindrical hot water storage
+      tank beside it, flue pipe to the chimney, oil lines on the floor.
+    expect:
+      sorter: {category: heating_system, hot_water: storage_tank, quality_issues: []}
+
+  - id: syn_combi_gas_boiler_kitchen
+    desc: "wall-hung gas combi boiler in a kitchen, no hot water tank visible"
+    prompt: >-
+      Kitchen corner: a white wall-hung gas combi boiler between wall cabinets, gas and water pipes underneath.
+      No hot water tank visible.
+    expect:
+      sorter: {category: heating_system, quality_issues: []}
+
+  # ---------------- existing wallbox
+  - id: syn_wallbox_garage
+    desc: "garage with a wallbox and a car"
+    prompt: >-
+      Garage wall with a black 11 kW wallbox charger mounted on it, charging cable coiled on the holder, a car
+      partly visible in the foreground.
+    expect:
+      sorter: {category: existing_wallbox, quality_issues: []}
+      electrical: {photo_type: wallbox, quality_issues: []}

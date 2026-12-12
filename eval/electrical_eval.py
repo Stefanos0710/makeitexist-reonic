@@ -22,7 +22,7 @@ def main():
         sys.exit("Needs OPENAI_API_KEY (offline mode would just compare the golden file with itself).")
     photos = sorted(Path("data/images").glob("*.jpg"))
     pred = {o.file: o for o in observe_all(photos)}
-    r = compare(load_golden(), pred)
+    r = compare(load_golden(synthetic=False), pred)
     print(f"model: {VISION_MODEL}")
     print(json.dumps(r["fields"], indent=1))
     print(f"field accuracy {r['field_acc']:.0%}   critical fields {r['critical_acc']:.0%}   "

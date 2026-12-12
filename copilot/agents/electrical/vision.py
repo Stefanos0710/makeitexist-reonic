@@ -70,9 +70,12 @@ def observe_photo(path: Path, model: str | None = None) -> ElectricalObservation
     return call_vision(path, model)[0]
 
 
-def load_golden() -> dict[str, ElectricalObservation]:
+def load_golden(synthetic: bool = True) -> dict[str, ElectricalObservation]:
+    """Golden labels of the Reonic photos, plus (offline mode) our generated test photos (copilot/synthetic.py)."""
+    from copilot.synthetic import electrical_golden
     raw = json.loads(GOLDEN.read_text())
-    return {o["file"]: ElectricalObservation(**o) for o in raw["observations"]}
+    gold = {o["file"]: ElectricalObservation(**o) for o in raw["observations"]}
+    return {**electrical_golden(), **gold} if synthetic else gold
 
 
 def offline() -> bool:

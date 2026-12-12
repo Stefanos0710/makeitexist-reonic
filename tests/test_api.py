@@ -122,3 +122,13 @@ def test_unified_address_roof3d_and_mia_flow():
     # 4. Maps 3D viewer assets are reachable
     assert c.get("/viewer3d.js").status_code == 200
     assert c.get("/maps-viewer").status_code == 200
+
+
+def test_generated_test_photos_work_offline():
+    """eval/synthetic photos: in the demo tray (marked generated) and labelled offline (beat 4b meter number)."""
+    photos = c.get("/api/demo-photos").json()
+    syn = [p for p in photos if p["generated"]]
+    assert syn and all(p["file"].startswith("syn_") for p in syn)
+    pid = c.post("/api/projects", json={"name": "Test", "mode": "offline"}).json()["id"]
+    r = _ingest(pid, "syn_meter_digital_readable.jpg")
+    assert {i["value"] for i in _items(r, "Meter number")} == {"1EMH0012345678"}

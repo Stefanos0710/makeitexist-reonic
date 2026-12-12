@@ -21,3 +21,10 @@ Cases (see project plan) - done: 02, 03 (transcript + voice), 04, 07 (electrical
 6. heat pump not relevant – conditional block hidden
 7. modern house – no replacement, 3 x 35 A main fuse, existing wallbox                           [electrical done]
 9. hot water – instantaneous heater, no tank -> 'new hot water tank' flag (photo side of case 3)       [done]
+
+Held-out cases on our own generated photos (eval/synthetic, never used to tune prompts; offline mode uses the
+checked labels in eval/synthetic/spec.yaml, live mode is the real test):
+10. readable meter number (beat 4b OCR) + modern cabinet + 3 x 63 A                                    [done]
+11. outdated metal cabinet without RCD + 3 x 25 A main fuse + Ferraris meter number                     [done]
+12. two meters (WP tariff) + thumb over the display + dark cabinet photo -> retakes, nothing guessed   [done]
+13. existing PV (2.8.0) + heat pump with hot water tank + wallbox, no cabinet photo                    [done]
