@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 API = "https://api.elevenlabs.io/v1/convai/agents"
-VOICE = os.getenv("ELEVENLABS_AGENT_VOICE_ID", "gkzMTGftNvqnHNRByqnX")   # set to the voice picked in the casting
+VOICE = os.getenv("ELEVENLABS_AGENT_VOICE_ID", "cgSgspJ2msm6clMCkdW9")   # ElevenLabs premade "Jessica" (conversational); multilingual -> also German
 VOICE_DE = os.getenv("ELEVENLABS_AGENT_VOICE_ID_DE", "")                  # German voice for the "de" preset ("" = same voice)
 TTS_MODEL = os.getenv("ELEVENLABS_AGENT_TTS_MODEL", "eleven_v4_turbo")      # natural + low latency, multilingual
 FIRST_MESSAGE_DE = ("Hallo, hier ist Mia vom Planungsteam. Bevor Sie losfahren — haben Sie zwei Minuten? "

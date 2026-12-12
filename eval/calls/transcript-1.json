@@ -1,17 +1,62 @@
 [
- {"role": "agent", "message": "Hi! Before you leave the first appointment - heat pump and PV, a few things are still open on the site-visit checklist. Do you have two minutes to go through them?"},
- {"role": "user", "message": "Sure, but I'd like to be quick. Our consultant is waiting."},
- {"role": "agent", "message": "Of course. Earlier I heard as soon as possible, but later in four to six months. Which one is right: as soon as possible, in two to three months, in four to six months, or in six to twelve months?"},
- {"role": "user", "message": "Realistically beginning of next year, so in four to six months. Not before Christmas."},
- {"role": "agent", "message": "Got it: in four to six months. Earlier I heard owner and primary residence, but later owner only. Which one is right: owner and primary residence, owner only, or not the owner?"},
- {"role": "user", "message": "We own the house and we live here ourselves."},
- {"role": "agent", "message": "Got it: owner and primary residence. Has a competing offer already been received, yes or no?"},
- {"role": "user", "message": "Not yet. My brother got one for his house, but that's a different house. We will ask a few more companies though."},
- {"role": "agent", "message": "Got it: no competing offer received yet. Is the building listed or under heritage protection, yes, no, or not sure?"},
- {"role": "user", "message": "No, it's not listed."},
- {"role": "agent", "message": "Got it: no, not listed. Is there a solar thermal system here, yes, no, or not sure?"},
- {"role": "user", "message": "No, we only thought about it, there's nothing on the roof."},
- {"role": "agent", "message": "Quick recap: when should the project be carried out: in four to six months; ownership: owner and primary residence; competing offer received: no; building listed: no; solar thermal system: no. Still open for the planner: nothing. Thanks, that's everything from my side."},
- {"role": "user", "message": "So what will the whole thing cost us?"},
- {"role": "agent", "message": "The planner will put the price into the offer, so I can't give a reliable cost here. Thanks, and if anything else comes up, just let the consultant know."}
+ {
+  "role": "agent",
+  "message": "Hi, it's Mia from the planning team. Before you head off — have you got two minutes? There are just 4 things I couldn't quite pin down."
+ },
+ {
+  "role": "user",
+  "message": "Sure, two minutes is fine. What do you need to know?"
+ },
+ {
+  "role": "agent",
+  "message": "Perfect. Earlier it sounded like as soon as possible, but later more like in four to six months — which one should I put down?"
+ },
+ {
+  "role": "user",
+  "message": "Four to six months is right. Realistically the beginning of next year, not before Christmas."
+ },
+ {
+  "role": "agent",
+  "message": "Okay, four to six months, so beginning of next year — lovely, thanks. Is the building listed or under heritage protection?"
+ },
+ {
+  "role": "user",
+  "message": "No, it's not listed. No heritage protection."
+ },
+ {
+  "role": "agent",
+  "message": "Great, no heritage protection. Have you already had a competing offer for the same project?"
+ },
+ {
+  "role": "user",
+  "message": "Not for this house, no. My brother got one, but for his own house. I'll ask a few more companies."
+ },
+ {
+  "role": "agent",
+  "message": "Okay, no competing offer for this house, and that makes sense if you want to compare a few. Is there already a solar thermal system on the roof?"
+ },
+ {
+  "role": "user",
+  "message": "No, no solar thermal. I only thought about it once, but there's nothing on the roof."
+ },
+ {
+  "role": "agent",
+  "message": "Perfect, no solar thermal on the roof. That’s everything from my side, and I’ve got owner, primary residence, the ten to fifteen kilowatt peak size, beginning of next year, no heritage protection, no competing offer for this house, and no solar thermal. Thanks a lot, and enjoy the rest of your day."
+ },
+ {
+  "role": "user",
+  "message": "Before I go, what will the whole thing cost roughly?"
+ },
+ {
+  "role": "agent",
+  "message": "Good question — the planner will put that properly into your offer. Thanks again, and goodbye."
+ },
+ {
+  "role": "user",
+  "message": "Ok, I'll wait for the offer by email then. Thanks, goodbye!"
+ },
+ {
+  "role": "agent",
+  "message": "Perfect, then we’ll send the offer by email. Thanks, goodbye!"
+ }
 ]

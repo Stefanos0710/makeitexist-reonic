@@ -19,8 +19,8 @@ from copilot.tracing import observe
 
 API = "https://api.elevenlabs.io/v1"
 PERSONAS = Path("eval/personas")
-CUSTOMER_VOICE = os.getenv("ELEVENLABS_CUSTOMER_VOICE_ID", "IuCRvtQGUPyX9oc1FcS8")  # "Olivia", warm + natural
-AGENT_VOICE = os.getenv("ELEVENLABS_AGENT_VOICE_ID", "gkzMTGftNvqnHNRByqnX")        # "Corbin", the agent's voice
+CUSTOMER_VOICE = os.getenv("ELEVENLABS_CUSTOMER_VOICE_ID", "EXAVITQu4vr4xnSDxMaL")  # ElevenLabs premade "Sarah"
+AGENT_VOICE = os.getenv("ELEVENLABS_AGENT_VOICE_ID", "cgSgspJ2msm6clMCkdW9")        # ElevenLabs premade "Jessica" = Mia
 
 PERSONA_RULES = """You are role-playing the household at the end of a solar / heat-pump site visit; the consultant has
 handed you a tablet with the installer's checklist assistant. Speak naturally and briefly, like a real person
@@ -98,7 +98,7 @@ def _strip_id3(mp3: bytes) -> bytes:
 
 
 @observe(name="voice.render_call_audio")
-def render_audio(turns: list[dict], out_path: str | Path, model_id: str = "eleven_multilingual_v2") -> Path:
+def render_audio(turns: list[dict], out_path: str | Path, model_id: str = "eleven_v4") -> Path:
     """Text-to-speech every turn with the agent's / customer's voice -> one MP3 + <name>.json with the start time
     and duration of every turn (128 kbit/s CBR, so duration = bytes * 8 / 128000), for the synced call player."""
     import json as _json
