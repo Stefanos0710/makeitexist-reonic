@@ -345,3 +345,49 @@ def test_address_lookup_failures_preserve_the_saved_address_and_can_be_retried(m
     assert retried.status_code == 200
     assert retried.json()["metadata"]["address"] == replacement
     assert attempts == 2
+
+
+def test_typed_addresses_can_match_a_fixture_or_be_saved_without_maps():
+    pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
+    url = f"/api/projects/{pid}/address"
+    address = "Prinzregentenstraße 60, 81675 München"
+
+    typo = c.post(url, json={"address": "Prinzregentenstrase 60, 81675 Munchen"})
+    assert typo.status_code == 422
+    assert typo.json()["detail"]["address_suggestion"] == address
+    assert c.get(f"/api/projects/{pid}").json()["metadata"]["address"] == ""
+
+    typed = c.post(url, json={"address": "Prinzregentenstrasse 60 81675 Munchen"})
+    assert typed.status_code == 200
+    assert typed.json()["metadata"]["address"] == address
+
+    different_building = "Prinzregentenstraße 66, 81675 München"
+    wrong_number = c.post(url, json={"address": different_building})
+    assert wrong_number.status_code == 422
+    assert isinstance(wrong_number.json()["detail"], str)
+    manual = c.post(url, json={"address": different_building, "manual": True})
+    assert manual.status_code == 200
+    assert manual.json()["metadata"]["address"] == different_building
+    assert manual.json()["site_dossier"]["address"] == different_building
+    dossier = c.get(f"/api/projects/{pid}/dossier").json()
+    assert dossier["mode"] == "manual"
+    assert dossier["items"] == []
+
+
+def test_partial_map_match_requires_review_before_setting_the_address(monkeypatch):
+    from maps_agent import dossier
+
+    pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
+    suggested = "Marienplatz 8, 80331 München"
+
+    async def partial_lookup(address):
+        return {
+            "geo": {"formatted": suggested},
+            "raw": {"geocode": {"partial_match": True, "address_components": [{"types": ["street_number"]}]}},
+        }
+
+    monkeypatch.setattr(dossier, "build_dossier", partial_lookup)
+    response = c.post(f"/api/projects/{pid}/address", json={"address": "Marienplaz 8 München"})
+    assert response.status_code == 422
+    assert response.json()["detail"]["address_suggestion"] == suggested
+    assert c.get(f"/api/projects/{pid}").json()["metadata"]["address"] == ""

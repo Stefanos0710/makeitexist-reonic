@@ -5,7 +5,7 @@ import {
 } from "@phosphor-icons/react";
 import { Button, CalloutBanner, ChecklistRow, ReviewSheet } from "../design-system";
 import {
-  copilotApi, extractSuggestion, isHumanVerified, parseConflictChoices, photoUrl, photosOf,
+  copilotApi, extractSuggestion, isHumanVerified, parseConflictChoices, photoUrl, photosOf, RequestError,
   toReviewStatus, valueText, visitTypeNames, type ApiFlag, type ApiItem, type BatchDelta, type DemoAddress,
   type ProjectState, type SectionId, type VisitType,
 } from "../api/copilotApi";
@@ -20,6 +20,7 @@ import { completeItem, fileParts, photoSection, roofFieldNames, roofFieldOptions
 import { VisitHub } from "./VisitHub";
 import { GuideSheet } from "../components/voice/GuideSheet";
 import { nextGuideStep, understandReply } from "../components/voice/visitGuide";
+import { visitWindow } from "../visitWindow";
 
 interface Props {
   initialProject: ProjectState;
@@ -30,7 +31,7 @@ interface Props {
 type CustomerPull = Parameters<typeof copilotApi.pullLena>[1];
 
 function sectionFromUrl(project: ProjectState): SectionId | null {
-  const section = location.hash.split("/")[3];
+  const section = visitWindow.location.hash.split("/")[3];
   return project.sections.find((entry) => entry.id === section)?.id ?? null;
 }
 
@@ -58,7 +59,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   const [lod2Open, setLod2Open] = useState(false);
   const [addressDraft, setAddressDraft] = useState(initialProject.metadata.address);
   const [addressOptions, setAddressOptions] = useState<DemoAddress[] | null>(null);
-  const [manualAddress, setManualAddress] = useState(false);
+  const [addressFeedback, setAddressFeedback] = useState<{ message: string; suggestion?: string; lookup: boolean } | null>(null);
   const [addressEditing, setAddressEditing] = useState(false);
   const [roofVisual, setRoofVisual] = useState<RoofField | "tile_type" | null>(null);
   const [assignment, setAssignment] = useState<{ item: ApiItem; part: string } | null>(null);
@@ -77,11 +78,11 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   useEffect(() => {
     void copilotApi.systemStatus().then((status) => setLiveGuide(status.guide_live)).catch(() => undefined);
     const visitRoute = () => setSectionId(sectionFromUrl(latest.current));
-    window.addEventListener("popstate", visitRoute);
-    window.addEventListener("hashchange", visitRoute);
+    visitWindow.addEventListener("popstate", visitRoute);
+    visitWindow.addEventListener("hashchange", visitRoute);
     return () => {
-      window.removeEventListener("popstate", visitRoute);
-      window.removeEventListener("hashchange", visitRoute);
+      visitWindow.removeEventListener("popstate", visitRoute);
+      visitWindow.removeEventListener("hashchange", visitRoute);
     };
   }, []);
 
@@ -99,7 +100,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   function goTo(section: SectionId | null) {
     setSectionId(section);
     if (section !== sectionId) {
-      history.pushState(null, "", `#/visit/${project.id}${section ? "/" + section : ""}`);
+      visitWindow.history.pushState(null, "", `#/visit/${project.id}${section ? "/" + section : ""}`);
       setHeaderExpanded(false);
     }
     setRedirect(null);
@@ -167,7 +168,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     return false;
   }
 
-  async function perform<T extends ProjectState>(label: string, operation: () => Promise<T>) {
+  async function perform<T extends ProjectState>(label: string, operation: () => Promise<T>, onError?: (reason: unknown) => void) {
     if (busyRef.current) return null;
     busyRef.current = true;
     setBusy(label);
@@ -184,7 +185,8 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
       }
       return updated;
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Something went wrong. Try again.");
+      if (onError) onError(reason);
+      else setError(reason instanceof Error ? reason.message : "Something went wrong. Try again.");
       if (typeof reason === "object" && reason && "status" in reason && reason.status === 409) {
         try { apply(await copilotApi.getProject(project.id)); } catch { /* Leave the failed action visible. */ }
       }
@@ -230,12 +232,21 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   }
 
   async function saveAddress(address: string, manual = false) {
+    if (busyRef.current || address.length < 3) return;
+    setAddressFeedback(null);
     const updated = await perform(manual ? "Saving address…" : "Analyzing address…",
-      () => copilotApi.setAddress(project.id, address, manual));
-    setManualAddress(!updated && !manual);
+      () => copilotApi.setAddress(project.id, address, manual), (reason) => {
+        if (!manual && reason instanceof RequestError && (reason.status === 422 || reason.status === 503)) {
+          const suggestion = reason.addressSuggestion;
+          setAddressFeedback({ message: reason.message, suggestion: suggestion !== address ? suggestion : undefined, lookup: true });
+          return;
+        }
+        setAddressFeedback({ message: reason instanceof Error ? reason.message : "Could not save the address. Try again.", lookup: false });
+      });
     if (updated) {
       setAddressDraft(updated.metadata.address);
       setAddressEditing(false);
+      setAddressOptions(null);
       setRecent(updated.batch_delta);
     }
     return updated;
@@ -445,7 +456,9 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   const queuedFlags = new Set(batches.flatMap(({ flags }) => flags.map((flag) => flag.key)));
   const priority = new Set(batches.flatMap(({ items }) => items.map((item) => item.id)));
   const roofObservations = current?.id === "roof" ? roofFields.filter((field) => project.roof_insights[field].review_state) : [];
-  const addressExample = (event: FormEvent) => { event.preventDefault(); void saveAddress(addressDraft.trim()); };
+  const submitAddress = (event: FormEvent) => { event.preventDefault(); void saveAddress(addressDraft.trim()); };
+  const addressDisabled = Boolean(busy) || addressDraft.trim().length < 3;
+  const suggestedAddress = addressFeedback?.suggestion;
 
   return (
     <>
@@ -585,26 +598,43 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
               {project.metadata.address && !addressEditing ? (
                 <div className="flex min-h-11 items-center gap-2">
                   <MapPin size={17} className="shrink-0 text-link" />
-                  <p className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{project.metadata.address}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium wrap-anywhere">{project.metadata.address}</p>
+                    {project.site_dossier?.mode === "manual" && <p className="text-xs text-muted">Saved without a map match.</p>}
+                  </div>
                   <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => setAddressEditing(true)}>Edit address</Button>
                 </div>
               ) : (
-                <form className="grid gap-1.5 py-1" onSubmit={addressExample}>
+                <form className="grid gap-1.5 py-1" onSubmit={submitAddress}>
                   <label htmlFor="visit-address" className="sr-only">Property address</label>
                   <div className="flex flex-wrap gap-1">
-                    <input id="visit-address" autoComplete="street-address" value={addressDraft}
-                      onChange={(event) => { setAddressDraft(event.target.value); setManualAddress(false); }}
+                    <input id="visit-address" autoComplete="street-address" value={addressDraft} readOnly={Boolean(busy)}
+                      aria-describedby={addressFeedback ? "visit-address-feedback" : undefined}
+                      onChange={(event) => { setAddressDraft(event.target.value); setAddressFeedback(null); }}
                       placeholder="Street, number, postcode, city" className="min-h-11 min-w-32 flex-1 rounded-control border border-line bg-well px-2 text-sm" />
-                    <Button type="submit" size="sm" disabled={Boolean(busy) || addressDraft.trim().length < 3}>Pin & analyze</Button>
+                    <Button type="submit" size="sm" disabled={addressDisabled}>Pin & analyze</Button>
                   </div>
+                  {addressFeedback && (
+                    <div className="grid justify-items-start gap-1">
+                      <p id="visit-address-feedback" role={addressFeedback.lookup ? "status" : "alert"}
+                        className={addressFeedback.lookup ? "text-sm text-muted" : "text-sm text-red-deep"}>{addressFeedback.message}</p>
+                      {suggestedAddress && (
+                        <Button type="button" size="sm" variant="secondary" disabled={Boolean(busy)}
+                          onClick={() => void saveAddress(suggestedAddress)}>
+                          Use suggested address: {suggestedAddress}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-1">
                     {project.metadata.mode === "offline" && <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => {
                       if (addressOptions) setAddressOptions(null);
                       else void copilotApi.demoAddresses().then(setAddressOptions).catch(() => setError("Could not load demo addresses."));
                     }}>Demo addresses</Button>}
-                    {manualAddress && <Button size="sm" variant="outline" className="!px-2 !text-xs" onClick={() => void saveAddress(addressDraft.trim(), true)}>Use address as entered</Button>}
-                    {project.metadata.address ? <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => {
-                      setAddressDraft(project.metadata.address); setAddressEditing(false); setAddressOptions(null); setManualAddress(false);
+                    <Button type="button" size="sm" variant="outline" className="!px-2 !text-xs" disabled={addressDisabled}
+                      onClick={() => void saveAddress(addressDraft.trim(), true)}>Save without map lookup</Button>
+                    {project.metadata.address ? <Button size="sm" variant="ghost" className="!px-2 !text-xs" disabled={Boolean(busy)} onClick={() => {
+                      setAddressDraft(project.metadata.address); setAddressEditing(false); setAddressOptions(null); setAddressFeedback(null);
                     }}>Cancel</Button>
                       : <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => void defer("address")}>
                         {project.follow_ups.includes("address") ? "Reopen address" : "Follow up later"}
@@ -614,7 +644,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
               )}
               {addressOptions && <div className="flex flex-wrap gap-1 pb-1">{addressOptions.filter((option) => option.fixture).map((option) => (
                 <Button key={option.address} size="sm" variant="secondary" className="!text-xs"
-                  onClick={() => { setAddressDraft(option.address); setAddressOptions(null); }}>{option.address}</Button>
+                  onClick={() => { setAddressDraft(option.address); setAddressOptions(null); setAddressFeedback(null); }}>{option.address}</Button>
               ))}</div>}
               {project.site_dossier && project.site_dossier.mode !== "manual" && !addressEditing && (
                 <details className="border-t border-line">

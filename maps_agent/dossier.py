@@ -4,9 +4,11 @@ Rule: an error, timeout or empty answer from a module becomes missing with a not
 """
 import asyncio
 import dataclasses
+import difflib
 import json
 import math
 import re
+import unicodedata
 
 import httpx
 from shapely.geometry import Polygon
@@ -24,16 +26,32 @@ AREA_RATIO = (0.6, 1.6)    # Solar groundArea / Hausumring-Grundflaeche
 
 
 def _norm(a):
-    return re.sub(r"[^\w]+", " ", a.lower()).strip()
+    folded = unicodedata.normalize("NFKD", a.casefold())
+    unaccented = "".join(char for char in folded if not unicodedata.combining(char))
+    return re.sub(r"[^\w]+", " ", unaccented).strip()
+
+
+def _fixture_addresses():
+    return json.loads(FIXTURES.read_text("utf-8"))["addresses"]
 
 
 def fixture(address, module):
     n = _norm(address)
-    for key, mods in json.loads(FIXTURES.read_text("utf-8"))["addresses"].items():
+    for key, mods in _fixture_addresses().items():
         k = _norm(key)
         if n and k == n:
             return mods.get(module)
     return None
+
+
+def _fixture_suggestion(address):
+    needle = _norm(address)
+    numbers = re.findall(r"\d+", needle)
+    if len(numbers) < 2:
+        return None
+    candidates = {_norm(key): key for key in _fixture_addresses() if re.findall(r"\d+", key) == numbers}
+    matches = difflib.get_close_matches(needle, candidates, n=2, cutoff=0.86)
+    return candidates[matches[0]] if len(matches) == 1 else None
 
 
 def redact(text):
@@ -217,6 +235,10 @@ def _flat_roof_tiles(items, raw):
 
 
 async def build_dossier(address):
+    mock = config.mock()
+    if mock:
+        normalized = _norm(address)
+        address = next((key for key in _fixture_addresses() if _norm(key) == normalized), address)
     raw, errors, items, lic = {}, {}, [], []
     async with httpx.AsyncClient(timeout=config.timeout_for("vision"), headers={"User-Agent": UA}, follow_redirects=True) as client:
         graw, err = await _call("geocode", geocode, client, address, address)
@@ -300,7 +322,6 @@ async def build_dossier(address):
         _build_year(items, raw, geo)
     raw["model3d"] = raw.get("model3d")
     raw["lod2_3d"] = raw.get("lod2_3d")
-    mock = config.mock()
     if geo:
         geocode_status = "found"
     elif err and (not mock or graw is not None):
@@ -309,6 +330,7 @@ async def build_dossier(address):
         geocode_status = "not_found"
     return {"stage": "pre_visit", "mode": "mock" if mock else "live", "address": address,
             "geocode_status": geocode_status,
+            "address_suggestion": _fixture_suggestion(address) if mock and not geo else None,
             "geo": geo and {"formatted": geo.formatted, "lat": geo.lat, "lng": geo.lng, "plz": geo.plz,
                             "city": geo.city, "state": geo.state, "precise": geo.precise, "hint": geo.hint, "view": geo.view_bbox()},
             "items": items, "raw": {**raw, "errors": errors}, "licenses": lic}

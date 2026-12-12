@@ -1,0 +1,278 @@
+/*!
+ * iPhone 14 Pro frame adapted from devices.css.
+ * https://github.com/picturepan2/devices.css/blob/c310d202d46fe40b676cdd605a08e612c228dabc/src/_iphone-14-pro.scss
+ *
+ * MIT License
+ * Copyright (c) 2017 Yan Zhu
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+.phone-preview {
+  position: relative;
+  height: 100dvh;
+  overflow: clip;
+  padding: clamp(0.5rem, 2.5vmin, 1.5rem);
+  background:
+    radial-gradient(ellipse 45% 75% at 49% 44%, rgb(109 132 217 / 34%), transparent 90%),
+    radial-gradient(ellipse 75% 82% at 1% 12%, #304d79, transparent 70%),
+    radial-gradient(ellipse 60% 70% at 93% 88%, #553b6a, transparent 70%),
+    linear-gradient(140deg, #192b47, #171b34 52%, #211a33);
+}
+
+.phone-preview::before,
+.phone-preview::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.phone-preview::before {
+  background:
+    repeating-radial-gradient(ellipse at 100% 0%, transparent 0 43px, rgb(213 223 255 / 12%) 44px, transparent 45px),
+    repeating-radial-gradient(ellipse at 0% 100%, transparent 0 43px, rgb(200 214 255 / 9%) 44px, transparent 45px);
+  mask-image: linear-gradient(128deg, #000, transparent 46%, transparent 53%, #000);
+}
+
+.phone-preview::after {
+  background: radial-gradient(circle, rgb(208 222 255 / 20%) 0.6px, transparent 1px) 0 0 / 7px 7px;
+  mask-image: radial-gradient(ellipse at 50% 49%, transparent 32%, #000 90%);
+}
+
+.phone-shell {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: 428px;
+  height: 868px;
+  transform: translate(-50%, -50%) scale(var(--phone-scale, 1));
+  padding: 18px;
+  border: 1px solid transparent;
+  border-radius: 68px;
+  background:
+    linear-gradient(#08070a, #050406) padding-box,
+    linear-gradient(145deg, #bfb5ce, #4b4156 29%, #2a2233 56%, #877991 86%, #4e4359) border-box;
+  box-shadow:
+    inset 0 0 4px 1px #aca1b6,
+    inset 0 0 0 6px #40374a,
+    inset 0 0 0 7px #16121b,
+    0 3px 5px rgb(4 6 17 / 46%),
+    0 25px 48px -16px rgb(4 6 17 / 65%),
+    0 60px 110px -30px rgb(4 6 17 / 65%);
+}
+
+.phone-shell::before {
+  position: absolute;
+  inset: 1px;
+  padding: 3px;
+  border-radius: inherit;
+  background: linear-gradient(137deg, #fff5, transparent 23% 64%, #bdb0d16b 87%, transparent);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  content: "";
+}
+
+.phone-antenna {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#15121b99 0 0) left 0 top 85px / 6px 5px no-repeat,
+    linear-gradient(#15121b99 0 0) right 0 top 85px / 6px 5px no-repeat,
+    linear-gradient(#15121b99 0 0) left 0 bottom 85px / 6px 5px no-repeat,
+    linear-gradient(#15121b99 0 0) right 0 bottom 85px / 6px 5px no-repeat,
+    linear-gradient(#15121b99 0 0) right 85px top 0 / 5px 6px no-repeat,
+    linear-gradient(#15121b99 0 0) left 85px bottom 0 / 5px 6px no-repeat;
+}
+
+.phone-side-buttons,
+.phone-side-buttons::before,
+.phone-side-buttons::after,
+.phone-shell::after {
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #251e2c, #867a91 48%, #362e40);
+  box-shadow: inset 0 1px #b3a7be60, 0 0 1px #0b0810;
+}
+
+.phone-side-buttons {
+  top: 115px;
+  left: -4px;
+  height: 30px;
+}
+
+.phone-side-buttons::before,
+.phone-side-buttons::after {
+  left: 0;
+  height: 58px;
+  content: "";
+}
+
+.phone-side-buttons::before {
+  top: 61px;
+}
+
+.phone-side-buttons::after {
+  top: 140px;
+}
+
+.phone-shell::after {
+  top: 201px;
+  right: -4px;
+  height: 98px;
+  content: "";
+}
+
+.phone-display {
+  position: relative;
+  display: grid;
+  grid-template-rows: 55px minmax(0, 1fr) 24px;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 49px;
+  background: var(--color-paper);
+}
+
+.phone-display::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  width: 62px;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 0 0 5px 5px;
+  background: repeating-linear-gradient(90deg, #100d15 0 2px, #29242d 2px 3px);
+  content: "";
+}
+
+.phone-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 26px 0 34px;
+  color: #141416;
+}
+
+.phone-time {
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.phone-island {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 120px;
+  height: 35px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #010101;
+  box-shadow: inset 0 0 0 1px #18171a;
+}
+
+.phone-island::after {
+  position: absolute;
+  top: 13px;
+  right: 11px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 29% 26%, #6074bf90, transparent 36%),
+    radial-gradient(circle at 73% 68%, #51378580, #24555e60 24%, transparent 55%),
+    #0e0d18;
+  box-shadow: 0 0 1px 1px #fff2, inset 0 0 1px 1px #080810;
+  content: "";
+}
+
+.phone-indicators {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.phone-signal {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  height: 12px;
+}
+
+.phone-signal i {
+  width: 3px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.phone-signal i:nth-child(1) { height: 4px; }
+.phone-signal i:nth-child(2) { height: 6px; }
+.phone-signal i:nth-child(3) { height: 9px; }
+.phone-signal i:nth-child(4) { height: 12px; }
+
+.phone-battery {
+  position: relative;
+  width: 23px;
+  height: 12px;
+  padding: 1px;
+  border: 1px solid #14141670;
+  border-radius: 4px;
+  background: currentColor content-box;
+}
+
+.phone-battery::after {
+  position: absolute;
+  top: 3px;
+  right: -3px;
+  width: 2px;
+  height: 4px;
+  border-radius: 0 2px 2px 0;
+  background: #14141670;
+  content: "";
+}
+
+.phone-viewport {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border: 0;
+  background: var(--color-canvas);
+}
+
+.phone-gesture-area {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding-bottom: 7px;
+}
+
+.phone-gesture-area span {
+  width: 126px;
+  height: 5px;
+  border-radius: 999px;
+  background: #151517;
+}
+

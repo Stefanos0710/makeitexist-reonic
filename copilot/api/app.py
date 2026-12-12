@@ -957,27 +957,43 @@ class AddressRequest(BaseModel):
 @_edit_project
 def set_address(pid: str, req: AddressRequest):
     p = _get(pid)
-    addr = req.address.strip()
+    addr = " ".join(req.address.split())
     if len(addr) < 3:
         raise HTTPException(400, "address must be at least 3 characters")
     if req.manual:
         p.address = addr
         p.follow_ups.discard("address")
-        p.site_dossier = {"geo": {"formatted": addr}, "geocode_status": "manual", "mode": "manual", "items": []}
+        p.site_dossier = {
+            "address": addr, "geo": {"formatted": addr}, "geocode_status": "manual", "mode": "manual", "items": [],
+        }
         p.overrides = {iid: item for iid, item in p.overrides.items()
                        if not any(ev.type == "geo" for ev in item.evidence)}
         return _run_with_delta(p, source="address")
     with _run_lock, _mode(p.mode):
         dossier = fetch_dossier_sync(addr)
     geo = (dossier or {}).get("geo") or {}
+    suggestion = (dossier or {}).get("address_suggestion")
+    geocode = ((dossier or {}).get("raw") or {}).get("geocode") or {}
+    if geocode:
+        has_number = any("street_number" in component.get("types", []) for component in geocode.get("address_components", []))
+        if geocode.get("partial_match") and has_number:
+            suggestion = geo.get("formatted")
+        if geocode.get("partial_match") or not has_number:
+            geo = {}
+    if suggestion:
+        raise HTTPException(422, detail={
+            "message": "Maps found a similar address. Check the suggestion before using it.",
+            "address_suggestion": suggestion,
+        })
     if not geo.get("formatted"):
         if (dossier or {}).get("geocode_status") == "unavailable":
             raise HTTPException(503, "Address lookup is temporarily unavailable. Try again.")
         raise HTTPException(422, "Address not found. Check the street number, postcode, and city.")
-    if p.address != addr:
+    saved = dossier.get("address", addr)
+    if p.address != saved:
         p.overrides = {iid: item for iid, item in p.overrides.items()
                        if not any(ev.type == "geo" for ev in item.evidence)}
-    p.address = addr
+    p.address = saved
     p.follow_ups.discard("address")
     p.site_dossier = dossier
     return _run_with_delta(p, source="address")
@@ -1838,5 +1854,5 @@ app.include_router(_guide_router)
 
 
 @app.post("/maps/dossier")
-async def maps_dossier_compat(req: AddressRequest):
+def maps_dossier_compat(req: AddressRequest):
     return fetch_dossier_sync(req.address.strip())

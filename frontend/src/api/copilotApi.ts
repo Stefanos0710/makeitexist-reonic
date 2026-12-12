@@ -253,8 +253,14 @@ export interface LenaSession {
 }
 
 export class RequestError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly addressSuggestion?: string) {
     super(message);
+  }
+}
+
+export class ProjectVersionError extends Error {
+  constructor() {
+    super("The server is running an older version of the visit API. Restart the API from this checkout and try again.");
   }
 }
 
@@ -262,15 +268,31 @@ async function reqJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
     let msg = res.statusText || `HTTP ${res.status}`;
+    let addressSuggestion: string | undefined;
     try {
-      const body = await res.json();
-      if (typeof body?.detail === "string") msg = body.detail;
+      const detail = (await res.json())?.detail;
+      if (typeof detail === "string") msg = detail;
+      else if (typeof detail?.message === "string") {
+        msg = detail.message;
+        if (typeof detail.address_suggestion === "string") addressSuggestion = detail.address_suggestion;
+      }
     } catch {
       // ignore non-json error body
     }
-    throw new RequestError(msg, res.status);
+    throw new RequestError(msg, res.status, addressSuggestion);
   }
   return res.json() as Promise<T>;
+}
+
+async function reqProject(url: string, init?: RequestInit): Promise<ProjectState> {
+  const project = await reqJson<ProjectState | null>(url, init);
+  if (!project || typeof project.revision !== "number" || !project.metadata?.visit_type
+    || !Array.isArray(project.sections) || !project.roof_insights
+    || !Array.isArray(project.follow_ups) || !Array.isArray(project.review_batches)
+    || !Array.isArray(project.checklist?.items) || !Array.isArray(project.checklist?.flags)) {
+    throw new ProjectVersionError();
+  }
+  return project;
 }
 
 const JSON_HDR = { "Content-Type": "application/json" };
@@ -279,12 +301,12 @@ export const copilotApi = {
   systemStatus: () => reqJson<SystemStatus>("/api/system-status"),
   listProjects: () => reqJson<ProjectSummary[]>("/api/projects"),
   createProject: (name: string, opts?: { address?: string; mode?: "offline" | "live"; visit_type?: VisitType }) =>
-    reqJson<ProjectState>("/api/projects", {
+    reqProject("/api/projects", {
       method: "POST",
       headers: JSON_HDR,
       body: JSON.stringify({ name, address: opts?.address ?? "", mode: opts?.mode, visit_type: opts?.visit_type }),
     }),
-  getProject: (pid: string) => reqJson<ProjectState>(`/api/projects/${pid}`),
+  getProject: (pid: string) => reqProject(`/api/projects/${pid}`),
   updateMetadata: (pid: string, body: { name?: string; phone?: string; visit_type?: VisitType }) =>
     reqJson<ProjectState>(`/api/projects/${pid}/metadata`, {
       method: "PATCH",
