@@ -46,11 +46,12 @@ def merge(candidates: list[ItemResult], items: list[FlatItem], flags: list[Flag]
         user = [c for c in cands if c.source_agent == "user"]
         if user:
             verified = user[-1]
-            old_refs = set(verified.acknowledged_evidence_refs)
+            old_refs = set(verified.acknowledged_evidence_refs) | evidence_refs(verified)
             new_conflicts = [
                 candidate for candidate in answered
                 if candidate.source_agent != "user" and _answer_key(candidate.value) != _answer_key(verified.value)
                 and candidate.status == "filled" and candidate.confidence >= CONFIDENCE_GATE
+                and (old_refs or candidate.source_agent == "lena")
                 and not isinstance(candidate.value, dict) and evidence_refs(candidate) - old_refs
             ]
             if verified.value is None or not new_conflicts:

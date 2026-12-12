@@ -1,5 +1,6 @@
 import { CaretRight, CheckCircle, Fire, Lightning, ListChecks, MapPin, Sun, Thermometer } from "@phosphor-icons/react";
 import type { SectionId } from "../api/copilotApi";
+import { ChecklistProgress } from "../components/ChecklistProgress";
 import type { VisitSection } from "../visitWorkflow";
 import { sectionSummaries } from "../visitPresentation";
 
@@ -20,7 +21,6 @@ export function VisitHub({ sections, onOpenSection }: { sections: VisitSection[]
         <ol className="overflow-hidden rounded-panel border border-line bg-paper">
           {sections.map((section, index) => {
             const { icon: Icon, color } = visuals[section.id];
-            const progress = section.total ? section.done / section.total : 1;
             return (
               <li key={section.id} className="border-b border-line last:border-b-0">
                 <button type="button" onClick={() => onOpenSection(section.id)}
@@ -36,12 +36,7 @@ export function VisitHub({ sections, onOpenSection }: { sections: VisitSection[]
                       : <span className="mt-0.5 block text-xs leading-snug text-muted">{sectionSummaries[section.id]}</span>}
                   </span>
                   <span className="flex items-center gap-1.5 text-muted">
-                    <span className="w-9 text-center">
-                      <span className="block text-xs font-medium tabular-nums" aria-label={`${section.done} of ${section.total} complete`}>{section.done}/{section.total}</span>
-                      <span className="mt-0.5 block h-0.5 overflow-hidden rounded-full bg-well" aria-hidden="true">
-                        <span className={`block h-full rounded-full ${section.complete ? "bg-green" : "bg-action"}`} style={{ width: `${100 * progress}%` }} />
-                      </span>
-                    </span>
+                    <ChecklistProgress done={section.done} review={section.review} total={section.total} className="w-9 text-center" />
                     {section.complete ? <CheckCircle size={16} className="text-green" /> : <CaretRight size={15} />}
                   </span>
                 </button>

@@ -26,6 +26,9 @@ def test_retake_then_outdated_cabinet_then_finish_gate():
     d = r["batch_delta"]
     assert d["toast_kind"] == "retake" and d["rejected_photos"][0]["file"] == GLARE
     assert all(i["status"] == "needs_human" for i in _items(r, "Meter number"))
+    summary = next(p for p in c.get("/api/projects").json() if p["id"] == pid)
+    assert summary["verified"] == 0
+    assert summary["review"] > summary["filled"] + summary["conflicts"]
 
     r = _ingest(pid, SHARP, replaces=GLARE)                           # retake replaces the blurry photo
     assert r["photos"] == [SHARP] and r["batch_delta"]["toast_kind"] == "review"
@@ -199,6 +202,7 @@ def test_roof_insights_use_each_fields_best_usable_photo(monkeypatch, tmp_path):
     assert insights["roof_condition"] == {
         "value": "Good", "review_state": "ai_estimate", "confidence": 0.86,
         "reason": "Intact tiles around the panels",
+        "evidence": [api.Evidence(type="photo", file=overview, source_agent="roof").model_dump()],
     }
     assert [batch["batch_id"] for batch in state["review_batches"] if batch["review_roof"]] == [
         state["batch_delta"]["batch_id"]
@@ -239,18 +243,20 @@ def test_reopening_keeps_reviews_and_retakes_cannot_confirm_bad_evidence():
     assert repeated["upload"]["rejected"][0]["file"] == GLARE
 
 
-def test_pv_scope_and_roof_photo_requirements():
+def test_pv_scope_keeps_roof_photos_as_optional_evidence():
     base = c.post("/api/projects", json={"mode": "offline", "visit_type": "pv"}).json()
     pid = base["id"]
     assert [s["id"] for s in base["sections"]] == ["address", "customer", "roof", "electrical"]
     assert not _items(base, "Scaffolding area")
 
     roof = _items(base, "Photos of the roof surfaces")[0]
+    assert not roof["required"] and not roof["required_parts"]
     part = next(part_id for part_id, label in roof["parts"].items() if label == "Roof surfaces not to cover")
     photo = "img_6rqpx36rqpx36rqp.jpg"
     results = _ingest(pid, photo)
-    assert any(part == b.get("part_id") for group in results["finish_readiness"]["blocking_sections"]
-               for b in group["blockers"])
+    assert photo in results["photos"]
+    assert not any(b.get("part_id") for group in results["finish_readiness"]["blocking_sections"]
+                   for b in group["blockers"])
     after = c.post(f"/api/projects/{pid}/photo-assignment",
                    json={"item_id": roof["id"], "part_id": part, "file": photo})
     assert after.status_code == 200, after.text
@@ -258,6 +264,12 @@ def test_pv_scope_and_roof_photo_requirements():
     assert _items(assigned, "Photos of the roof surfaces")[0]["value"][part] == [photo]
     assert not any(part == b.get("part_id") for group in assigned["finish_readiness"]["blocking_sections"]
                    for b in group["blockers"])
+    pitch = _items(assigned, "Roof pitch")[0]
+    evidence = c.post(f"/api/projects/{pid}/photo-assignment", json={"item_id": pitch["id"], "file": photo})
+    assert evidence.status_code == 200, evidence.text
+    linked = _items(evidence.json(), "Roof pitch")[0]
+    assert linked["review_state"] == pitch["review_state"]
+    assert photo in {entry["file"] for entry in linked["evidence"]}
 
 
 def test_upload_valid_photos_alongside_rejected_files_and_transcript(monkeypatch, tmp_path):
@@ -345,3 +357,49 @@ def test_address_lookup_failures_preserve_the_saved_address_and_can_be_retried(m
     assert retried.status_code == 200
     assert retried.json()["metadata"]["address"] == replacement
     assert attempts == 2
+
+
+def test_typed_addresses_can_match_a_fixture_or_be_saved_without_maps():
+    pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
+    url = f"/api/projects/{pid}/address"
+    address = "Prinzregentenstraße 60, 81675 München"
+
+    typo = c.post(url, json={"address": "Prinzregentenstrase 60, 81675 Munchen"})
+    assert typo.status_code == 422
+    assert typo.json()["detail"]["address_suggestion"] == address
+    assert c.get(f"/api/projects/{pid}").json()["metadata"]["address"] == ""
+
+    typed = c.post(url, json={"address": "Prinzregentenstrasse 60 81675 Munchen"})
+    assert typed.status_code == 200
+    assert typed.json()["metadata"]["address"] == address
+
+    different_building = "Prinzregentenstraße 66, 81675 München"
+    wrong_number = c.post(url, json={"address": different_building})
+    assert wrong_number.status_code == 422
+    assert isinstance(wrong_number.json()["detail"], str)
+    manual = c.post(url, json={"address": different_building, "manual": True})
+    assert manual.status_code == 200
+    assert manual.json()["metadata"]["address"] == different_building
+    assert manual.json()["site_dossier"]["address"] == different_building
+    dossier = c.get(f"/api/projects/{pid}/dossier").json()
+    assert dossier["mode"] == "manual"
+    assert dossier["items"] == []
+
+
+def test_partial_map_match_requires_review_before_setting_the_address(monkeypatch):
+    from maps_agent import dossier
+
+    pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
+    suggested = "Marienplatz 8, 80331 München"
+
+    async def partial_lookup(address):
+        return {
+            "geo": {"formatted": suggested},
+            "raw": {"geocode": {"partial_match": True, "address_components": [{"types": ["street_number"]}]}},
+        }
+
+    monkeypatch.setattr(dossier, "build_dossier", partial_lookup)
+    response = c.post(f"/api/projects/{pid}/address", json={"address": "Marienplaz 8 München"})
+    assert response.status_code == 422
+    assert response.json()["detail"]["address_suggestion"] == suggested
+    assert c.get(f"/api/projects/{pid}").json()["metadata"]["address"] == ""

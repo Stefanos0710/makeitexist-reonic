@@ -2,14 +2,15 @@ import { useEffect, useState } from "react";
 import { CaretLeft, Lightning } from "@phosphor-icons/react";
 import { Button } from "./design-system";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
-import { copilotApi, type ProjectState, type VisitType } from "./api/copilotApi";
+import { copilotApi, ProjectVersionError, type ProjectState, type VisitType } from "./api/copilotApi";
 import { ProjectsScreen } from "./screens/ProjectsScreen";
 import { ChecklistHomeScreen } from "./screens/ChecklistHomeScreen";
+import { visitWindow } from "./visitWindow";
 
 type AppView = "projects" | "visit" | "design_system";
 
 export function App() {
-  const [restoring, setRestoring] = useState(() => /^#\/visit\/[a-f0-9]+(?:\/[a-z_]+)?$/.test(location.hash));
+  const [restoring, setRestoring] = useState(() => /^#\/visit\/[a-f0-9]+(?:\/[a-z_]+)?$/.test(visitWindow.location.hash));
   const [restoreError, setRestoreError] = useState("");
   const [activeProject, setActiveProject] = useState<ProjectState | null>(null);
   const [view, setView] = useState<AppView>("projects");
@@ -19,18 +20,18 @@ export function App() {
     const created = await copilotApi.createProject(name, { mode, visit_type: visitType });
     setActiveProject(created);
     setView("visit");
-    history.replaceState(null, "", `#/visit/${created.id}`);
+    visitWindow.history.replaceState(null, "", `#/visit/${created.id}`);
   };
 
   const handleSelectVisit = async (pid: string) => {
     const loaded = await copilotApi.getProject(pid);
     setActiveProject(loaded);
     setView("visit");
-    history.replaceState(null, "", `#/visit/${loaded.id}`);
+    visitWindow.history.replaceState(null, "", `#/visit/${loaded.id}`);
   };
 
   useEffect(() => {
-    const pid = /^#\/visit\/([a-f0-9]+)(?:\/[a-z_]+)?$/.exec(location.hash)?.[1];
+    const pid = /^#\/visit\/([a-f0-9]+)(?:\/[a-z_]+)?$/.exec(visitWindow.location.hash)?.[1];
     if (!pid) return;
     let active = true;
     copilotApi.getProject(pid).then((project) => {
@@ -38,8 +39,9 @@ export function App() {
         setActiveProject(project);
         setView("visit");
       }
-    }).catch(() => {
-      if (active) setRestoreError("Could not reopen this visit. Choose it from Projects to retry.");
+    }).catch((error) => {
+      if (active) setRestoreError(error instanceof ProjectVersionError
+        ? error.message : "Could not reopen this visit. Choose it from Projects to retry.");
     }).finally(() => {
       if (active) setRestoring(false);
     });
@@ -56,7 +58,7 @@ export function App() {
   const openProjects = () => {
     setListVersion((v) => v + 1);
     setRestoreError("");
-    history.replaceState(null, "", "#/visit");
+    visitWindow.history.replaceState(null, "", "#/visit");
     setView("projects");
   };
 

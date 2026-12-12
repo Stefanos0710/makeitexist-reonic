@@ -344,7 +344,7 @@ async def fetch(client, geo):
         except Exception:  # noqa: BLE001 - best effort, the first vantage point stands
             continue
     try:
-        viz = (await buildings.fetch(client, geo))["viz"]                  # the neighbours, to know whether anything stands in the line of sight (LoD2 imported for the area)
+        viz = (await buildings.fetch(client, geo, import_missing=False))["viz"]  # the neighbours can obstruct the line of sight
     except Exception:  # noqa: BLE001 - no footprints: no other sides, the street side is unaffected
         viz = None
     sides = await _sides(client, geo, looks, viz)

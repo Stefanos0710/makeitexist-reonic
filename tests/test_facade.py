@@ -353,7 +353,8 @@ def test_fetch_returns_only_other_sides_with_a_confident_layout(monkeypatch):
         return [side(b"s1", 180.0), side(b"s2", 0.0)]
     monkeypatch.setattr(facade, "_sides", fake_sides)
 
-    async def fake_buildings(client, geo):
+    async def fake_buildings(client, geo, *, import_missing):
+        assert not import_missing
         return {"viz": _viz()}
     monkeypatch.setattr(facade.buildings, "fetch", fake_buildings)
     res = asyncio.run(facade.fetch(None, GEO))

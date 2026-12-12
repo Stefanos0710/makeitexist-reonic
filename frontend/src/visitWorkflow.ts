@@ -48,20 +48,19 @@ export function visitSections(project: ProjectState) {
     const observations = section.id === "roof"
       ? roofFields.filter((field) => project.roof_insights[field].review_state) : [];
     const critical = sectionFlags.filter((flag) => flag.level === "high" && flag.code !== "retake_photo");
-    const done = relevant.filter(completeItem).length
-      + observations.filter((field) => ["confirmed_by_user", "corrected_by_user"].includes(project.roof_insights[field].review_state ?? "")).length
-      + critical.filter((flag) => flag.acknowledged).length
-      + Number(section.id === "address" && Boolean(project.metadata.address));
+    const unfinished = relevant.filter((item) => !completeItem(item));
+    const reviewRoof = observations.filter((field) => ["ai_estimate", "needs_human", "conflict"].includes(project.roof_insights[field].review_state ?? ""));
+    const openCritical = critical.filter((flag) => !flag.acknowledged);
+    const review = unfinished.filter((item) => item.status !== "missing").length + reviewRoof.length + openCritical.length;
     const total = relevant.length + observations.length + critical.length + Number(section.id === "address");
     const pending = [
       ...(section.id === "address" && !project.metadata.address ? ["address"] : []),
-      ...relevant.filter((item) => !completeItem(item)).map((item) => item.id),
-      ...observations.filter((field) => project.roof_insights[field].review_state === "ai_estimate" ||
-        project.roof_insights[field].review_state === "needs_human" || project.roof_insights[field].review_state === "conflict"),
-      ...critical.filter((flag) => !flag.acknowledged).map((flag) => flag.key),
+      ...unfinished.map((item) => item.id),
+      ...reviewRoof,
+      ...openCritical.map((flag) => flag.key),
     ];
     return {
-      ...section, items, flags, done, total, pending, complete: total === done,
+      ...section, items, flags, done: total - pending.length, review, total, pending, complete: pending.length === 0,
       deferred: pending.filter((key) => project.follow_ups.includes(key)).length,
       conflicts: items.filter((item) => item.status === "conflict").length
         + observations.filter((field) => project.roof_insights[field].review_state === "conflict").length,

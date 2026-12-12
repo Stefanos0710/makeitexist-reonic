@@ -12,6 +12,8 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from threading import Lock
+from uuid import uuid4
 
 import httpx
 from pyproj import Transformer
@@ -30,6 +32,7 @@ ROOFS = {"1000": "Flat roof", "2100": "Mono-pitch roof", "2200": "Offset mono-pi
          "3300": "Half-hipped roof", "3400": "Mansard roof", "3500": "Pyramid roof", "3600": "Conical roof", "3700": "Dome roof",
          "3800": "Sawtooth roof", "3900": "Barrel roof", "4000": "Tower roof", "5000": "Mixed form", "9999": "Other"}
 FUNCTIONS = {"31001_1000": "Residential building", "31001_1010": "Residential house", "31001_1020": "Residential home"}
+_index_write_lock = Lock()
 
 
 def tile_of(lat, lng):
@@ -112,6 +115,16 @@ def _covered(path, pt):
     return [round(pt[0], 4), round(pt[1], 4)] in json.loads(path.read_text("utf-8")).get("points", [])
 
 
+def _write_index(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    staged = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    try:
+        staged.write_text(json.dumps(data), "utf-8")
+        staged.replace(path)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 async def import_tile(x, y, out_dir, client, pts=()):
     """Footprints (always) and 3D surfaces near pts [(lat, lng), ...] of one tile; downloads only what is missing."""
     out, out3 = Path(out_dir) / f"{x}_{y}.geojson", config.lod3d_dir() / f"{x}_{y}.json"
@@ -134,16 +147,25 @@ async def import_tile(x, y, out_dir, client, pts=()):
                 break
         else:
             raise RuntimeError(f"Download of {x}_{y} failed")
-        feats, b3d = await asyncio.to_thread(parse_tile, gml, pts_utm)
-    if not out.exists():
-        Path(out_dir).mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps({"type": "FeatureCollection", "features": feats}), "utf-8")
-    if todo:
-        old = json.loads(out3.read_text("utf-8")) if out3.exists() else {"points": [], "buildings": []}
-        have = {b["id"] for b in old["buildings"]}
-        out3.parent.mkdir(parents=True, exist_ok=True)
-        out3.write_text(json.dumps({"points": old["points"] + [[round(p[0], 4), round(p[1], 4)] for p in todo],
-                                    "buildings": old["buildings"] + [b for b in b3d if b["id"] not in have]}), "utf-8")
+        parsing = asyncio.create_task(asyncio.to_thread(parse_tile, gml, pts_utm))
+        try:
+            feats, b3d = await asyncio.shield(parsing)
+        except asyncio.CancelledError:
+            # The worker still owns the CityGML file until parsing completes.
+            await asyncio.gather(parsing, return_exceptions=True)
+            raise
+    with _index_write_lock:
+        if not out.exists():
+            _write_index(out, {"type": "FeatureCollection", "features": feats})
+        if todo:
+            old = json.loads(out3.read_text("utf-8")) if out3.exists() else {"points": [], "buildings": []}
+            have = {b["id"] for b in old["buildings"]}
+            for lat, lng in todo:
+                point = [round(lat, 4), round(lng, 4)]
+                if point not in old["points"]:
+                    old["points"].append(point)
+            old["buildings"].extend(b for b in b3d if b["id"] not in have)
+            _write_index(out3, old)
     return out, f"{len(feats)} buildings, {len(b3d)} with 3D surfaces"
 
 
