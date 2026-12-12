@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
 API = 'https://api.elevenlabs.io/v1'
 OUT = ROOT / 'out/live-audio' / time.strftime('%Y%m%d-%H%M%S')
-VARIABLES = {'visit_name': 'synthetic audio acceptance test', 'open_questions':
+VARIABLES = {'visit_name': 'synthetic audio acceptance test', 'n_open': 'two', 'context_notes': 'nothing yet', 'open_questions':
     '1. CONFLICT — we heard as soon as possible and in four to six months. Ask which is right: '
     'When should the project be carried out?\n'
     '2. Is the building listed (heritage protection)? (options: Yes, No)\n'
@@ -172,7 +172,10 @@ async def main():
               'timeline_recognized': bool(re.search(r'four to six|4 to 6|4-6', recognized)),
               'heritage_answer_recognized': 'heritage' in recognized or 'listed' in recognized,
               'pv_answer_recognized': 'solar' in recognized or 'panels' in recognized,
-              'agent_recapped': any('recap' in a.lower() for a in agents)}
+              # a natural recap: one of the last agent turns restates at least two of the answers
+              'agent_recapped': any(sum(bool(re.search(p, a.lower())) for p in
+                                        (r'four to six|4 to 6|4-6', r'listed|heritage', r'solar')) >= 2
+                                    for a in agents[-2:])}
     report = {'test_type': 'real WebSocket audio; synthetic TTS customer; no user_message injection',
               'conversation_id': state['conversation_id'], 'checks': checks, 'events': dict(counts),
               'customer_script': sent_texts, 'transcript': events,
