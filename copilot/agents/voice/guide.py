@@ -273,3 +273,26 @@ def guide_session(pid: str, role: str = "sales", lang: str = "en"):
     st = p.state()
     g = build_state(st, role, lang)
     return {**guide_agent(), "variables": dynamic_variables(g, st["metadata"].get("name") or "this visit"), "state": g}
+
+
+# ---------------------------------------------------------------- demo simulation (in-app "Simulate a visit")
+DEMO_TESTER_VOICE = "CwhRBWXzGAHq8TQ4Fs17"   # premade "Roger": plays the homeowner in the simulation
+
+
+class SayIn(BaseModel):
+    text: str
+
+
+@router.post("/api/guide/demo/say")
+def demo_say(body: SayIn):
+    """Speech for the simulated homeowner (Roger). The app plays it into Lena's call as if it were the microphone."""
+    import httpx
+    from fastapi import Response
+    key = os.getenv("ELEVENLABS_API_KEY")
+    if not key:
+        raise HTTPException(503, "ELEVENLABS_API_KEY missing")
+    r = httpx.post(f"https://api.elevenlabs.io/v1/text-to-speech/{DEMO_TESTER_VOICE}?output_format=mp3_44100_128",
+                   headers={"xi-api-key": key}, json={"text": body.text[:300], "model_id": "eleven_flash_v2_5"}, timeout=60)
+    if r.status_code >= 400:
+        raise HTTPException(502, "tts failed")
+    return Response(r.content, media_type="audio/mpeg")

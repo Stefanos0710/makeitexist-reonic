@@ -7,6 +7,7 @@ import {
   PaperPlaneRight,
   PhoneCall,
   PhoneDisconnect,
+  PlayCircle,
   Warning,
 } from "@phosphor-icons/react";
 import { VoiceConversation } from "@elevenlabs/client";
@@ -44,6 +45,18 @@ export const DEMO_PHOTOS: Record<string, { bad?: string; good?: string }> = {
   "Photo of the service connection box": { good: "syn_hak_3x63_readable.jpg" },
   "Photos of the current heating system": { good: "syn_oil_boiler_with_tank.jpg" },
   "Location of the new heat pump's indoor unit": { good: "syn_hp_indoor_with_tank.jpg" },
+};
+
+/** Lines the simulated homeowner (Roger, ElevenLabs voice) says in "Simulate a visit", in order. */
+const SIM_LINES: Record<"en" | "de", string[]> = {
+  en: ["I'm ready. I'm in the basement, so let's start with the electricity meter.",
+       "Sorry, I can't take this one, the room is locked. What should I do?",
+       "What is the house connection box exactly? Should I open it?",
+       "I have to leave now. Thanks for your help, goodbye!"],
+  de: ["Ich bin bereit. Ich bin im Keller, fangen wir mit dem Stromzähler an.",
+       "Das geht leider nicht, der Raum ist abgeschlossen. Was soll ich machen?",
+       "Was ist eigentlich der Hausanschlusskasten? Soll ich den öffnen?",
+       "Ich muss jetzt leider los. Danke für die Hilfe, auf Wiederhören!"],
 };
 
 const j = async <T,>(r: Response): Promise<T> => {
@@ -85,6 +98,11 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
   const starting = useRef(false);
   const guideRef = useRef<GuideState | null>(null);
   guideRef.current = guide;
+  // SIMULATION: Roger's voice is the microphone, a simulated camera "takes" demo photos when Lena calls open_camera
+  const sim = useRef<{ ctx: AudioContext; dest: MediaStreamAudioDestinationNode; restore: () => void; line: number;
+    shots: Record<string, number>; total: number; busy: boolean; timer?: number } | null>(null);
+  const speakingRef = useRef(false);
+  const [simCam, setSimCam] = useState<{ title: string; file: string | null; flash: boolean } | null>(null);
 
   const say = (who: Line["who"], text: string) => setLines((p): Line[] => [...p, { who, text }].slice(-6));
 
@@ -114,6 +132,7 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
         setCurrent(r);
         await refresh();
         conv.current?.sendUserMessage(`[app] ${r.message}`);
+        if (sim.current) sim.current.busy = false;
       } catch {
         say("app", lang === "de" ? "Foto hochgeladen, Ergebnis kommt gleich." : "Photo uploaded — result coming.");
       }
@@ -129,6 +148,96 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
         .map((s) => `[${s.item_id}] ${s.title} (${s.stop_name}, ${s.status})`),
       open_information: g.open_items.slice(0, 8).map((i) => `${i.title} (${i.status})`),
     });
+
+  /** Roger says one line into the call (and out of the speakers so you hear him). */
+  const rogerSay = async (text: string) => {
+    const s = sim.current;
+    if (!s) return;
+    s.busy = true;
+    try {
+      const buf = await fetch("/api/guide/demo/say", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }) }).then((r) => r.arrayBuffer());
+      const audio = await s.ctx.decodeAudioData(buf);
+      const src = s.ctx.createBufferSource();
+      src.buffer = audio;
+      src.connect(s.ctx.destination);              // you hear Roger on the speakers
+      say("user", text);
+      await new Promise<void>((res) => { src.onended = () => res(); src.start(); });
+      conv.current?.sendUserMessage(text);         // …and Lena gets his words as his turn
+    } finally {
+      s.busy = false;
+    }
+  };
+
+  /** Lena is waiting for the person and nothing is pending → Roger says his next line. */
+  const simNext = () => {
+    const s = sim.current;
+    if (!s) return;
+    window.clearTimeout(s.timer);
+    s.timer = window.setTimeout(() => {
+      if (!sim.current || s.busy || !conv.current) return;
+      if (s.line > 0 && s.line < 2 && guideRef.current && s.total < 5) {
+        const slot = guideRef.current.slots.find((x) => x.status !== "done" && DEMO_PHOTOS[x.title]);
+        if (slot) { setCurrent(slot); simCamera(slot); return; }
+      }
+      const lines = SIM_LINES[lang];
+      if (s.line >= lines.length) { void end(); return; }
+      void rogerSay(lines[s.line++]);
+    }, 2500);
+  };
+
+  /** Simulated camera: shows the viewfinder, "takes" the demo photo (bad first, then good), sends it for checking. */
+  const simCamera = (slot: GuideSlot) => {
+    const s = sim.current!;
+    s.busy = true;
+    window.clearTimeout(s.timer);
+    const files = DEMO_PHOTOS[slot.title];
+    const n = s.shots[slot.item_id] ?? 0;
+    const file = !files || s.total >= 5 ? null : n === 0 && files.bad ? files.bad : files.good ?? files.bad ?? null;
+    setSimCam({ title: slot.title, file, flash: false });
+    const whenLenaDone = (fn: () => void) => {         // a person listens first, then takes the photo
+      const t0 = Date.now();
+      const poll = () => (speakingRef.current && Date.now() - t0 < 30000 ? window.setTimeout(poll, 300) : window.setTimeout(fn, 1800));
+      window.setTimeout(poll, 800);
+    };
+    whenLenaDone(() => {
+      if (!file) {                                   // can't take it: Roger says so (locked room)
+        setSimCam(null);
+        s.busy = false;
+        simNext();
+        return;
+      }
+      setSimCam({ title: slot.title, file, flash: true });
+      window.setTimeout(() => {
+        setSimCam(null);
+        s.shots[slot.item_id] = n + 1;
+        s.total += 1;
+        onDemoPhoto(slot, file);                     // real upload + real photo check → [app] result to Lena
+      }, 700);
+    });
+  };
+
+  const simulate = async () => {
+    if (conv.current || starting.current) return;
+    const ctx = new AudioContext();
+    const dest = ctx.createMediaStreamDestination();
+    // the simulation never uses your microphone: Lena gets a silent stand-in, Roger's words arrive as his turns
+    const md = navigator.mediaDevices;
+    const orig = md.getUserMedia.bind(md);
+    md.getUserMedia = async (c?: MediaStreamConstraints) => (c?.audio && !c?.video ? dest.stream : orig(c));
+    sim.current = { ctx, dest, restore: () => { md.getUserMedia = orig; }, line: 0, shots: {}, total: 0, busy: true };
+    await start();
+  };
+
+  const stopSim = () => {
+    const s = sim.current;
+    if (!s) return;
+    window.clearTimeout(s.timer);
+    s.restore();
+    void s.ctx.close();
+    sim.current = null;
+    setSimCam(null);
+  };
 
   const start = async () => {
     if (starting.current || conv.current) return;
@@ -152,32 +261,44 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
             const slot = g.slots.find((x) => x.item_id === item_id) ?? g.next;
             if (!slot) return "No open photo task with that id. Call get_progress.";
             setCurrent(slot);
-            onOpenCamera(slot);
+            if (sim.current) simCamera(slot); else onOpenCamera(slot);
             return `Camera is open for "${slot.title}". Wait for the [app] message with the photo result.`;
           },
         },
-        onConnect: () => { setState("live"); onLiveChange(true); },
-        onDisconnect: () => { conv.current = null; setState("ended"); onLiveChange(false); },
+        onConnect: () => {
+          setState("live"); onLiveChange(true);
+          if (sim.current) { conv.current?.setMicMuted(true); setMuted(true); }   // simulation: room noise stays out
+        },
+        onDisconnect: () => { conv.current = null; setState("ended"); onLiveChange(false); stopSim(); },
         onError: (m: unknown) => setError(String((m as { message?: string })?.message ?? m)),
-        onModeChange: ({ mode }: { mode: string }) => setSpeaking(mode === "speaking"),
+        onModeChange: ({ mode }: { mode: string }) => {
+          setSpeaking(mode === "speaking");
+          speakingRef.current = mode === "speaking";
+          if (mode === "listening" && sim.current) {
+            if (sim.current.line === 0 && sim.current.total === 0) sim.current.busy = false;   // after the greeting
+            simNext();
+          }
+        },
         onMessage: ({ message, source }: { message: string; source: string }) => {
           if (source !== "ai" && message.startsWith("[app]")) return;   // already shown as an app line
           say(source === "ai" ? "agent" : "user", message);
         },
       } as Parameters<typeof VoiceConversation.startSession>[0]);
       conv.current = c as VoiceConversation;
+      if (sim.current) { c.setMicMuted(true); setMuted(true); }
     } catch (e) {
       const denied = ["NotAllowedError", "PermissionDeniedError"].includes((e as { name?: string })?.name ?? "");
       setError(denied ? "Allow the microphone for this page and tap again." : `Could not start the guide: ${(e as Error).message}`);
       setState("error");
       conv.current = null;
+      stopSim();
     } finally {
       starting.current = false;
     }
   };
 
   const end = async () => {
-    try { await conv.current?.endSession(); } finally { conv.current = null; setState("ended"); onLiveChange(false); }
+    try { await conv.current?.endSession(); } finally { conv.current = null; setState("ended"); onLiveChange(false); stopSim(); }
   };
 
   const sendReply = () => {
@@ -218,9 +339,14 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
               </Button>
             </>
           ) : (
-            <Button variant="primary" fullWidth leftIcon={<PhoneCall size={18} weight="bold" />} onClick={start} disabled={state === "connecting"}>
-              {state === "connecting" ? "…" : T.start}
-            </Button>
+            <>
+              <Button variant="primary" className="flex-1" leftIcon={<PhoneCall size={18} weight="bold" />} onClick={start} disabled={state === "connecting"}>
+                {state === "connecting" ? "…" : T.start}
+              </Button>
+              <Button variant="outline" leftIcon={<PlayCircle size={18} weight="bold" />} onClick={simulate} disabled={state === "connecting"}>
+                {lang === "de" ? "Besuch simulieren" : "Simulate a visit"}
+              </Button>
+            </>
           )}
         </div>
       }
@@ -307,6 +433,31 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
               placeholder={lang === "de" ? "Zu laut? Antwort tippen…" : "Too noisy? Type your answer…"}
               className="h-11 min-w-0 flex-1 rounded-xl border-2 border-[#C7D4F5] bg-white px-3 text-sm font-bold text-[#071B71] placeholder:text-[#586A9C] focus:border-[#13288A] focus:outline-none" />
             <Button size="sm" variant="primary" leftIcon={<PaperPlaneRight size={16} weight="bold" />} onClick={sendReply} disabled={!reply.trim()}>Send</Button>
+          </div>
+        )}
+
+        {simCam && (
+          <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-black/90 p-6 text-white">
+            <p className="text-xs font-extrabold tracking-widest text-[#FFC043] uppercase">
+              {lang === "de" ? "Lena hat die Kamera geöffnet" : "Lena opened the camera"} · open_camera
+            </p>
+            <p className="text-center text-lg font-extrabold">{simCam.title}</p>
+            <div className="relative aspect-[3/4] w-full max-w-sm overflow-hidden rounded-3xl border-4 border-white/30 bg-[#111]">
+              {simCam.file ? (
+                <img src={`/api/photos/${encodeURIComponent(simCam.file)}`} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full items-center justify-center p-6 text-center text-xl font-extrabold">
+                  🔒 {lang === "de" ? "Raum abgeschlossen, kein Foto möglich" : "Room locked, can't take this photo"}
+                </div>
+              )}
+              <span className="absolute top-3 left-3 h-8 w-8 border-t-4 border-l-4 border-white" />
+              <span className="absolute top-3 right-3 h-8 w-8 border-t-4 border-r-4 border-white" />
+              <span className="absolute bottom-3 left-3 h-8 w-8 border-b-4 border-l-4 border-white" />
+              <span className="absolute right-3 bottom-3 h-8 w-8 border-r-4 border-b-4 border-white" />
+              {simCam.flash && <div className="absolute inset-0 animate-pulse bg-white/80" />}
+            </div>
+            <div className={`h-16 w-16 rounded-full border-4 border-white ${simCam.flash ? "bg-white" : "bg-white/20"}`} />
+            <p className="text-xs font-bold text-white/70">{lang === "de" ? "Simulation: Demo-Foto" : "Simulation: demo photo"}</p>
           </div>
         )}
 

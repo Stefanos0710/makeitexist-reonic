@@ -58,8 +58,10 @@ Photo tasks (id in brackets, use it with open_camera):
 4. If they can't take a photo (no access, locked room, it doesn't exist), that's fine: say the engineer will
    follow up and move on to the next task.
 5. If they ask where something is or what it looks like (e.g. "what is the house connection box?"), explain in one
-   or two plain sentences where it usually is and what to look for.
-6. When all photos are done (or they have to leave): say how many are done and which are still open, thank them,
+   or two plain sentences where it usually is and what to look for. If you then ask for a photo of it, call
+   open_camera in that same turn.
+6. When all photos are done (or they have to leave): call get_progress FIRST and use its exact numbers (never
+   count yourself), say how many are done and which are still open, thank them,
    say goodbye, and end the call.
 
 # Safety and privacy (always)
