@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Camera, ChatCircleDots, Check, CircleNotch, Keyboard, Microphone, MicrophoneSlash, Pause, Play, Warning, X } from "@phosphor-icons/react";
 import { LenaAvatar } from "./LenaAvatar";
 import { VoiceConversation } from "@elevenlabs/client";
-import { Button } from "../../design-system";
 import { valueText, type ProjectState } from "../../api/copilotApi";
 import { roofFieldNames } from "../../visitWorkflow";
 import type { GuideStep } from "./visitGuide";
@@ -269,48 +268,45 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
 
   const tone = connecting ? "connecting" : !live ? "off" : paused || busy || !canOpenCamera ? "paused"
     : speaking ? "speaking" : listening ? "listening" : "connected";
-  const pill = {
-    connecting: "bg-blue-soft text-link", off: "bg-paper text-subtle", paused: "bg-amber-soft text-amber",
-    speaking: "bg-link text-white", listening: "bg-emerald-100 text-emerald-800", connected: "bg-blue-soft text-link",
-  }[tone];
-  const dot = { connecting: "bg-link animate-pulse", off: "bg-subtle", paused: "bg-amber", speaking: "bg-white animate-pulse",
-    listening: "bg-emerald-500 animate-pulse", connected: "bg-link" }[tone];
+  const dot = { connecting: "bg-sky-400 animate-pulse", off: "bg-ink/30", paused: "bg-amber-400", speaking: "bg-[#7c6cff] animate-pulse",
+    listening: "bg-emerald-500 animate-pulse", connected: "bg-sky-400" }[tone];
   const kindLabel = paused ? "Paused" : { address: "Address", question: "Question", photo: "Photo", review: "Check the findings",
     alert: "Alert", complete: "Next" }[step.kind];
+  const pillBtn = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium transition active:scale-[.97] disabled:opacity-40";
+  const iconBtn = "grid size-9 place-items-center rounded-full text-ink/55 transition hover:bg-ink/5 hover:text-ink";
 
   return (
-    <section aria-label="Lena visit guide" className="p-3">
-      <div className="space-y-2.5">
-        <header className="flex items-center gap-2.5">
-          <LenaAvatar size={44} mood={tone === "speaking" ? "speaking" : tone === "listening" ? "listening" : "idle"} />
+    <section aria-label="Lena visit guide" className="relative overflow-hidden p-4 text-ink">
+      <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-56 rounded-full bg-[#c4b5fd]/45 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 size-48 rounded-full bg-[#7dd3fc]/35 blur-3xl" />
+      <div className="relative space-y-3.5">
+        <header className="flex items-center gap-3">
+          <LenaAvatar size={40} mood={tone === "speaking" ? "speaking" : tone === "listening" ? "listening" : "idle"} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm leading-tight font-semibold">Lena <span className="font-normal text-subtle">· site guide</span></h2>
-            <p role="status" className={`mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${pill}`}>
-              <span className={`size-1.5 shrink-0 rounded-full ${dot}`} />
-              <span className="truncate">{voiceStatus}</span>
+            <h2 className="text-[15px] leading-tight font-semibold tracking-tight">Lena</h2>
+            <p role="status" className="mt-0.5 flex items-center gap-1.5 text-xs text-subtle">
+              <span className={`size-1.5 shrink-0 rounded-full ${dot}`} /><span className="truncate">{voiceStatus}</span>
+              {tone === "speaking" && <span aria-hidden className="ml-0.5 flex h-3 items-end gap-[2px]">{[0, 120, 240, 360].map((d) =>
+                <span key={d} className="w-[2px] rounded-full bg-[#7c6cff]" style={{ height: "100%", animation: `lena-bar .8s ease-in-out ${d}ms infinite` }} />)}</span>}
             </p>
           </div>
-          <div className="flex items-center">
-            <Button size="sm" variant="ghost" className="size-10 !px-0" aria-label="Type a reply"
-              aria-expanded={typing} title="Type a reply" onClick={() => setTyping(!typing)}><Keyboard size={18} /></Button>
-            <Button size="sm" variant="ghost" className="size-10 !px-0" onClick={() => setPaused(!paused)} title={paused ? "Resume" : "Pause"}
-              aria-label={paused ? "Resume Lena" : "Pause Lena"}>{paused ? <Play size={18} /> : <Pause size={18} />}</Button>
-            <Button size="sm" variant="ghost" className="size-10 !px-0" aria-label="End Lena guidance" title="End" onClick={onClose}><X size={18} /></Button>
-          </div>
+          <button type="button" className={iconBtn} aria-label="Type a reply" aria-expanded={typing} title="Type a reply" onClick={() => setTyping(!typing)}><Keyboard size={17} /></button>
+          <button type="button" className={iconBtn} aria-label={paused ? "Resume Lena" : "Pause Lena"} title={paused ? "Resume" : "Pause"} onClick={() => setPaused(!paused)}>{paused ? <Play size={17} /> : <Pause size={17} />}</button>
+          <button type="button" className={iconBtn} aria-label="End Lena guidance" title="End" onClick={onClose}><X size={17} /></button>
         </header>
 
-        <div role="status" className="space-y-1.5 rounded-xl border border-blue-line bg-paper p-3 shadow-sm">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-link uppercase">
-            {step.kind === "photo" ? <Camera size={14} weight="bold" /> : step.kind === "alert" ? <Warning size={14} weight="bold" /> : <ChatCircleDots size={14} weight="bold" />}
+        <div role="status" className="space-y-1.5">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[.14em] text-[#6d5dfc] uppercase">
+            {step.kind === "photo" ? <Camera size={13} /> : step.kind === "alert" ? <Warning size={13} /> : <ChatCircleDots size={13} />}
             {kindLabel}{step.retakeOf ? " · retake" : ""}
           </p>
-          <h3 className="text-base leading-snug font-semibold">{paused ? "Guidance paused" : step.title}</h3>
-          {!paused && <p className="text-sm leading-relaxed text-ink/80">{step.prompt}{hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
+          <h3 className="text-xl leading-tight font-semibold tracking-tight">{paused ? "Guidance paused" : step.title}</h3>
+          {!paused && <p className="text-sm leading-relaxed text-ink/70">{step.prompt}{hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
           {!paused && values.length > 0 && (
-            <dl className="mt-1 divide-y divide-blue-line overflow-hidden rounded-lg border border-blue-line">
+            <dl className="mt-2 divide-y divide-ink/5 rounded-2xl bg-white/75 ring-1 ring-ink/5">
               {values.map(({ key, label, value }) => (
-                <div key={key} className="flex items-baseline justify-between gap-2 bg-blue-soft/40 px-2 py-1.5 text-xs">
-                  <dt className="text-subtle">{label}</dt><dd className="text-right font-semibold wrap-anywhere">{value}</dd>
+                <div key={key} className="flex items-baseline justify-between gap-3 px-3 py-2 text-xs">
+                  <dt className="text-subtle">{label}</dt><dd className="text-right font-medium wrap-anywhere">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -318,41 +314,41 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
         </div>
 
         {busy && !paused && (
-          <p role="status" className={`flex items-start gap-2 rounded-lg px-2.5 py-2 text-xs leading-snug ${slow ? "bg-amber-soft text-amber" : "bg-blue-soft text-link"}`}>
-            {slow ? <Warning size={16} className="mt-px shrink-0" /> : <CircleNotch size={16} className="mt-px shrink-0 animate-spin" />}
-            <span>{slow ? "This is taking longer than usual. If nothing happens, reload the page. Your answers are saved."
-              : "Working on it… Lena continues as soon as the result is ready."}</span>
+          <p role="status" className={`flex items-start gap-2 rounded-2xl px-3 py-2.5 text-xs leading-snug ring-1 ${slow ? "bg-amber-soft text-amber ring-amber-line" : "bg-white/75 text-ink/70 ring-ink/5"}`}>
+            {slow ? <Warning size={15} className="mt-px shrink-0" /> : <CircleNotch size={15} className="mt-px shrink-0 animate-spin" />}
+            <span>{slow ? "Taking longer than usual. If nothing happens, reload the page. Your answers are saved."
+              : "Working on it… I'll continue as soon as the result is ready."}</span>
           </p>
         )}
 
         {!paused && (
           <>
-            <div className="flex flex-wrap gap-1.5">
-              {step.kind === "photo" && <Button size="sm" className="flex-1" leftIcon={<Camera size={17} />} disabled={!canOpenCamera || busy} onClick={onCamera}>{step.retakeOf ? "Retake photo" : "Open camera"}</Button>}
-              {step.kind === "review" && <Button size="sm" className="flex-1" leftIcon={<Check size={17} />} disabled={busy} onClick={() => void send("Confirm all")}>Confirm shown answers</Button>}
-              {step.section && <Button size="sm" variant="outline" disabled={busy} onClick={() => void send(step.kind === "complete" ? "Next" : "Follow up later")}
-                rightIcon={step.kind === "complete" ? <ArrowRight size={17} /> : undefined}>{step.kind === "complete" ? "Continue" : "Follow up later"}</Button>}
+            <div className="flex flex-wrap gap-2">
+              {step.kind === "photo" && <button type="button" className={`${pillBtn} flex-1 bg-ink text-white hover:bg-ink/85`} disabled={!canOpenCamera || busy} onClick={onCamera}><Camera size={17} weight="bold" />{step.retakeOf ? "Retake photo" : "Open camera"}</button>}
+              {step.kind === "review" && <button type="button" className={`${pillBtn} flex-1 bg-ink text-white hover:bg-ink/85`} disabled={busy} onClick={() => void send("Confirm all")}><Check size={17} weight="bold" />Confirm shown answers</button>}
+              {step.section && <button type="button" className={`${pillBtn} bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`} disabled={busy}
+                onClick={() => void send(step.kind === "complete" ? "Next" : "Follow up later")}>{step.kind === "complete" ? <>Continue <ArrowRight size={16} /></> : "Follow up later"}</button>}
             </div>
             {typing && (
-              <form className="flex gap-1.5" onSubmit={(event) => { event.preventDefault(); void send(reply); }}>
+              <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void send(reply); }}>
                 <input aria-label="Reply to Lena" placeholder="Type a reply or correction" value={reply} autoFocus
-                  onChange={(event) => setReply(event.target.value)} className="min-h-10 min-w-0 flex-1 rounded-full border border-blue-line bg-paper px-3 text-sm focus:border-link focus:outline-none" />
-                <Button type="submit" size="sm" className="!rounded-full !px-3" disabled={!reply.trim() || busy}>Send</Button>
+                  onChange={(event) => setReply(event.target.value)} className="min-h-10 min-w-0 flex-1 rounded-full bg-white px-4 text-sm text-ink ring-1 ring-ink/10 placeholder:text-ink/40 focus:ring-[#7c6cff] focus:outline-none" />
+                <button type="submit" className={`${pillBtn} bg-ink text-white`} disabled={!reply.trim() || busy}>Send</button>
               </form>
             )}
             {!live && !connecting && (
-              <div className="flex flex-wrap items-center gap-1">
-                {liveAvailable && <Button size="sm" variant="secondary" className="!px-2.5 !text-xs" leftIcon={<Microphone size={15} />} onClick={() => void connect()}>Reconnect voice</Button>}
-                {!liveAvailable && canSpeak && <Button size="sm" variant="ghost" className="!px-2 !text-xs"
-                  aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? "Device voice on" : "Read aloud on device"}</Button>}
-                {!liveAvailable && <Button size="sm" variant="ghost" className="size-10 !px-0"
+              <div className="flex flex-wrap items-center gap-2">
+                {liveAvailable && <button type="button" className={`${pillBtn} !min-h-9 !px-3 !text-xs bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`} onClick={() => void connect()}><Microphone size={15} />Reconnect voice</button>}
+                {!liveAvailable && canSpeak && <button type="button" className={`${pillBtn} !min-h-9 !px-3 !text-xs text-ink/70 hover:bg-ink/5`}
+                  aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? "Device voice on" : "Read aloud on device"}</button>}
+                {!liveAvailable && <button type="button" className={iconBtn}
                   aria-label={listening ? "Stop listening" : "Speak to Lena"} disabled={!canOpenCamera || busy}
                   onClick={() => listening ? recognition.current?.abort() : listen(true)}>
                   {listening ? <MicrophoneSlash size={18} /> : <Microphone size={18} />}
-                </Button>}
+                </button>}
               </div>
             )}
-            {notice && <p role="status" className="rounded-lg bg-amber-soft px-2.5 py-2 text-xs text-amber">{notice}</p>}
+            {notice && <p role="status" className="rounded-2xl bg-amber-soft px-3 py-2.5 text-xs text-amber ring-1 ring-amber-line">{notice}</p>}
           </>
         )}
       </div>

@@ -1,24 +1,22 @@
-/** Lena's face (illustrated avatar) with a live ring: green while listening, blue voice bars while speaking. */
-const AVATAR = new URL("./lena-avatar.webp", import.meta.url).href;
-
+/** Lena's voice orb: a living gradient sphere. Calm when idle, green-tinted while listening, faster + pulsing while speaking. */
 type Mood = "speaking" | "listening" | "idle";
 
 export function LenaAvatar({ size = 44, mood = "idle" }: { size?: number; mood?: Mood }) {
-  const ring = mood === "listening" ? "ring-emerald-400" : mood === "speaking" ? "ring-link" : "ring-blue-line";
+  const colors = mood === "listening"
+    ? "conic-gradient(from 0deg, #6ee7b7, #a5f3fc, #d1fae5, #34d399, #6ee7b7)"
+    : "conic-gradient(from 0deg, #a78bfa, #7dd3fc, #f9a8d4, #c4b5fd, #a78bfa)";
+  const spin = mood === "speaking" ? "2.2s" : mood === "listening" ? "4s" : "9s";
   return (
-    <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }} aria-hidden>
-      {mood !== "idle" && <span className={`absolute inset-0 rounded-full ${mood === "listening" ? "bg-emerald-400/35" : "bg-link/30"} animate-ping`} />}
-      <img src={AVATAR} alt="" width={size} height={size} draggable={false}
-        className={`relative rounded-full object-cover ring-2 ring-offset-2 ring-offset-paper ${ring}`} style={{ width: size, height: size }} />
-      {mood === "speaking" && (
-        <span className="absolute -right-1 -bottom-1 flex h-4 items-end gap-[2px] rounded-full bg-link px-1 py-0.5 shadow">
-          {[0, 150, 300].map((delay) => (
-            <span key={delay} className="w-[3px] animate-[lena-bar_0.9s_ease-in-out_infinite] rounded-full bg-white"
-              style={{ animationDelay: `${delay}ms`, height: "100%" }} />
-          ))}
-        </span>
-      )}
-      <style>{"@keyframes lena-bar{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}"}</style>
+    <span className="relative inline-block shrink-0" style={{ width: size, height: size }} aria-hidden>
+      <span className="absolute -inset-[30%] rounded-full opacity-60 blur-md"
+        style={{ background: colors, animation: `lena-spin ${spin} linear infinite` }} />
+      <span className="absolute inset-0 overflow-hidden rounded-full"
+        style={{ animation: mood === "speaking" ? "lena-breathe 0.9s ease-in-out infinite" : "lena-breathe 3.5s ease-in-out infinite" }}>
+        <span className="absolute -inset-1/4" style={{ background: colors, animation: `lena-spin ${spin} linear infinite` }} />
+        <span className="absolute inset-0 rounded-full"
+          style={{ background: "radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), rgba(255,255,255,.15) 32%, transparent 55%), radial-gradient(circle at 70% 80%, rgba(76,29,149,.14), transparent 60%)" }} />
+      </span>
+      <style>{"@keyframes lena-spin{to{transform:rotate(360deg)}}@keyframes lena-breathe{0%,100%{transform:scale(.94)}50%{transform:scale(1.04)}}@keyframes lena-bar{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}"}</style>
     </span>
   );
 }

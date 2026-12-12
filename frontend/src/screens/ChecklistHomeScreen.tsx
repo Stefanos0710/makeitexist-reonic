@@ -684,7 +684,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
         <CameraFab onClick={() => { setHeaderExpanded(false); setCapture({}); }} disabled={Boolean(busy)} />
       </div>
       {guideOpen && <div id={guidePanel} hidden={!guideExpanded}
-        className="fixed inset-x-[var(--app-gutter)] bottom-[calc(max(0.875rem,env(safe-area-inset-bottom))+7.25rem)] z-40 ml-auto max-h-[min(58dvh,30rem)] max-w-[25rem] overflow-y-auto overscroll-contain rounded-panel border border-blue-line bg-blue-soft shadow-float"
+        className="fixed inset-x-[var(--app-gutter)] bottom-[calc(max(0.875rem,env(safe-area-inset-bottom))+7.25rem)] z-40 ml-auto max-h-[min(62dvh,32rem)] max-w-[25rem] overflow-y-auto overscroll-contain rounded-[28px] border border-white/70 bg-gradient-to-br from-[#f5f3ff]/95 via-white/95 to-[#eef8ff]/95 shadow-[0_24px_60px_-18px_rgba(109,93,252,.35)] backdrop-blur-xl"
         onKeyDown={(event) => {
           if (event.key === "Escape") { event.stopPropagation(); setGuideExpanded(false); }
         }}>
