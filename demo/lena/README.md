@@ -4,6 +4,8 @@ Lena is the voice agent in the mobile app. She **guides the salesperson or the h
 engineers get every required photo, sharp and usable, on the first visit. That covers the two pain points:
 **blurry or bad photos** and **missing data**. The code is on `main`; this branch only adds the demo files.
 
+## Tested on the NEW UI → see `new_ui/README.md` (13/13 ✓, recording `new_ui/lena_new_ui_guided_visit.gif`)
+
 ## Demo files (this folder)
 | File | What it shows |
 |---|---|
