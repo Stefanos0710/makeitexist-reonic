@@ -27,6 +27,15 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
   const open = (key: string) => !project.follow_ups.includes(key);
   // retakes for photo tasks too (photo items are no longer in section.items)
   const sectionPhotos = project.checklist.items.filter((item) => item.section === id && item.type === "Image");
+  // Quality labels can reject a targeted photo without creating a checklist flag.
+  // Keep Lena on that attached photo until a usable replacement arrives.
+  for (const item of sectionPhotos.filter((candidate) => open(candidate.id))) {
+    const attached = Object.values(photoParts(item)).flatMap((files) => files ?? []);
+    const bad = project.photo_labels.find((label) => attached.includes(label.file) && label.quality_issues.length > 0);
+    if (bad) return { kind: "photo", key: `quality-${item.id}-${bad.file}`, section: id,
+      title: "Retake the photo", prompt: "This photo is not usable. Hold the phone steady, avoid glare, and try again.",
+      retakeOf: bad.file, items: [item] };
+  }
   const retake = section.flags.find((flag) => flag.code === "retake_photo" && open(flag.key)
     && (section.items.some((item) => flag.item_ids.includes(item.id) && open(item.id) && !completeItem(item))
       || sectionPhotos.some((item) => flag.item_ids.includes(item.id) && open(item.id))));
@@ -83,10 +92,10 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
 }
 
 const normalize = (text: string) => text.toLowerCase().replace(/[.!?]+$/, "").trim();
-const yes = /^(?:yes|yes that'?s right|yes that is right|lgtm|looks good|all good|that'?s right|that's correct|correct|confirm(?: all)?|ok(?:ay)?|ja|passt|bestätigen)$/i;
-const camera = /^(?:open (?:the )?camera|take (?:a )?photo|camera|retake|kamera(?: öffnen)?|foto(?: machen)?)$/i;
-const defer = /^(?:follow[- ]?up(?: later)?|skip(?: (?:it|this|for now))?|later|defer|später|überspringen|i (?:do ?n['’]?t|do not) know|(?:i )?do ?n['’]?t know|not sure|no idea|unknown|unsure|n\/?a|pass|i (?:can['’]?t|cannot)(?: do (?:it|that))?|can['’]?t|cannot|not possible|no access|(?:it'?s |the room is )?locked|keine ahnung|(?:ich )?weiß (?:es )?nicht|(?:ich )?weiss (?:es )?nicht|unbekannt|geht nicht|kann ich nicht|abgeschlossen)$/i;
-const next = /^(?:next(?: step)?|continue|weiter|nächster schritt)$/i;
+const yes = /^(?:yes|yes that'?s right|yes that is right|lgtm|looks good|all good|that'?s right|that's correct|correct|confirm(?: all)?|ok(?:ay)?|ja|passt|bestÃ¤tigen)$/i;
+const camera = /^(?:open (?:the )?camera|take (?:a )?photo|camera|retake|kamera(?: Ã¶ffnen)?|foto(?: machen)?)$/i;
+const defer = /^(?:follow[- ]?up(?: later)?|skip(?: (?:it|this|for now))?|later|defer|spÃ¤ter|Ã¼berspringen|i (?:do ?n['â€™]?t|do not) know|(?:i )?do ?n['â€™]?t know|not sure|no idea|unknown|unsure|n\/?a|pass|i (?:can['â€™]?t|cannot)(?: do (?:it|that))?|can['â€™]?t|cannot|not possible|no access|(?:it'?s |the room is )?locked|keine ahnung|(?:ich )?weiÃŸ (?:es )?nicht|(?:ich )?weiss (?:es )?nicht|unbekannt|geht nicht|kann ich nicht|abgeschlossen)$/i;
+const next = /^(?:next(?: step)?|continue|weiter|nÃ¤chster schritt)$/i;
 
 export type GuideReply =
   | { kind: "confirm" | "camera" | "defer" | "next" }
@@ -96,8 +105,8 @@ export type GuideReply =
   | { kind: "unknown" };
 
 const aliases: Record<string, string[]> = {
-  "Meter number": ["meter id", "zählernummer", "number"],
-  "Meter location": ["location", "zählerstandort"],
+  "Meter number": ["meter id", "zÃ¤hlernummer", "number"],
+  "Meter location": ["location", "zÃ¤hlerstandort"],
   "Meter cabinet replacement": ["cabinet replacement", "replacement", "cabinet"],
   "Tile type": ["roof tile type", "tile", "ziegeltyp"],
   "Roof pitch": ["pitch", "dachneigung"],
