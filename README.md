@@ -4,6 +4,8 @@ Turn site photos, address data, and conversations into a checklist for solar and
 
 *Built for the Reonic track at the CSEE × OpenAI Hackathon 2026.*
 
+[Pitch video](https://youtu.be/iUT2sh2-ZTk) · [Langfuse dashboard](https://cloud.langfuse.com/project/cmxjgcy8i00z7ad0jv9nrwpz5/dashboards/cmxkjniqg0364ad0e2ed4zy3q) · [Langfuse video](https://youtu.be/XeqOQaigCrs)
+
 [Quick start](#quick-start) · [Features](#features) · [The visit](#the-visit) · [Architecture](#architecture) · [Agent guides](#agent-guides) · [Validation](#validation)
 
 ## Features
@@ -42,7 +44,7 @@ Turn site photos, address data, and conversations into a checklist for solar and
 <tr>
 <td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/readme/tiles/electrical-dark.png"><img src="docs/media/readme/tiles/electrical-light.png" width="44" vspace="9" alt=""></picture><br><b>Electrical reading</b><br><sub>Extracts meter readings and cabinet details.</sub></td>
 <td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/readme/tiles/voice-dark.png"><img src="docs/media/readme/tiles/voice-light.png" width="44" vspace="9" alt=""></picture><br><b>Voice and transcripts</b><br><sub>Notes become answers, each with its quote.</sub></td>
-<td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/readme/tiles/handoff-dark.png"><img src="docs/media/readme/tiles/handoff-light.png" width="44" vspace="9" alt=""></picture><br><b>Engineer handoff</b><br><sub>Reonic JSON with evidence and flags.</sub></td>
+<td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/readme/tiles/handoff-dark.png"><img src="docs/media/readme/tiles/handoff-light.png" width="44" vspace="9" alt=""></picture><br><a href="feature/app.md#review-and-hand-off"><b>Engineer handoff</b></a><br><sub>Reonic JSON with evidence and flags.</sub></td>
 </tr>
 <tr>
 <td align="center" valign="top" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/readme/tiles/finish-dark.png"><img src="docs/media/readme/tiles/finish-light.png" width="44" vspace="9" alt=""></picture><br><b>Finish gate</b><br><sub>Shows open items before handoff.</sub></td>
@@ -61,6 +63,14 @@ Turn site photos, address data, and conversations into a checklist for solar and
 4. **Submit or export.** The JSON includes evidence, flags, and open items. The server stores submissions as local snapshots.
 
 > **Two sources, one open question.** In case 03, the homeowner mentions an instantaneous heater and the basement photo shows a storage tank. The checklist leaves the field blank and puts both sources side by side for the consultant. [Hot-water conflict case](eval/cases/case_03_hot_water_conflict/)
+
+### Engineer handoff
+
+<p align="center">
+  <a href="feature/app.md#review-and-hand-off"><img src="docs/media/readme/engineer-handoff-macbook.png" width="920" alt="MacBook mockup of the engineer handoff dashboard, showing verified and AI-estimated answers, source evidence, open issues, and a Reonic JSON preview."></a>
+</p>
+
+*Desktop mockup using an offline demo visit.*
 
 ## Architecture
 
