@@ -1,0 +1,9 @@
+{
+ "transcript-1": {
+  "image": "app/media/house-t1.jpg",
+  "orientation": "east-west",
+  "address": "Freising, Germany",
+  "_about": "ElevenLabs render (seedream-5-pro) of transcript-1's house; illustration only. Demo location: the transcripts are fictional.",
+  "video": "/app/static/visit-t1.mp4"
+ }
+}

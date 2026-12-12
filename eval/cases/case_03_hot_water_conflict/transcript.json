@@ -1,0 +1,30 @@
+{
+ "meetingName": "Vor-Ort-Termin Familie Berger, Freising (synthetic test case 03)",
+ "segments": [
+  {"timeSeconds": 0, "speaker": "Consultant", "text": "Guten Morgen, Herr Berger! Ich bin vom Solarteam, wir hatten telefoniert."},
+  {"timeSeconds": 6, "speaker": "Homeowner", "text": "Morgen, kommen Sie rein. Schuhe können Sie anlassen, der Boden ist eh alt."},
+  {"timeSeconds": 14, "speaker": "Consultant", "text": "Danke. Schöner Garten übrigens, sind das Tomaten da hinten?"},
+  {"timeSeconds": 19, "speaker": "Homeowner", "text": "Ja, meine Frau ist da sehr ehrgeizig. Dieses Jahr war leider zu nass."},
+  {"timeSeconds": 31, "speaker": "Consultant", "text": "Kurz zum Haus: Gehört das Haus Ihnen und wohnen Sie selbst hier?"},
+  {"timeSeconds": 36, "speaker": "Homeowner", "text": "Ja, das ist unser Haus, wir wohnen seit 1998 hier, gebaut hat es mein Vater."},
+  {"timeSeconds": 47, "speaker": "Consultant", "text": "Steht das Gebäude unter Denkmalschutz?"},
+  {"timeSeconds": 50, "speaker": "Homeowner", "text": "Nein, Denkmalschutz ist hier nichts, das ist ein ganz normales Siedlungshaus."},
+  {"timeSeconds": 58, "speaker": "Consultant", "text": "Haben Sie schon eine Photovoltaikanlage oder ein Balkonkraftwerk?"},
+  {"timeSeconds": 62, "speaker": "Homeowner", "text": "Nein, gar nichts. Auch keine Solarkollektoren fürs Warmwasser, das Dach ist noch komplett frei."},
+  {"timeSeconds": 74, "speaker": "Consultant", "text": "Wie wird denn bei Ihnen aktuell das Warmwasser gemacht?"},
+  {"timeSeconds": 79, "speaker": "Homeowner", "text": "Das macht so ein kleiner Durchlauferhitzer unter der Spüle in der Küche, und im Bad halt die Therme."},
+  {"timeSeconds": 91, "speaker": "Consultant", "text": "Okay, die Heizung schaue ich mir gleich im Keller an."},
+  {"timeSeconds": 98, "speaker": "Homeowner", "text": "Unser Stromverbrauch liegt so bei 4.800 Kilowattstunden, mit dem E-Auto wird das mehr."},
+  {"timeSeconds": 110, "speaker": "Consultant", "text": "Was für eine Größe stellen Sie sich für die Anlage vor?"},
+  {"timeSeconds": 114, "speaker": "Homeowner", "text": "Der Nachbar hat neun kWp, so in der Größenordnung, also zwischen sieben und zehn kWp wäre gut."},
+  {"timeSeconds": 126, "speaker": "Homeowner", "text": "Und einen Speicher hätten wir gern dazu, und später vielleicht eine Wallbox."},
+  {"timeSeconds": 135, "speaker": "Consultant", "text": "Interessiert Sie ein Energiemanagement, das Auto und Speicher automatisch steuert?"},
+  {"timeSeconds": 140, "speaker": "Homeowner", "text": "Ja, unbedingt, das Auto soll laden, wenn die Sonne scheint."},
+  {"timeSeconds": 147, "speaker": "Consultant", "text": "Haben Sie schon Angebote von anderen Firmen eingeholt?"},
+  {"timeSeconds": 151, "speaker": "Homeowner", "text": "Ja, wir haben letzte Woche ein Angebot von einem Installateur aus Moosburg bekommen."},
+  {"timeSeconds": 160, "speaker": "Consultant", "text": "Und bis wann soll die Anlage laufen?"},
+  {"timeSeconds": 163, "speaker": "Homeowner", "text": "In zwei bis drei Monaten wäre ideal, spätestens zum Frühjahr."},
+  {"timeSeconds": 172, "speaker": "Consultant", "text": "Gut. Dann gehen wir jetzt in den Keller zum Zählerschrank und zur Heizung."},
+  {"timeSeconds": 180, "speaker": "Homeowner", "text": "Vorsicht an der Treppe, die Stufe unten ist ein bisschen höher."}
+ ]
+}

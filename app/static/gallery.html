@@ -1,0 +1,85 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&family=Instrument+Serif:ital@1&display=swap">
+<style>
+  html,body{margin:0;height:100%;background:#111;font-family:Inter,system-ui,sans-serif;overflow:hidden}
+  .view{position:absolute;inset:0;opacity:0;transition:opacity 1s ease;overflow:hidden}
+  .view.on{opacity:1}
+  .view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .view.on img.kb{animation:kb 14s ease-in-out forwards}
+  @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.14) translate(-1.5%,-2%)}}
+  .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(0,0,0,.78));pointer-events:none}
+  .cap{position:absolute;left:20px;right:20px;bottom:56px;color:#fff;pointer-events:none}
+  .cap h2{font:clamp(34px,7vw,64px)/.9 Anton,Impact,sans-serif;text-transform:uppercase;margin:0 0 8px;letter-spacing:.01em}
+  .cap h2 em{font-family:'Instrument Serif',serif;font-weight:400;text-transform:none}
+  .cap .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .cap .chips span{background:rgba(255,255,255,.16);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.28);
+    padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .cap .chips span.warn{background:#E5484D;border-color:#E5484D}
+  .tag{position:absolute;top:14px;left:14px;background:rgba(17,17,17,.6);backdrop-filter:blur(8px);color:#fff;font-size:10px;
+    letter-spacing:.14em;text-transform:uppercase;padding:7px 11px;border-radius:999px;z-index:3}
+  .tabs{position:absolute;top:12px;right:12px;display:flex;gap:4px;z-index:4;background:rgba(17,17,17,.45);backdrop-filter:blur(8px);padding:4px;border-radius:999px}
+  .tabs button{border:0;background:transparent;color:#fff;font:600 12px Inter,system-ui,sans-serif;padding:7px 11px;border-radius:999px;cursor:pointer}
+  .tabs button.on{background:#A8EFC8;color:#111}
+  .dots{position:absolute;bottom:18px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:4}
+  .dots i{width:28px;height:4px;border-radius:4px;background:rgba(255,255,255,.35);overflow:hidden;cursor:pointer}
+  .dots i b{display:block;height:100%;width:0;background:#fff}
+  .dots i.on b{animation:fill var(--dur) linear forwards}
+  @keyframes fill{to{width:100%}}
+  /* before / after */
+  .ba .after{clip-path:inset(0 0 0 var(--x,50%))}
+  .ba .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;background:#fff;z-index:2;cursor:ew-resize;transform:translateX(-1.5px)}
+  .ba .handle::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;
+    background:#fff;color:#111;display:grid;place-items:center;font:700 18px Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  .ba .lb{position:absolute;top:56px;color:#fff;font:700 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;
+    background:rgba(17,17,17,.55);padding:6px 10px;border-radius:999px;z-index:2}
+</style></head><body>
+<div class="tag">Illustration · ElevenLabs · from the conversation</div>
+<div class="tabs" id="tabs"></div>
+<div id="views"></div>
+<div class="dots" id="dots"></div>
+<script>
+// ?data=/app/static/visits/<visit>/gallery.json  ->  {"views":[{"id","title","img","before"?, "chips":[...], "warn":[...]}]}
+const DUR = 7000;
+const q = new URLSearchParams(location.search);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let idx = 0, timer = null, views = [], paused = false;
+fetch(q.get('data')).then(r => r.json()).then(d => { views = d.views; build(); show(0); });
+function build() {
+  const V = document.getElementById('views'), T = document.getElementById('tabs'), D = document.getElementById('dots');
+  document.documentElement.style.setProperty('--dur', DUR + 'ms');
+  views.forEach((v, i) => {
+    const el = document.createElement('div'); el.className = 'view' + (v.before ? ' ba' : ''); el.id = 'v' + i;
+    const chips = (v.chips || []).map(c => `<span>${esc(c)}</span>`).join('') + (v.warn || []).map(c => `<span class="warn">⚠ ${esc(c)}</span>`).join('');
+    el.innerHTML = (v.before
+      ? `<img src="${esc(v.before)}"><img class="after" src="${esc(v.img)}"><div class="handle"></div>
+         <span class="lb" style="left:14px">Today</span><span class="lb" style="right:14px">After installation</span>`
+      : `<img class="kb" src="${esc(v.img)}">`) +
+      `<div class="shade"></div><div class="cap"><h2>${v.title}</h2><div class="chips">${chips}</div></div>`;
+    V.appendChild(el);
+    const b = document.createElement('button'); b.textContent = v.tab; b.onclick = () => { paused = true; show(i); }; T.appendChild(b);
+    const dot = document.createElement('i'); dot.innerHTML = '<b></b>'; dot.onclick = () => { paused = true; show(i); }; D.appendChild(dot);
+    if (v.before) {   // drag the slider; it also sweeps once by itself
+      const set = x => el.style.setProperty('--x', Math.max(0, Math.min(100, x)) + '%');
+      let drag = false;
+      el.addEventListener('pointerdown', e => { drag = true; paused = true; set(e.offsetX / el.clientWidth * 100); });
+      addEventListener('pointerup', () => drag = false);
+      el.addEventListener('pointermove', e => { if (drag) set(e.clientX / el.clientWidth * 100); });
+      el.sweep = () => { let t0 = performance.now(); (function f(now) { const k = (now - t0) / 5200; if (k > 1 || paused) return;
+        set(85 - 70 * (0.5 - 0.5 * Math.cos(k * Math.PI * 2))); requestAnimationFrame(f); })(t0); };
+    }
+  });
+}
+function show(i) {
+  idx = (i + views.length) % views.length;
+  document.querySelectorAll('.view').forEach((e, k) => e.classList.toggle('on', k === idx));
+  document.querySelectorAll('#tabs button').forEach((e, k) => e.classList.toggle('on', k === idx));
+  document.querySelectorAll('#dots i').forEach((e, k) => { e.classList.remove('on'); void e.offsetWidth; e.classList.toggle('on', k === idx && !paused); });
+  const el = document.getElementById('v' + idx); if (el.sweep) el.sweep();
+  clearTimeout(timer); if (!paused) timer = setTimeout(() => show(idx + 1), DUR);
+}
+let sx = null;   // swipe on phones
+addEventListener('touchstart', e => sx = e.touches[0].clientX);
+addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx;
+  if (Math.abs(dx) > 60 && !document.getElementById('v' + idx).classList.contains('ba')) { paused = true; show(idx + (dx < 0 ? 1 : -1)); } sx = null; });
+</script></body></html>

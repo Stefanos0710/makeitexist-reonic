@@ -214,6 +214,92 @@ cached), press Run. It shows every step: sorter category / quality / hot water p
 output with its boxes, the aggregated facts, which YAML rules fired, the final items (yellow / amber / red /
 green) and the flags with "?" explanation and "Add to notes". Edit `copilot/rules/*.yaml` and re-run to see the effect.
 
+## Voice / transcript agent (Harismitha)
+
+```
+transcript + voice notes ──► segments [n] (transcript first, then one per voice note)
+      ──► extract (OpenAI structured output TranscriptFacts per 60-segment chunk, parallel, cached)  copilot/agents/voice/extract.py
+      ──► decide  (pure Python)                                                                     copilot/agents/voice/agent.py
+            · quote verification: the verbatim quote must exist in the cited segment (else searched; else discarded + flag)
+            · choice values must match a checklist option exactly, else needs_human
+            · hedged statements ("ich glaube…") -> needs_human + "confirm before leaving" flag
+            · two different answers in the conversation -> two candidates -> crosscheck marks conflict
+```
+
+Fills: system size, smart energy, timeline, competing offer, other wishes, listed building, ownership, hot water
+(+ info), solar thermal, existing PV (+ details), date of birth. `transcribe(audio)` turns a voice note into text
+(`ELEVENLABS_API_KEY` enables ElevenLabs Scribe; `OPENAI_STT_MODEL` is the fallback).
+`VOICE_OFFLINE=1` (or no OpenAI key) uses only `out/cache/voice`; `tests/test_voice.py` runs offline.
+
+## Mobile voice and house demo (Harismitha)
+
+On Windows, run from `D:\Projects\makeitexist-reonic`:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app/mobile_app.py --server.port 8502
+```
+
+Open `http://localhost:8502`. The flow is Start -> checklist -> Call -> House. For a cached recording shortcut,
+use `?visit=transcript-1&jump=call` (or `jump=house`). Static serving is configured in `.streamlit/config.toml`.
+
+- **Talk live (voice mode)** opens a top-level page using the ElevenLabs browser SDK. It needs microphone
+  permission and `ELEVENLABS_AGENT_ID` from the same workspace as the backend API key. The SDK manages the
+  microphone stream; repeated taps while connecting do not create extra sessions.
+- After ending a call, return to the app and choose **Pull in my conversation**. This currently imports the
+  agent's latest conversation: use one active visit/caller at a time. It is not yet a multi-user call-routing flow.
+- **Demo call** uses ElevenLabs' agent-testing API; a saved simulated conversation is the fallback. The generated
+  two-voice player is a simulation, not a phone call to a real homeowner. Simulation and TTS can consume credits.
+- **House** embeds a parametric Three.js illustration driven by extracted conversation facts, with generated
+  photo-real illustrations, a demo location map and a PVGIS yield estimate. Defaults and approximate dimensions
+  must not be used as measurements or installation approval. This is not a surveyed reconstruction of the home.
+
+Keep `OPENAI_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`,
+`ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` in the ignored `.env`. Optional voice overrides are
+`ELEVENLABS_AGENT_VOICE_ID` and `ELEVENLABS_CUSTOMER_VOICE_ID`; shared voices must be available in that workspace.
+
+Offline verification: `.\.venv\Scripts\python.exe -m pytest -q` and `node tests/voice_page.cjs`.
+The latter checks voice-session lifecycle with mocked browser/ElevenLabs objects; actual microphone, audio
+playback and remote agent access still need an interactive check. `python eval/voice_eval.py --langfuse`
+publishes the three-transcript dataset experiment; do not describe an experiment as run until its results exist.
+
+For an opt-in **real audio** smoke test without a person or physical microphone:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/live_audio_smoke.py
+```
+
+This consumes ElevenLabs TTS and agent credits. A scripted synthetic customer sends actual PCM speech to the
+configured agent over its WebSocket audio protocol, and checks recognized timeline, heritage and existing-PV
+answers plus the assistant's recap. It saves input WAVs, returned agent speech and a JSON report in ignored
+`out/live-audio/<run>/`. It is distinct from the text-based simulation API and from a test of Chrome device
+permissions, microphone capture or physical speaker playback. Keep runs short; the test ends after six replies
+or 150 seconds. No calls to real homeowners are made.
+
+### Mia — the bilingual voice agent, and the pitch website (Harismitha)
+
+- **Mia** (ElevenLabs Agents, config as code in `scripts/create_assistant_agent.py --update`): a persona "from the
+  planning team" who calls before you leave and asks only what is still open, conflicts first, naming both earlier
+  answers. English by default; she switches to German mid-call (language detection, formal "Sie"). The voice is
+  ElevenLabs' premade "Jessica" (multilingual) on `eleven_v4_turbo`. Turn-taking is patient, with a soft "take your
+  time" filler in the caller's language; she hangs up herself after a spoken recap.
+- ElevenLabs **evaluation criteria** and **data collection** run on every call as a cross-check. Our quote-verified
+  extraction stays the source of truth.
+- **Voice mode** (`app/static/voice.html`): a premium call screen (orb and rings react to each voice, live
+  captions, EN/DE toggle, timer). The "What Mia noted" sheet → **Add to checklist** deep-links back
+  (`/?visit=…&jump=call&pull=<conversation id>`) and re-runs the extraction, so the caller's words become evidence.
+- **Voice notes**: hold-to-talk on the checklist screen → ElevenLabs Scribe → the same extraction; changed items are shown.
+- **Checklist UI**: progress ring, status-edged cards, and a timeline dot showing when each quote was said
+  (a conflict shows both moments). One-tap correction.
+- **House**: a "Before / after" drag compare (`app/static/compare.html`, keyboard accessible) next to the
+  stock-footage sequence and the 3D model.
+- **Website**: `http://localhost:8502/app/static/site/index.html`, a one-page pitch site. Every number on it is measured:
+  15/16 (`eval/voice_eval.py`), 10/10 (`eval/voice_persona_suite.py`), 6/6 (`scripts/live_audio_smoke.py`).
+- Design references: `docs/DESIGN_REFERENCES.md` (Awwwards moodboard: patterns only, nothing copied).
+
+Tests for Mia: `.venv/Scripts/python eval/voice_persona_suite.py` runs 5 simulated customers (T1–T3, German,
+difficult) twice each with deterministic checks. `--recheck` re-scores the saved calls for free.
+`node tests/voice_page.cjs` checks the voice page offline.
+
 ## Testing
 Our own synthetic site visits live in `eval/cases/` (photos + transcript + expected answers decided up front).
 `python eval/run_cases.py` runs them all and prints value accuracy, status accuracy and flag recall per case.

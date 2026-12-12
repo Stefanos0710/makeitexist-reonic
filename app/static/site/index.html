@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Before You Leave. — the site visit copilot</title>
+<meta name="description" content="Before You Leave turns a site-visit conversation and photos into a completed checklist — every answer with its evidence — and calls the homeowner to close the gaps before you drive off.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
+<style>
+/* One-page pitch site. Moodboard (docs/DESIGN_REFERENCES.md): Monument (film + serif statement on a colour slab),
+   Hervé (split display type), PDA Architecture (before/after, counting KPIs), Emotion (cards drifting in on scroll). */
+:root{--bg:#ECEAE5;--ink:#111;--mute:#67645d;--line:#d6d2c9;--mint:#A8EFC8;--coral:#FF9473;--amber:#FFD66B;
+  --ease:cubic-bezier(.16,1,.3,1);--io:cubic-bezier(.65,0,.35,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:min(1240px,100% - 40px);margin:0 auto}
+.micro{font:600 11px/1 Inter,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+.d{font-family:Anton,Impact,sans-serif;text-transform:uppercase;line-height:.86;letter-spacing:-.005em;font-weight:400}
+.s{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;text-transform:none}
+/* nav */
+nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:14px 20px;
+  color:#fff;transition:background .4s var(--ease),color .4s}
+nav.solid{background:rgba(236,234,229,.88);backdrop-filter:blur(12px);color:var(--ink)}
+nav.solid a.cta{border-color:var(--ink)}
+nav b{font:20px Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+nav a.cta{font-weight:700;font-size:14px;text-decoration:none;border:1px solid #fff;border-radius:999px;padding:10px 18px;min-height:44px;display:inline-flex;align-items:center}
+/* hero */
+.hero{position:relative;height:100svh;min-height:620px;overflow:hidden;color:#fff;background:#151515}
+.hero video,.hero img.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.85) brightness(.72);transform:scale(1.08);animation:push 14s var(--io) both}
+@keyframes push{to{transform:scale(1)}}
+.hero .grid{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px) 0 0/25% 100%}
+.hero .t{position:absolute;left:20px;right:20px;bottom:28px}
+.hero h1{margin:0;font-size:clamp(76px,min(15vw,30vh),230px)}
+.hero h1 .row{display:flex;justify-content:space-between;overflow:hidden}
+.hero h1 .row span{display:inline-block;transform:translateY(105%);animation:up 1.1s var(--ease) forwards}
+.hero h1 .row:nth-child(2) span{animation-delay:.12s}.hero h1 .row:nth-child(2) span:nth-child(2){animation-delay:.2s}
+.hero h1 .row:first-child span:nth-child(2){animation-delay:.06s}
+@keyframes up{to{transform:none}}
+.slab{position:absolute;right:20px;top:84px;width:min(380px,calc(100% - 40px));background:var(--coral);color:var(--ink);padding:22px 22px 24px;
+  opacity:0;transform:translateY(24px);animation:fade .9s var(--ease) .7s forwards}
+.slab p{margin:0;font-family:'Instrument Serif',serif;font-size:clamp(24px,2.6vw,34px);line-height:1.08}
+.slab small{display:block;margin-top:14px;font-size:12px;font-weight:600;letter-spacing:.06em}
+@keyframes fade{to{opacity:1;transform:none}}
+.scrollhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:10px;letter-spacing:.3em;opacity:.7}
+/* sections */
+section{padding:clamp(80px,12vw,160px) 0;border-top:1px solid var(--ink)}
+.h{display:flex;justify-content:space-between;align-items:baseline;gap:20px;margin-bottom:clamp(32px,5vw,64px)}
+.h h2{margin:0;font-size:clamp(52px,9vw,140px)}
+/* problem */
+.problem{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(24px,5vw,80px);align-items:end}
+.problem p.big{font-family:'Instrument Serif',serif;font-size:clamp(30px,3.6vw,52px);line-height:1.05;margin:0}
+.problem figure{margin:0;position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:4px}
+.problem figure img{width:100%;height:100%;object-fit:cover}
+.problem figcaption{position:absolute;left:12px;bottom:12px;background:var(--amber);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px}
+.problem ul{list-style:none;padding:0;margin:28px 0 0;border-top:1px solid var(--ink)}
+.problem li{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-weight:500}
+.problem li b{font-family:Anton,Impact,sans-serif;font-weight:400;min-width:34px}
+/* how it works: cards drift in */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.step{background:#fff;border-radius:22px;overflow:hidden;border:1px solid var(--line)}
+.step img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.step div{padding:18px}
+.step b{font:40px/1 Anton,Impact,sans-serif;display:block}
+.step h3{margin:10px 0 6px;font-size:19px;letter-spacing:-.01em}
+.step p{margin:0;color:var(--mute);font-size:14px}
+.step .q{font-family:'Instrument Serif',serif;font-style:italic;font-size:17px;color:var(--ink);border-left:3px solid var(--ink);padding-left:10px;margin-top:10px}
+.chip{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px;margin-right:4px}
+/* compare */
+.cmp{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:4px;cursor:ew-resize;touch-action:none;user-select:none;background:#222}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.cmp #after{clip-path:inset(0 0 0 50%)}
+.cmp .hd{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--bg)}
+.cmp .hd i{position:absolute;top:50%;left:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-style:normal;font-weight:700}
+.cmp .l{position:absolute;top:16px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:7px 12px;border-radius:999px}
+.cmp .l.a{left:16px;background:rgba(17,17,17,.75);color:#fff}.cmp .l.b{right:16px;background:var(--mint)}
+.note{font-size:12px;color:var(--mute);margin-top:10px}
+/* numbers */
+.nums{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--ink)}
+.num{padding:28px 20px 24px 0;border-right:1px solid var(--line)}
+.num:last-child{border-right:0}
+.num b{font:clamp(84px,12vw,190px)/.85 Anton,Impact,sans-serif;font-weight:400;display:block;font-variant-numeric:tabular-nums}
+.num b small{font-size:.42em;color:var(--mute)}
+.num p{margin:14px 0 0;max-width:300px;font-weight:500}
+.num span{display:block;font-size:12px;color:var(--mute);margin-top:6px}
+.promise{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
+.promise div{border-top:3px solid var(--ink);padding-top:12px;font-weight:600}
+.promise div span{display:block;font-weight:400;color:var(--mute);font-size:14px;margin-top:4px}
+/* mia */
+.mia{background:#0b0b0b;color:#fff;border-top:0;position:relative;overflow:hidden}
+.mia .bg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:clamp(220px,40vw,620px)/.8 Anton,Impact,sans-serif;color:transparent;-webkit-text-stroke:1px rgba(168,239,200,.18);pointer-events:none}
+.mia .h h2{color:#fff}.mia .micro{color:#8e8a82}
+.call{position:relative;display:grid;gap:12px;max-width:640px}
+.call div{padding:14px 18px;border-radius:20px;max-width:88%;font-size:17px;line-height:1.4}
+.call .a{background:#1d1d1d}.call .u{background:var(--mint);color:var(--ink);margin-left:auto;font-family:'Instrument Serif',serif;font-style:italic;font-size:20px}
+.call small{display:block;font:600 10px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.6;margin-bottom:4px;font-style:normal}
+/* team + cta */
+.team{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--ink)}
+.team div{padding:18px 14px 18px 0;border-right:1px solid var(--line)}
+.team div:last-child{border:0}
+.team b{font:30px Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;display:block}
+.team span{font-size:13px;color:var(--mute)}
+.cta{background:var(--mint);border-top:0;text-align:center}
+.cta h2{font-size:clamp(70px,14vw,220px);margin:0}
+.cta a.btn{display:inline-flex;align-items:center;gap:10px;margin-top:28px;min-height:56px;padding:0 30px;border-radius:999px;background:var(--ink);color:var(--mint);font-weight:700;font-size:17px;text-decoration:none;transition:transform .3s var(--ease)}
+.cta a.btn:hover{transform:translateY(-3px)}
+footer{padding:28px 0 40px;font-size:12px;color:var(--mute)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+/* scroll reveal */
+.rv{opacity:0;transform:translateY(40px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.rv.in{opacity:1;transform:none}
+.steps .rv:nth-child(2){transition-delay:.08s}.steps .rv:nth-child(3){transition-delay:.16s}.steps .rv:nth-child(4){transition-delay:.24s}
+.drift{translate:0 calc(var(--k,0) * 1px)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (max-width:900px){.problem,.steps,.nums,.promise{grid-template-columns:1fr}.team{grid-template-columns:repeat(2,1fr)}
+  .num{border-right:0;border-bottom:1px solid var(--line)}.slab{top:auto;bottom:calc(28px + 34vw)}.h{flex-direction:column;align-items:flex-start;gap:8px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}
+  .hero h1 .row span{transform:none}.slab{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style></head><body>
+<nav><b>Before you leave.</b><a class="cta" href="/">Try the app →</a></nav>
+
+<header class="hero">
+  <img class="poster" src="/app/static/visits/transcript-1/before.jpg" alt="">
+  <video id="film" muted loop playsinline preload="none" poster="/app/static/visits/transcript-1/before.jpg" aria-hidden="true"></video>
+  <div class="grid"></div>
+  <div class="slab"><p>The checklist fills itself while you talk — and nothing is guessed.</p><small>Site Visit Copilot · Reonic challenge</small></div>
+  <div class="t"><div class="micro" style="color:rgba(255,255,255,.75);margin-bottom:14px">CSEE × OpenAI Hackathon · Munich · Dec 2026</div>
+    <h1 class="d"><div class="row"><span>Before</span><span>you</span></div><div class="row"><span></span><span><em class="s">leave.</em></span></div></h1></div>
+  <div class="scrollhint">SCROLL</div>
+</header>
+
+<main>
+<section class="wrap" id="problem">
+  <div class="h"><h2 class="d">The <span class="s">second</span> drive.</h2><span class="micro">01 · The problem</span></div>
+  <div class="problem">
+    <div class="rv"><p class="big">A site visit is half an hour of conversation, dozens of photos and a checklist nobody fills in on the spot. Back at the office the gap shows up: the meter cabinet was never photographed, the timeline was said two ways.</p>
+      <ul><li><b>01</b>Answers are buried in small talk.</li><li><b>02</b>Photos arrive unsorted, slots stay empty.</li>
+        <li><b>03</b>Contradictions are found after you've left — and somebody drives back.</li></ul></div>
+    <figure class="rv"><img src="/app/static/visits/transcript-1/meter.jpg" alt="An old meter cabinet" loading="lazy"><figcaption>Missing: meter cabinet, open</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap" id="how">
+  <div class="h"><h2 class="d">How it <span class="s">works.</span></h2><span class="micro">02 · Four steps, one visit</span></div>
+  <div class="steps">
+    <article class="step rv drift" data-k="-0.06"><img src="/app/static/visits/transcript-1/before.jpg" alt="" loading="lazy"><div><b>01</b><h3>Listen</h3><p>The conversation is transcribed (ElevenLabs Scribe, EN / DE) and read like a technician would — in parallel chunks with OpenAI.</p></div></article>
+    <article class="step rv drift" data-k="0.04"><img src="/app/static/visits/transcript-1/roof.jpg" alt="" loading="lazy"><div><b>02</b><h3>The checklist, with quotes</h3><p>Every answer carries the exact words it came from, checked verbatim.</p><div class="q">“Realistically, beginning of next year.”</div></div></article>
+    <article class="step rv drift" data-k="-0.03"><img src="/app/static/visits/transcript-1/basement.jpg" alt="" loading="lazy"><div><b>03</b><h3>Mia calls</h3><p>Our ElevenLabs voice agent asks only what is still open — conflicts first — and the answers flow back as evidence.</p>
+      <p style="margin-top:10px"><span class="chip" style="background:var(--mint)">Filled</span><span class="chip" style="background:var(--coral)">Conflict</span><span class="chip" style="background:var(--amber)">Check</span></p></div></article>
+    <article class="step rv drift" data-k="0.07"><img src="/app/static/visits/transcript-1/after.jpg" alt="" loading="lazy"><div><b>04</b><h3>The house</h3><p>Roof pitch, door and ceiling heights from the conversation become a 3D view — before and after.</p></div></article>
+  </div>
+</section>
+
+<section class="wrap" id="house">
+  <div class="h"><h2 class="d">Drag the <span class="s">roof.</span></h2><span class="micro">03 · Before / after</span></div>
+  <div class="cmp rv" id="cmp" tabindex="0" aria-label="Before and after comparison, use the arrow keys">
+    <img src="/app/static/visits/transcript-1/before.jpg" alt="The house today" loading="lazy"><img id="after" src="/app/static/visits/transcript-1/after.jpg" alt="The house with solar" loading="lazy">
+    <div class="hd" id="hd"><i>⟷</i></div><span class="l a">Today</span><span class="l b">With solar</span></div>
+  <div class="note">Illustration generated with ElevenLabs — not evidence. Evidence is always a quote or a photo.</div>
+</section>
+
+<section class="wrap" id="proof">
+  <div class="h"><h2 class="d">How we <span class="s">know.</span></h2><span class="micro">04 · Measured, not claimed</span></div>
+  <div class="nums">
+    <div class="num rv"><b><span class="cu" data-to="15">0</span><small>/16</small></b><p>checklist answers right on Reonic's three real transcripts.</p><span>eval/voice_eval.py · the miss is a contradiction we flag on purpose</span></div>
+    <div class="num rv"><b><span class="cu" data-to="10">0</span><small>/10</small></b><p>simulated calls passed — English, German and a difficult homeowner.</p><span>eval/voice_persona_suite.py · 5 personas × 2</span></div>
+    <div class="num rv"><b><span class="cu" data-to="6">0</span><small>/6</small></b><p>checks passed in a real-audio call with the live agent.</p><span>scripts/live_audio_smoke.py · spoken, not typed</span></div>
+  </div>
+  <div class="promise">
+    <div class="rv">Never guessed<span>Unsupported answers stay missing or go to a human.</span></div>
+    <div class="rv">Conflicts surfaced<span>Two answers? Both are shown — never silently resolved.</span></div>
+    <div class="rv">Humans win<span>On-site corrections are never overwritten by a rerun.</span></div>
+  </div>
+</section>
+
+<section class="mia" id="mia"><div class="bg" aria-hidden="true">Mia</div><div class="wrap">
+  <div class="h"><h2 class="d">Meet <span class="s">Mia.</span></h2><span class="micro">05 · Voice agent · ElevenLabs · EN / DE</span></div>
+  <div class="call">
+    <div class="a rv"><small>Mia</small>Hi, it&#x27;s Mia from the planning team. Before you head off — have you got two minutes? There are just 4 things I couldn&#x27;t quite pin down.</div>
+    <div class="u rv"><small>Homeowner</small>Sure, two minutes is fine. What do you need to know?</div>
+    <div class="a rv"><small>Mia</small>Perfect. Earlier it sounded like as soon as possible, but later more like in four to six months — which one should I put down?</div>
+    <div class="u rv"><small>Homeowner</small>Four to six months is right. Realistically the beginning of next year, not before Christmas.</div>
+    <div class="a rv"><small>Mia</small>Okay, four to six months, so beginning of next year — lovely, thanks.</div>
+  </div>
+  <p class="note" style="color:#8e8a82">From a recorded simulated call with the live agent.</p>
+</div></section>
+
+<section class="wrap" id="team">
+  <div class="h"><h2 class="d">The <span class="s">team.</span></h2><span class="micro">06 · makeitexist</span></div>
+  <div class="team">
+    <div class="rv"><b>Donghyun</b><span>Electrical · orchestrator</span></div>
+    <div class="rv"><b>Benno</b><span>Roof · photos</span></div>
+    <div class="rv"><b>Stefano</b><span>Geo</span></div>
+    <div class="rv"><b>Aditya</b><span>Langfuse · evals · pitch</span></div>
+    <div class="rv"><b>Harismitha</b><span>Voice agent · Mia · 3D house</span></div>
+  </div>
+</section>
+
+<section class="cta" id="try"><div class="wrap">
+  <div class="micro">07 · Try it</div>
+  <h2 class="d">Leave <span class="s">complete.</span></h2>
+  <a class="btn" href="/">Open the app <span aria-hidden="true">→</span></a>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>Before You Leave · CSEE × OpenAI Hackathon 2026 · Reonic track</span>
+  <span>Footage: Pexels (Pexels License) · Illustrations & voices: ElevenLabs · Data: fictional Reonic sample visits</span></div></footer>
+
+<script>
+// hero film: load only once the page is idle and motion is allowed (keeps the first load light)
+const film = document.getElementById('film'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const idle = cb => window.requestIdleCallback ? window.requestIdleCallback(cb, {timeout: 2500}) : setTimeout(cb, 1200);
+if (!calm) idle(() => {
+  fetch('/app/static/house/clips/outside.mp4', {method: 'HEAD'}).then(r => { if (!r.ok) return;
+    film.src = '/app/static/house/clips/outside.mp4'; film.play().catch(() => {}); film.style.opacity = 1;
+    document.querySelector('.hero .poster').style.display = 'none'; }).catch(() => {});
+});
+// nav turns solid after the hero
+addEventListener('scroll', () => document.querySelector('nav').classList.toggle('solid', scrollY > innerHeight * .8), {passive: true});
+// reveal on scroll + count-up numbers (PDA KPI widget)
+const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in');
+  e.target.querySelectorAll?.('.cu').forEach(el => { const to = +el.dataset.to, t0 = performance.now();
+    const step = t => { const p = Math.min(1, (t - t0) / 1200); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+    calm ? el.textContent = to : requestAnimationFrame(step); });
+  io.unobserve(e.target); }), {threshold: .18});
+document.querySelectorAll('.rv').forEach(el => io.observe(el));
+// drifting cards (parallax), one rAF per scroll
+const drift = [...document.querySelectorAll('.drift')]; let tick = false;
+if (!calm) addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => {
+  drift.forEach(el => { const r = el.getBoundingClientRect(); el.style.setProperty('--k', ((r.top - innerHeight / 2) * el.dataset.k).toFixed(1)); });
+  tick = false; }); }, {passive: true});
+// before / after
+const cmp = document.getElementById('cmp');
+const set = p => { p = Math.max(0, Math.min(100, p)); document.getElementById('after').style.clipPath = `inset(0 0 0 ${p}%)`; document.getElementById('hd').style.left = p + '%'; cmp.dataset.p = p; };
+let down = false; const at = e => { const r = cmp.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100); };
+cmp.addEventListener('pointerdown', e => { down = true; cmp.setPointerCapture(e.pointerId); at(e); });
+cmp.addEventListener('pointermove', e => down && at(e)); cmp.addEventListener('pointerup', () => down = false);
+cmp.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') set(+(cmp.dataset.p || 50) - 5); if (e.key === 'ArrowRight') set(+(cmp.dataset.p || 50) + 5); });
+</script></body></html>
