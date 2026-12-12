@@ -1,0 +1,137 @@
+{
+ "name": "eval/cases/case_09_hot_water_no_tank",
+ "model": "gpt-4.1-mini",
+ "extractions": [
+  {
+   "item": "Ownership",
+   "values": [
+    "Owner and primary residence"
+   ],
+   "segment": 7,
+   "quote": "Yes, we own it and it's our main residence.",
+   "confidence": 1.0,
+   "candidates": [
+    "Owner only",
+    "Not the owner"
+   ]
+  },
+  {
+   "item": "Desired system size in kWp",
+   "values": [
+    "7-10 kWp"
+   ],
+   "segment": 11,
+   "quote": "Somebody said something around eight kilowatts peak would fit for four people.",
+   "confidence": 0.9,
+   "candidates": [
+    "< 5 kWp",
+    "5-7 kWp",
+    "10-15 kWp",
+    "As much as possible"
+   ]
+  },
+  {
+   "item": "When should the project be carried out?",
+   "values": [
+    "In 4-6 months"
+   ],
+   "segment": 13,
+   "quote": "Ideally before next winter. So maybe in four to six months.",
+   "confidence": 1.0,
+   "candidates": [
+    "As soon as possible",
+    "In 2-3 months",
+    "In 6-12 months"
+   ]
+  },
+  {
+   "item": "Competing offer received?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 15,
+   "quote": "Yes, one other installer was here last week and sent an offer.",
+   "confidence": 1.0,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "Is the building listed (heritage protection)?",
+   "values": [
+    "No"
+   ],
+   "segment": 17,
+   "quote": "No, nothing like that. It's just a normal single-family house from the eighties.",
+   "confidence": 1.0,
+   "candidates": [
+    "Yes"
+   ]
+  },
+  {
+   "item": "Property type",
+   "values": [
+    "Single-family house"
+   ],
+   "segment": 17,
+   "quote": "It's just a normal single-family house from the eighties.",
+   "confidence": 1.0,
+   "candidates": [
+    "Multi-family house",
+    "Semi-detached house",
+    "Apartment",
+    "Barn",
+    "Garage",
+    "Carport"
+   ]
+  },
+  {
+   "item": "Existing PV system (incl. balcony solar)",
+   "values": [
+    "No"
+   ],
+   "segment": 19,
+   "quote": "No, nothing so far.",
+   "confidence": 1.0,
+   "candidates": [
+    "Yes"
+   ]
+  },
+  {
+   "item": "Is there a solar thermal system?",
+   "values": [
+    "No"
+   ],
+   "segment": 21,
+   "quote": "No, we never had that.",
+   "confidence": 1.0,
+   "candidates": [
+    "Yes"
+   ]
+  },
+  {
+   "item": "How is hot water supplied?",
+   "values": [
+    "Hot water storage tank"
+   ],
+   "segment": 23,
+   "quote": "From the big storage tank in the cellar, next to the boiler. I think it holds about a hundred and fifty liters.",
+   "confidence": 1.0,
+   "candidates": [
+    "Instantaneous water heater"
+   ]
+  },
+  {
+   "item": "Does the customer want smart energy management?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 27,
+   "quote": "Yes, definitely, that was one reason we called you.",
+   "confidence": 1.0,
+   "candidates": [
+    "No"
+   ]
+  }
+ ]
+}

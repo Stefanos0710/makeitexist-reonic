@@ -11,16 +11,17 @@ from maps_agent.dossier import build_dossier
 
 app = FastAPI(title="Maps-Agent (Pre-Visit-Dossier)")
 
-# The 16 checklist items the Maps agent pre-fills (order = display order)
+# The checklist items the Maps agent pre-fills (order = display order)
 ITEM_ORDER = ("95a7efc3", "c492d8da", "a2aa5384", "bd6aa2b7", "f2e029d6", "e38f2040", "faf31360",
               "1aa2942f", "6c27d96c", "0c08e347", "b4da743f", "9e18fc3f", "d9a11fbf", "1de0a7b5",
-              "aaa8f15f", "b3d365c5")
+              "aaa8f15f", "b3d365c5", "ba7ef50f", "f730f804", "4a8e978c")
 
 
 def _titles():
     p = Path(ROOT / "checklist_map.json")
     t = {k: v["title"] for k, v in json.loads(p.read_text("utf-8")).get("all_parts", {}).items()} if p.exists() else {}
-    return {"c492d8da": "More information about the building", **t}  # free-text item has no title in the map
+    return {"c492d8da": "More information about the building", "ba7ef50f": "More information about the outdoor area",
+            "f730f804": "Details of the existing system (kWp, inverter type, year installed)", **t}  # free-text items have no title in the map
 
 
 class DossierRequest(BaseModel):

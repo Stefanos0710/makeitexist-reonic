@@ -153,8 +153,12 @@ def test_buildings_attached_and_no_hit():
     assert buildings.query(feats, geoms, tree, 48.2, 11.7) is None  # weit weg
 
 
-def test_buildings_fixture_marienplatz_attached_suggests_semi():
-    items = buildings.to_items(fixture(DEMO[0], "buildings"), geo_for(DEMO[0]))
+SEMI = {"match": "solar_box", "match_offset_m": 0.0, "attached": True, "nearest_neighbour_m": 0.0, "radius_m": 100,
+        "building": {"function": "Residential house", "roof_form": "Gable roof", "floors": 2, "height_m": 9.0, "eave_m": 6.0, "footprint_m2": 80.0}}
+
+
+def test_buildings_attached_house_suggests_semi():
+    items = buildings.to_items(SEMI, geo_for(DEMO[0]))
     assert_valid(items)
     pt = by_id(items, "95a7efc3")
     assert pt["status"] == "needs_human" and pt["value"] is None and "reason" not in pt
@@ -191,7 +195,9 @@ def test_buildings_property_type_not_filled_when_unclear(monkeypatch):
     assert pt(b={"footprint_m2": 400.0})["status"] == "needs_human"           # too big for a single-family house
     assert pt(b={"function": "Building (31001_9998)"})["status"] == "needs_human"  # LoD2 does not say residential
     assert pt(match="nearest")["status"] == "needs_human"                      # building identity uncertain
-    assert pt(b={"floors": 6})["status"] == "filled" and pt(b={"floors": 6})["value"]["partId"] == "p-3"   # tall block = multi-family
+    tall = {"floors": 6, "height_m": 21.0, "eave_m": 18.0}
+    assert pt(b=tall)["status"] == "filled" and pt(b=tall)["value"]["partId"] == "p-3"   # tall block = multi-family
+    assert pt(b={"floors": 4, "eave_m": 5.1})["status"] == "needs_human"       # 4 "storeys" but a 5 m eave: mansard villa (Möhlstr. 30)
     assert pt(b={"floors": 3})["status"] == "needs_human"                      # 3 storeys: ambiguous
 
 
@@ -201,13 +207,34 @@ def test_buildings_bucket_edges():
 
 
 def test_buildings_attached_semi_with_part_id(monkeypatch):
-    raw = {**fixture(DEMO[0], "buildings")}
+    raw = SEMI
     monkeypatch.setattr(contract, "_map", lambda: {"parts": {"95a7efc3": {"semi": {"text": "Semi-detached house", "partId": "p-semi"}}}})
     items = buildings.to_items(raw, geo_for(DEMO[0]))
     assert_valid(items)
     pt = by_id(items, "95a7efc3")
     assert pt["value"] == {"kind": "radio", "partId": "p-semi", "text": "Semi-detached house"}
     assert pt["status"] == "needs_human" and pt["confidence"] == 0.3
+
+
+@pytest.mark.parametrize("fn,floors,attached,expect", [
+    ("Building (31001_3034)", 3, False, None),             # museum: not residential, even though detached
+    ("Building (31001_3012)", 5, True, None),              # town hall in a row: not a semi-detached house
+    ("Building (31001_2463)", 1, False, "Garage"),
+    ("Building (31001_2721)", 1, False, "Barn"),
+    ("Residential building, other (31001_1123)", 4, True, "Multi-family house"),  # flats above shops
+    ("Building (31001_9998)", 6, True, None),               # unknown use in a row (e.g. a town hall): undecided
+    ("Residential building", 5, True, "Multi-family house"),
+    ("Residential house", 2, True, "Semi-detached house"),  # low attached house (eave 6 m)
+])
+def test_property_type_from_alkis_function(monkeypatch, fn, floors, attached, expect):
+    opts = [{"partId": f"p-{t}", "text": t} for t in ("Single-family house", "Multi-family house", "Semi-detached house", "Garage", "Barn")]
+    monkeypatch.setattr(contract, "_map", lambda: {"all_parts": {"95a7efc3": {"parts": opts}},
+                                                   "parts": {"95a7efc3": {"mfh": {"text": "Multi-family house", "partId": "p-Multi-family house"},
+                                                                        "semi": {"text": "Semi-detached house", "partId": "p-semi"}}}})
+    raw = {**SEMI, "attached": attached, "building": {**SEMI["building"], "function": fn, "floors": floors, "eave_m": 3.0 * floors}}
+    pt = by_id(buildings.to_items(raw, geo_for(DEMO[0])), "95a7efc3")
+    assert pt["status"] == ("filled" if fn == "Residential building" else "needs_human") and (pt["value"] or {}).get("text") == expect
+    assert "ALKIS" in pt["note"] or expect
 
 
 def test_checklist_map_covers_all_buckets():
@@ -365,6 +392,7 @@ def test_vision_solar_thermal_no_is_filled_only_on_the_sharp_image(monkeypatch):
     assert t["status"] == "needs_human" and "Pantile" in t["note"]                            # tile type is never filled
     assert by_id(vision.to_items({"model": "m", "image": "dop20", "answer": ans}, GEO()), "1de0a7b5")["status"] == "needs_human"
     assert by_id(vision.to_items({"model": "m", "image": "solar_rgb", "answer": {**ans, "solar_thermal_confidence": 0.5}}, GEO()), "1de0a7b5")["status"] == "needs_human"
+    assert by_id(vision.to_items({"model": "m", "image": "solar_rgb", "answer": {**ans, "solar_thermal_confidence": 0.8}}, GEO()), "1de0a7b5")["status"] == "needs_human"  # unclear roofs land at 0.8
 
 
 def test_vision_collectors_seen_stays_a_suggestion(monkeypatch):
@@ -656,3 +684,18 @@ def test_viewer_js_has_valid_syntax(tmp_path):
     f.write_text((Path(__file__).resolve().parents[1] / "web" / "viewer3d.js").read_text("utf-8"), "utf-8")
     r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+def test_outdoor_notes_filled_only_for_detached(monkeypatch):
+    raw = {**SEMI, "attached": False, "nearest_neighbour_m": 8.0, "sides": {"north": 15, "south": 6.5, "east": 8.0, "west": 15}}
+    o = by_id(buildings.to_items(raw, geo_for(DEMO[0])), "ba7ef50f")
+    assert o["status"] == "filled" and "south 6.5 m" in o["value"]["text"] and "8 m" in o["value"]["text"]
+    o = by_id(buildings.to_items({**raw, "attached": True}, geo_for(DEMO[0])), "ba7ef50f")
+    assert o["status"] == "needs_human"
+
+
+def test_attached_tall_eave_suggests_mfh_not_semi(monkeypatch):
+    monkeypatch.setattr(contract, "_map", lambda: {"parts": {"95a7efc3": {"mfh": {"text": "Multi-family house", "partId": "p-m"}}}})
+    raw = {**SEMI, "building": {**SEMI["building"], "floors": 3, "eave_m": 10.1}}  # Gebsattelstr. 10: apartment block in a row
+    pt = by_id(buildings.to_items(raw, geo_for(DEMO[0])), "95a7efc3")
+    assert pt["status"] == "needs_human" and pt["value"]["partId"] == "p-m"

@@ -1,0 +1,165 @@
+{
+  "meetingName": "First appointment - heat pump and PV (hot water conflict)",
+  "segments": [
+    {
+      "timeSeconds": 3.0,
+      "speaker": "Speaker 1",
+      "text": "Good morning, Mrs. Keller? Thanks for having me. Whoa, what a sweet dog."
+    },
+    {
+      "timeSeconds": 10.3,
+      "speaker": "Speaker 2",
+      "text": "That's Bruno, ignore him, he just wants a treat. Come in, the coffee is already on."
+    },
+    {
+      "timeSeconds": 17.6,
+      "speaker": "Speaker 1",
+      "text": "Lovely. Awful traffic on the ring road today, by the way."
+    },
+    {
+      "timeSeconds": 24.9,
+      "speaker": "Speaker 2",
+      "text": "Oh, it always is on Thursdays. Have a seat."
+    },
+    {
+      "timeSeconds": 32.2,
+      "speaker": "Speaker 1",
+      "text": "Thanks. So today I'll look at the heating cellar, the meter cabinet, the roof and the garden, and then we go through your wishes."
+    },
+    {
+      "timeSeconds": 39.5,
+      "speaker": "Speaker 2",
+      "text": "Sounds good. We bought the house in 2014 and live here with the kids, so it's our home."
+    },
+    {
+      "timeSeconds": 46.8,
+      "speaker": "Speaker 1",
+      "text": "So you are the owner and you live here yourselves."
+    },
+    {
+      "timeSeconds": 54.1,
+      "speaker": "Speaker 2",
+      "text": "Yes, we own it and it's our main residence."
+    },
+    {
+      "timeSeconds": 61.4,
+      "speaker": "Speaker 1",
+      "text": "Great. What would you like to have installed? Heat pump, PV, both?"
+    },
+    {
+      "timeSeconds": 68.7,
+      "speaker": "Speaker 2",
+      "text": "Both. The gas boiler is twenty-two years old and my husband wants out of gas, and we want solar panels on the south roof."
+    },
+    {
+      "timeSeconds": 76.0,
+      "speaker": "Speaker 1",
+      "text": "Do you already have a rough idea of the size for the PV system?"
+    },
+    {
+      "timeSeconds": 83.3,
+      "speaker": "Speaker 2",
+      "text": "Not really. Somebody said something around eight kilowatts peak would fit for four people."
+    },
+    {
+      "timeSeconds": 90.6,
+      "speaker": "Speaker 1",
+      "text": "Okay, we will check that against the roof area. When would you like it done?"
+    },
+    {
+      "timeSeconds": 97.9,
+      "speaker": "Speaker 2",
+      "text": "Ideally before next winter. So maybe in four to six months."
+    },
+    {
+      "timeSeconds": 105.2,
+      "speaker": "Speaker 1",
+      "text": "Understood. Have you talked to other companies already?"
+    },
+    {
+      "timeSeconds": 112.5,
+      "speaker": "Speaker 2",
+      "text": "Yes, one other installer was here last week and sent an offer. We haven't decided yet."
+    },
+    {
+      "timeSeconds": 119.8,
+      "speaker": "Speaker 1",
+      "text": "Fine, then I make sure our offer is comparable. Is the house a listed building?"
+    },
+    {
+      "timeSeconds": 127.1,
+      "speaker": "Speaker 2",
+      "text": "No, nothing like that. It's just a normal single-family house from the eighties."
+    },
+    {
+      "timeSeconds": 134.4,
+      "speaker": "Speaker 1",
+      "text": "Good. Do you have solar panels or a balcony power plant already?"
+    },
+    {
+      "timeSeconds": 141.7,
+      "speaker": "Speaker 2",
+      "text": "No, nothing so far."
+    },
+    {
+      "timeSeconds": 149.0,
+      "speaker": "Speaker 1",
+      "text": "And any solar thermal collectors for hot water on the roof?"
+    },
+    {
+      "timeSeconds": 156.3,
+      "speaker": "Speaker 2",
+      "text": "No, we never had that."
+    },
+    {
+      "timeSeconds": 163.6,
+      "speaker": "Speaker 1",
+      "text": "Then let's talk hot water. How is it supplied at the moment?"
+    },
+    {
+      "timeSeconds": 170.9,
+      "speaker": "Speaker 2",
+      "text": "From the big storage tank in the cellar, next to the boiler. I think it holds about a hundred and fifty liters."
+    },
+    {
+      "timeSeconds": 178.2,
+      "speaker": "Speaker 1",
+      "text": "So there is a hot water tank. And is there anything else, like a small heater at the sink?"
+    },
+    {
+      "timeSeconds": 185.5,
+      "speaker": "Speaker 2",
+      "text": "No, just the tank. We never needed anything else, the tank covers the whole house."
+    },
+    {
+      "timeSeconds": 192.8,
+      "speaker": "Speaker 1",
+      "text": "Great, that makes the planning easier. Did you want smart energy management, so the heat pump runs when the sun shines?"
+    },
+    {
+      "timeSeconds": 200.1,
+      "speaker": "Speaker 2",
+      "text": "Yes, definitely, that was one reason we called you."
+    },
+    {
+      "timeSeconds": 207.4,
+      "speaker": "Speaker 1",
+      "text": "Noted. Shall we go down to the cellar? Watch the step."
+    },
+    {
+      "timeSeconds": 214.7,
+      "speaker": "Speaker 2",
+      "text": "Right behind the kitchen, mind the laundry basket."
+    },
+    {
+      "timeSeconds": 222.0,
+      "speaker": "Speaker 1",
+      "text": "Thanks. Bruno, you stay here, buddy."
+    },
+    {
+      "timeSeconds": 229.3,
+      "speaker": "Speaker 2",
+      "text": "He never listens, sorry."
+    }
+  ]
+}

@@ -32,7 +32,7 @@ def pick_target(buildings, geo):
     pt, ky = Point(geo.lng, geo.lat), 110540
     fps = [(b, _footprint(b)) for b in buildings]
     fps = [(b, f) for b, f in fps if f is not None and not f.is_empty]
-    if geo.hint:
+    if geo.hint and fps:
         s, w, n, e = geo.hint
         hb = box(w, s, e, n)
         best = max(((f.intersection(hb).area, i) for i, (_, f) in enumerate(fps)), default=(0, 0))

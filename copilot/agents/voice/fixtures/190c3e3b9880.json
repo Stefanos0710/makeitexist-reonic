@@ -1,0 +1,170 @@
+{
+ "name": "data/transcripts/transcript-3.json",
+ "model": "gpt-4.1-mini",
+ "extractions": [
+  {
+   "item": "When should the project be carried out?",
+   "values": [
+    "As soon as possible"
+   ],
+   "segment": 11,
+   "quote": "So we would install at yours around mid to end of August.",
+   "confidence": 0.95,
+   "candidates": [
+    "In 2-3 months",
+    "In 4-6 months",
+    "In 6-12 months"
+   ]
+  },
+  {
+   "item": "Is the building listed (heritage protection)?",
+   "values": [
+    "No"
+   ],
+   "segment": 117,
+   "quote": "From when the house was built, yes.",
+   "confidence": 0.8,
+   "candidates": [
+    "Yes"
+   ]
+  },
+  {
+   "item": "Ownership",
+   "values": [
+    "Owner and primary residence"
+   ],
+   "segment": 217,
+   "quote": "The children are long grown up, they have their own families, not nearby.",
+   "confidence": 0.9,
+   "candidates": [
+    "Owner only",
+    "Not the owner"
+   ]
+  },
+  {
+   "item": "More information about the building",
+   "values": [
+    "Built around 1980, mid-terrace house, about 120 square metres total, exterior insulation 5 cm polystyrene, stone walls, attic floor concrete, original plastic double glazed windows"
+   ],
+   "segment": 213,
+   "quote": "Built around 1980. We moved in when it was built. And I did a lot myself. The plaster and so on, this panelling too.",
+   "confidence": 0.9,
+   "candidates": []
+  },
+  {
+   "item": "How is hot water supplied?",
+   "values": [
+    "Instantaneous water heater"
+   ],
+   "segment": 142,
+   "quote": "And the washbasin up here has its own little electric water heater under the sink.",
+   "confidence": 0.95,
+   "candidates": [
+    "Hot water storage tank"
+   ]
+  },
+  {
+   "item": "Is there a solar thermal system?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 26,
+   "quote": "next to it a hot water tank that's connected to a solar module on the roof.",
+   "confidence": 0.95,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "More information about the hot water",
+   "values": [
+    "Hot water comes only from solar collectors since April, old burner hardly runs."
+   ],
+   "segment": 40,
+   "quote": "Since the end of April the burner has hardly run. Our hot water comes only from the collectors.",
+   "confidence": 0.95,
+   "candidates": []
+  },
+  {
+   "item": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+   "values": [
+    "Narrowest door about 71 cm wide and 198 cm high; lowest point is a beam 185 cm high."
+   ],
+   "segment": 63,
+   "quote": "One eighty-five. To the underside of the beam.",
+   "confidence": 0.95,
+   "candidates": []
+  },
+  {
+   "item": "Existing PV system (incl. balcony solar)",
+   "values": [
+    "No"
+   ],
+   "segment": 57,
+   "quote": "First the heating. The PV, I want to wait and see. Maybe next year, maybe not at all.",
+   "confidence": 0.9,
+   "candidates": [
+    "Yes"
+   ]
+  },
+  {
+   "item": "Can scaffolding be put up?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 191,
+   "quote": "Front and back. Front garden and here on the patio. No problem at all.",
+   "confidence": 0.95,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "Details of the existing system (kWp, inverter type, year installed)",
+   "values": [
+    "Solar thermal with 3 flat collectors, roof red clay pantiles, roof done last year"
+   ],
+   "segment": 183,
+   "quote": "Three. Flat collectors.",
+   "confidence": 0.8,
+   "candidates": []
+  },
+  {
+   "item": "Desired system size in kWp",
+   "values": [
+    "5-7 kWp"
+   ],
+   "segment": 226,
+   "quote": "The system shows us pretty exactly 5.91. We'd need a six-kilowatt unit here.",
+   "confidence": 0.95,
+   "candidates": [
+    "< 5 kWp",
+    "7-10 kWp",
+    "10-15 kWp",
+    "As much as possible"
+   ]
+  },
+  {
+   "item": "Competing offer received?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 246,
+   "quote": "My neighbour, a friend, has an offer apparently, from the installer who looks after my oil heating.",
+   "confidence": 0.9,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "Customer's date of birth",
+   "values": [
+    "11.02.1946"
+   ],
+   "segment": 253,
+   "quote": "Eleventh of February, nineteen forty-six.",
+   "confidence": 0.95,
+   "candidates": []
+  }
+ ]
+}

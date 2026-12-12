@@ -114,6 +114,8 @@ def run(ctx: VisitContext) -> AgentOutput:
         ev_list: list[Evidence] = []
 
         status = ans.get("status", "missing")
+        if status == "not_applicable":
+            continue
         val = _extract_value(ans.get("value"), it)
         note = ans.get("note") or ""
         conf = float(ans.get("confidence") or 0.0)

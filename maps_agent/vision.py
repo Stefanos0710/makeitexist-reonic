@@ -66,6 +66,7 @@ async def _dop20(client, geo):
     return img.content
 
 
+ST_NO_MIN = 0.85  # solar thermal "No" is filled only at this confidence (both runs)
 RUNS = 2  # independent looks; a fact only counts when they agree
 
 
@@ -91,17 +92,13 @@ async def fetch(client, geo):
         img, source = await _dop20(client, geo), "dop20"
     uri = "data:image/jpeg;base64," + base64.b64encode(img).decode()
     async def ask():
-        payload = {
-            "model": model,
-            "response_format": {"type": "json_object"},
-            "temperature": 0.7,
-            "messages": [{"role": "user", "content": [{"type": "text", "text": PROMPT},
-                                                      {"type": "image_url", "image_url": {"url": uri, "detail": "high"}}]}],
-        }
-        r = await client.post(OPENAI, headers={"Authorization": f"Bearer {key}"}, json=payload)
-        if r.status_code == 400 and "temperature" in (r.text or "").lower():
-            payload.pop("temperature", None)
-            r = await client.post(OPENAI, headers={"Authorization": f"Bearer {key}"}, json=payload)
+        body = {"model": model, "response_format": {"type": "json_object"}, "temperature": 0.7,
+                "messages": [{"role": "user", "content": [{"type": "text", "text": PROMPT},
+                                                          {"type": "image_url", "image_url": {"url": uri, "detail": "high"}}]}]}
+        r = await client.post(OPENAI, headers={"Authorization": f"Bearer {key}"}, json=body)
+        if r.status_code == 400 and "temperature" in r.text:  # reasoning models only accept the default temperature
+            body.pop("temperature")
+            r = await client.post(OPENAI, headers={"Authorization": f"Bearer {key}"}, json=body)
         if r.is_error:
             raise RuntimeError(f"OpenAI HTTP {r.status_code}: {r.json().get('error', {}).get('message', '')}")
         return json.loads(r.json()["choices"][0]["message"]["content"])
@@ -129,7 +126,7 @@ def to_items(raw, geo):
         s = settle("1de0a7b5", v, "needs_human", MEDIUM, ev, f"{src}: collectors seen ({a.get('evidence') or 'no details'}). Suggestion Yes, please confirm.")
     else:
         v, _ = radio_opt("1de0a7b5", "No")
-        ok = sharp and conf >= 0.8
+        ok = sharp and conf >= ST_NO_MIN  # benchmark: unclear glazing/collector roofs came back at 0.8
         s = settle("1de0a7b5", v, "filled" if ok else "needs_human", GOOD if ok else MEDIUM, ev,
                    f"{src}: no solar thermal collectors on the roof (model confidence {conf:.0%})."
                    + ("" if ok else " Image or confidence not sharp enough to rule it out, please confirm."))

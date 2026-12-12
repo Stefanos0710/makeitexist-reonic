@@ -31,6 +31,9 @@ ITEM_TYPES = {
     "f2e029d6": "Radio",     # Ownership
     "aaa8f15f": "Image",     # Heat pump location outdoors
     "b3d365c5": "Image",     # Scaffolding area
+    "f730f804": "Freetext",  # Details of the existing PV system
+    "4a8e978c": "Image",     # Photos of the solar thermal system
+    "ba7ef50f": "Freetext",  # More information about the outdoor area
 }
 
 

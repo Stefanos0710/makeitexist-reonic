@@ -24,7 +24,7 @@ def env(monkeypatch):
     # tests run against an empty checklist_map (prefix ids, no partIds); tests set their own map when needed.
     from maps_agent import contract
     monkeypatch.setattr(contract, "_map", lambda: {})
-    for k in ("GOOGLE_MAPS_API_KEY", "OPENAI_API_KEY", "OPENAI_MODEL", "MASTR_API_KEY"):
+    for k in ("GOOGLE_MAPS_API_KEY", "OPENAI_API_KEY", "OPENAI_MODEL", "MAPS_VISION_MODEL", "MASTR_API_KEY"):
         monkeypatch.delenv(k, raising=False)
 
 
