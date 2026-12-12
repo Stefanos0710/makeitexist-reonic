@@ -102,6 +102,7 @@ class FakeClient:
 
 
 def test_solar_cache_30_days(tmp_path, monkeypatch):
+    monkeypatch.setenv("COPILOT_CACHE", "1")
     monkeypatch.setattr(solar, "CACHE", tmp_path)
     monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "test-key")
     geo = geo_for(DEMO[1])

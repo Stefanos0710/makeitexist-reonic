@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="848" viewBox="0 0 400 848" role="img" aria-labelledby="title description">
+  <title id="title">Checklist validation by agent</title>
+  <desc id="description">Photo sorter, Offline · 3 visit cases. Expected heating photo in slot: 3 of 3. Hot-water value and status: 2 of 3. Electrical, Offline · 6 visit cases. Checklist value and status: 23 of 23. Meter number rows matched: 6 of 6. Roof, Offline · 2 visit cases. Checklist matches with photo: 2 of 2. Expected roof flag text found: 3 of 3. Site and Maps, Live pilot · 12 public sites. Roof centre within radius: 8 of 12. Documented PV presence filled: 3 of 4. Roof fills withheld outside radius: 0 of 4. Voice, Offline · 1 transcript case. Checklist value and status: 10 of 10. Quote and segment supplied: 8 of 8. Exact quote in cited segment: 5 of 8.</desc>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif">
+    <rect x="1" y="1" width="398" height="846" rx="19" fill="#F8FAFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <rect x="12" y="12" width="376" height="142" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="26" y="39" fill="#071B71" font-size="21" font-weight="700">Photo sorter</text>
+    <text x="26" y="59" fill="#263B62" font-size="14" font-weight="500">Offline · 3 visit cases</text>
+    <text x="26" y="85" fill="#263B62" font-size="14" font-weight="600">Expected heating photo in slot</text>
+    <text x="374" y="85" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">3/3</text>
+    <rect x="26" y="92" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="92" width="348.0" height="7" rx="3" fill="#13288A"/>
+    <text x="26" y="125" fill="#263B62" font-size="14" font-weight="600">Hot-water value and status</text>
+    <text x="374" y="125" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">2/3</text>
+    <rect x="26" y="132" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="132" width="232.0" height="7" rx="3" fill="#13288A"/>
+    <rect x="12" y="164" width="376" height="142" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="26" y="191" fill="#071B71" font-size="21" font-weight="700">Electrical</text>
+    <text x="26" y="211" fill="#263B62" font-size="14" font-weight="500">Offline · 6 visit cases</text>
+    <text x="26" y="237" fill="#263B62" font-size="14" font-weight="600">Checklist value and status</text>
+    <text x="374" y="237" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">23/23</text>
+    <rect x="26" y="244" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="244" width="348.0" height="7" rx="3" fill="#13288A"/>
+    <text x="26" y="277" fill="#263B62" font-size="14" font-weight="600">Meter number rows matched</text>
+    <text x="374" y="277" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">6/6</text>
+    <rect x="26" y="284" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="284" width="348.0" height="7" rx="3" fill="#13288A"/>
+    <rect x="12" y="316" width="376" height="142" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="26" y="343" fill="#071B71" font-size="21" font-weight="700">Roof</text>
+    <text x="26" y="363" fill="#263B62" font-size="14" font-weight="500">Offline · 2 visit cases</text>
+    <text x="26" y="389" fill="#263B62" font-size="14" font-weight="600">Checklist matches with photo</text>
+    <text x="374" y="389" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">2/2</text>
+    <rect x="26" y="396" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="396" width="348.0" height="7" rx="3" fill="#13288A"/>
+    <text x="26" y="429" fill="#263B62" font-size="14" font-weight="600">Expected roof flag text found</text>
+    <text x="374" y="429" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">3/3</text>
+    <rect x="26" y="436" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="436" width="348.0" height="7" rx="3" fill="#13288A"/>
+    <rect x="12" y="468" width="376" height="179" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="26" y="495" fill="#071B71" font-size="21" font-weight="700">Site and Maps</text>
+    <text x="26" y="515" fill="#263B62" font-size="14" font-weight="500">Live pilot · 12 public sites</text>
+    <text x="26" y="541" fill="#263B62" font-size="14" font-weight="600">Roof centre within radius</text>
+    <text x="374" y="541" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">8/12</text>
+    <rect x="26" y="548" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="548" width="232.0" height="7" rx="3" fill="#13288A"/>
+    <text x="26" y="581" fill="#263B62" font-size="14" font-weight="600">Documented PV presence filled</text>
+    <text x="374" y="581" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">3/4</text>
+    <rect x="26" y="588" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="588" width="261.0" height="7" rx="3" fill="#13288A"/>
+    <text x="26" y="621" fill="#263B62" font-size="14" font-weight="600">Roof fills withheld outside radius</text>
+    <text x="374" y="621" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">0/4</text>
+    <rect x="26" y="628" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="628" width="2" height="7" rx="1" fill="#13288A"/>
+    <rect x="12" y="657" width="376" height="179" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="26" y="684" fill="#071B71" font-size="21" font-weight="700">Voice</text>
+    <text x="26" y="704" fill="#263B62" font-size="14" font-weight="500">Offline · 1 transcript case</text>
+    <text x="26" y="730" fill="#263B62" font-size="14" font-weight="600">Checklist value and status</text>
+    <text x="374" y="730" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">10/10</text>
+    <rect x="26" y="737" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="737" width="348.0" height="7" rx="3" fill="#13288A"/>
+    <text x="26" y="770" fill="#263B62" font-size="14" font-weight="600">Quote and segment supplied</text>
+    <text x="374" y="770" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">8/8</text>
+    <rect x="26" y="777" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="777" width="348.0" height="7" rx="3" fill="#13288A"/>
+    <text x="26" y="810" fill="#263B62" font-size="14" font-weight="600">Exact quote in cited segment</text>
+    <text x="374" y="810" text-anchor="end" fill="#071B71" font-size="16" font-weight="700">5/8</text>
+    <rect x="26" y="817" width="348" height="7" rx="3" fill="#F2F5FC"/>
+    <rect x="26" y="817" width="217.5" height="7" rx="3" fill="#13288A"/>
+  </g>
+</svg>

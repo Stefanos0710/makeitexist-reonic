@@ -106,14 +106,14 @@ def test_unified_address_roof3d_and_mia_flow(monkeypatch):
     assert calls == ["Prinzregentenstraße 60, 81675 München"]
     # No "Missing photo:" medium noise before photos are taken
     assert not any("Missing photo:" in f["text"] for f in aj["checklist"]["flags"])
-    # Overriding listed_building to "No" automatically resolves the listed_building alert
+    # Correcting an answer leaves any independent safety alert open.
     listed_item = _items(aj, "Is the building listed (heritage protection)?")[0]
     listed_after = c.post(
         f"/api/projects/{pid}/items/review",
         json={"action": "override", "item_id": listed_item["id"], "value": "No"},
     ).json()
     assert all(
-        f["acknowledged"] for f in listed_after["checklist"]["flags"] if f["code"] == "listed_building"
+        not f["acknowledged"] for f in listed_after["checklist"]["flags"] if f["code"] == "listed_building"
     )
 
     # 2. Roof close-up photo populates both Tile type and Roof 3D sub-insights
@@ -140,13 +140,15 @@ def test_unified_address_roof3d_and_mia_flow(monkeypatch):
     own_item = next(i for i in sess.json()["open_items"] if i["title"] == "Ownership")
     pulled = c.post(
         f"/api/projects/{pid}/lena/pull",
-        json={"answers": [{"item_id": own_item["id"], "question": "Ownership?", "answer": "Owner-occupied"}]},
+        json={"answers": [{"item_id": own_item["id"], "question": "Ownership?", "answer": "Owner and primary residence"}]},
     )
     assert pulled.status_code == 200
     pj = pulled.json()
     assert pj["batch_delta"]["toast_title"].startswith("Lena")
     own_after = _items(pj, "Ownership")[0]
-    assert own_after["value"] == "Owner-occupied" and own_after["review_state"] == "ai_estimate" and own_after["source_agent"] == "voice"
+    assert own_after["value"] == "Owner and primary residence"
+    assert own_after["review_state"] == "ai_estimate" and own_after["source_agent"] == "lena"
+    assert own_after["added_by_lena"] and own_after["id"] in pj["lena_pending"]
 
     # 4. Maps 3D viewer assets are reachable
     assert c.get("/viewer3d.js").status_code == 200
@@ -237,22 +239,25 @@ def test_reopening_keeps_reviews_and_retakes_cannot_confirm_bad_evidence():
     assert repeated["upload"]["rejected"][0]["file"] == GLARE
 
 
-def test_targeted_capture_and_conditional_finish_blockers():
-    base = c.post("/api/projects", json={"mode": "offline"}).json()
+def test_pv_scope_and_roof_photo_requirements():
+    base = c.post("/api/projects", json={"mode": "offline", "visit_type": "pv"}).json()
     pid = base["id"]
-    scaffold = _items(base, "Scaffolding area")[0]
-    opt = _items(base, "Can scaffolding be put up?")[0]
-    part = next(iter(scaffold["parts"]))
-    results = c.post(f"/api/projects/{pid}/ingest", data={
-        "demo_photos": json.dumps(["img_5cq8xi5cq8xi5cq8.jpg"]),
-        "target_item_id": scaffold["id"], "target_part_id": part,
-    }).json()
-    assert _items(results, "Scaffolding area")[0]["value"] == {part: ["img_5cq8xi5cq8xi5cq8.jpg"]}
-    for group in results["finish_readiness"]["blocking_sections"]:
-        assert not any(b["item_id"] == scaffold["id"] for b in group["blockers"])
-    after = c.post(f"/api/projects/{pid}/items/review",
-                   json={"item_id": opt["id"], "action": "override", "value": "No"}).json()
-    assert not _items(after, "Scaffolding area")
+    assert [s["id"] for s in base["sections"]] == ["address", "customer", "roof", "electrical"]
+    assert not _items(base, "Scaffolding area")
+
+    roof = _items(base, "Photos of the roof surfaces")[0]
+    part = next(part_id for part_id, label in roof["parts"].items() if label == "Roof surfaces not to cover")
+    photo = "img_6rqpx36rqpx36rqp.jpg"
+    results = _ingest(pid, photo)
+    assert any(part == b.get("part_id") for group in results["finish_readiness"]["blocking_sections"]
+               for b in group["blockers"])
+    after = c.post(f"/api/projects/{pid}/photo-assignment",
+                   json={"item_id": roof["id"], "part_id": part, "file": photo})
+    assert after.status_code == 200, after.text
+    assigned = after.json()
+    assert _items(assigned, "Photos of the roof surfaces")[0]["value"][part] == [photo]
+    assert not any(part == b.get("part_id") for group in assigned["finish_readiness"]["blocking_sections"]
+                   for b in group["blockers"])
 
 
 def test_upload_valid_photos_alongside_rejected_files_and_transcript(monkeypatch, tmp_path):

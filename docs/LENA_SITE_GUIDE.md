@@ -25,4 +25,4 @@ Customer follow-up does not require the project to stay unsubmitted.
 - `scripts/create_guide_agent.py` contains the provider prompt and tool setup. Updating a hosted agent is a separate
   operation.
 
-See the [local app run instructions](../README.md#guided-site-visit-app).
+See the [local app run instructions](../README.md#quick-start).

@@ -22,7 +22,7 @@
 - Use the shared tokens, Phosphor icons, and components in [the design system](frontend/DESIGN_SYSTEM.md).
 - Read the team skills for evidence, confidence, agent API, and UI primitive conventions. Their Toast Dock
   walkthrough describes the legacy UI. Apply the guided section behavior above in the product.
-- See [the local app instructions](README.md#guided-site-visit-app) and [Lena in the guided visit](docs/LENA_SITE_GUIDE.md).
+- See [the local app instructions](README.md#quick-start) and [Lena in the guided visit](docs/LENA_SITE_GUIDE.md).
 
 ## 3. Hard Repo Invariants
 

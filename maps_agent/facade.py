@@ -190,10 +190,18 @@ async def analyse(client, images, model=None):
     """JPEG bytes of the same house (1-3 photos) -> {"answer": merged, "answers": raw looks, "model": ...}. Raises NoData when the house is not recognisable."""
     model = model or config.openai_model()
     content = image_content(PROMPT, images)
-    looks = await asyncio.gather(*(ask_json(client, content, model) for _ in range(RUNS)))
+    looks = list(await asyncio.gather(*(ask_json(client, content, model) for _ in range(RUNS))))
     merged = merge(looks)
     if merged is None:
         raise NoData("The facade is not recognisable in the image (covered, too far away or no house in the centre)")
+    if not merged["rows"] and merged["confidence"] >= LAYOUT_MIN_CONF and merged["obstructed"] <= LAYOUT_MAX_OBSTRUCTED:
+        # a clear photo but the two reads count or place the windows differently: one more read, and the layout stands only if two of the three agree
+        looks.append(await ask_json(client, content, model))
+        for pair in ([looks[0], looks[2]], [looks[1], looks[2]]):
+            alt = merge(pair)
+            if alt and alt["rows"]:
+                merged = {**merged, "rows": alt["rows"], "layout_ok": True, "layout_votes": "2 of 3"}
+                break
     return {"answer": merged, "answers": looks, "model": model}
 
 

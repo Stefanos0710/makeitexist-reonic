@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="505" viewBox="0 0 400 505" role="img" aria-labelledby="title description">
+  <title id="title">Site and Maps agent · address to property dossier</title>
+  <desc id="description">Pin the building by address. The site and Maps agent combines a geocode, Google Solar, local LoD2 where available, and other sources in a property dossier. The dossier can drive a 3D site view and provide checklist estimates with evidence, such as roof pitch.</desc>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif">
+    <rect x="1" y="1" width="398" height="503" rx="19" fill="#F8FAFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="18" y="34" fill="#071B71" font-size="21" font-weight="700">Pin the address</text>
+    <clipPath id="scene-6"><rect x="18" y="47" width="364" height="159" rx="9"/></clipPath>
+    <g clip-path="url(#scene-6)"><g transform="translate(18 47) scale(1.5166666666666666 1.2619047619047619)">
+    <rect x="0" y="0" width="240" height="126" rx="0" fill="#E4EDD9"/>
+    <path d="M-12 52 L41 30 L106 48 L172 37 L250 53" fill="none" stroke="#C4CED7" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-12 52 L41 30 L106 48 L172 37 L250 53" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M82 -9 L75 46 L94 87 L91 134" fill="none" stroke="#C4CED7" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M82 -9 L75 46 L94 87 L91 134" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-10 116 L44 98 L97 91 L169 105 L256 91" fill="none" stroke="#C4CED7" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-10 116 L44 98 L97 91 L169 105 L256 91" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="12,52 39,43 48,61 21,69" fill="#CBD4DE" stroke="#A8B8C9" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="38,76 60,69 68,89 46,93" fill="#CBD4DE" stroke="#A8B8C9" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="93,10 115,12 113,33 91,32" fill="#CBD4DE" stroke="#A8B8C9" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="138,13 160,11 163,26 140,29" fill="#CBD4DE" stroke="#A8B8C9" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="176,59 202,63 198,80 175,76" fill="#CBD4DE" stroke="#A8B8C9" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="212,20 233,24 230,40 210,36" fill="#CBD4DE" stroke="#A8B8C9" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="120,102 146,108 143,128 117,122" fill="#CBD4DE" stroke="#A8B8C9" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="105,62 142,54 151,80 115,88" fill="#B8CDF5" stroke="#284AA1" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M110 75 L147 67" fill="none" stroke="#284AA1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M128 10c-10 0-17 8-17 17 0 12 17 31 17 31s17-19 17-31c0-9-7-17-17-17Z" fill="#13288A" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="128" cy="27" r="5" fill="#FFFFFF"/>
+    </g></g>
+    <rect x="18" y="47" width="364" height="159" rx="9" fill="none" stroke="#C8D3EB" stroke-width="1.5"/>
+    <path d="M199 208 L199 229" fill="none" stroke="#284AA1" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M194.50 220.00 L199 229 L203.50 220.00" fill="none" stroke="#284AA1" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="18" y="230" width="364" height="64" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="31" y="255" fill="#071B71" font-size="20" font-weight="700">Property dossier</text>
+    <text x="31" y="276" fill="#263B62" font-size="15" font-weight="500">Geocoding · Google Solar · local LoD2</text>
+    <path d="M199 295 L199 316 L115 316 L115 334" fill="none" stroke="#284AA1" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M110.50 325.00 L115 334 L119.50 325.00" fill="none" stroke="#284AA1" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M199 316 L292 316 L292 334" fill="none" stroke="#284AA1" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M287.50 325.00 L292 334 L296.50 325.00" fill="none" stroke="#284AA1" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="18" y="335" width="178" height="145" rx="11" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <g transform="translate(70 352)">
+    <polygon points="2,39 35,21 70,36 37,54" fill="#DFE9FA"/>
+    <polygon points="10,32 34,45 34,34 10,22" fill="#9BAFD1" stroke="#5476A9" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="34,45 65,29 65,18 34,34" fill="#BED0EB" stroke="#5476A9" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="10,22 31,4 52,15 34,34" fill="#F7C765" stroke="#9A6C2E" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="31,4 47,-4 65,18 52,15" fill="#E5A249" stroke="#9A6C2E" stroke-width="1.5" stroke-linejoin="round"/>
+    <polygon points="34,34 52,15 65,18" fill="#D6E3F7" stroke="#5476A9" stroke-width="1.5" stroke-linejoin="round"/>
+    </g>
+    <text x="31" y="429" fill="#071B71" font-size="19" font-weight="700">3D site view</text>
+    <text x="31" y="452" fill="#263B62" font-size="13" font-weight="500">Roof faces and context</text>
+    <rect x="205" y="335" width="177" height="145" rx="11" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <rect x="224" y="349" width="40" height="46" rx="5" fill="#E9EFF9" stroke="#C8D3EB" stroke-width="1.5"/>
+    <path d="M231 362 L234 365 L239 359 M243 363 H256 M231 375 L234 378 L239 372 M243 376 H256 M231 385 H256" fill="none" stroke="#284AA1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="219" y="429" fill="#071B71" font-size="16" font-weight="700">Roof pitch estimate</text>
+    <text x="219" y="452" fill="#263B62" font-size="13" font-weight="500">Checklist + evidence</text>
+  </g>
+</svg>

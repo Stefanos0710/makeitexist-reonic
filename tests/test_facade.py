@@ -410,3 +410,32 @@ def test_clearer_side_wins_and_retains_camera_bound_primary_layout(monkeypatch):
     assert [(v["pano"], v["heading"], v["date"]) for v in res["vantages"][:4]] == [
         ("p1", 90.0, None), ("p2", 80.0, None), ("s1", 180.0, "2024-06"), ("s2", 270.0, "2024-06")]
     assert {v["pano"] for v in res["vantages"] if v["chosen"]} == {"s1"}
+
+
+# ---------- a clear photo whose two reads disagree on the windows: a third read decides, two of three must agree ----------
+def _two_rows(x):
+    return [{"windows": [{"x": x, "w": 0.1, "h": 1.4, "kind": "window"}]}, {"windows": [{"x": x, "w": 0.1, "h": 1.2, "kind": "window"}]}]
+
+
+def _analyse_with(monkeypatch, reads):
+    queue = list(reads)
+    calls = []
+
+    async def ask(client, content, model=None, effort=None):
+        calls.append(1)
+        return queue.pop(0)
+    monkeypatch.setattr(facade, "ask_json", ask)
+    monkeypatch.setattr(facade.config, "openai_model", lambda: "m")
+    return asyncio.run(facade.analyse(None, [b"\xff\xd8\xff"])), calls
+
+
+def test_third_read_rescues_a_layout_when_two_of_three_agree(monkeypatch):
+    res, calls = _analyse_with(monkeypatch, [look(rows=_two_rows(0.2)), look(rows=_two_rows(0.8)), look(rows=_two_rows(0.22))])    # the first two place the windows far apart
+    assert len(calls) == 3 and res["answer"]["layout_ok"] and res["answer"]["layout_votes"] == "2 of 3"
+    assert res["answer"]["rows"][0][0]["x"] == pytest.approx(0.21, abs=0.01) and len(res["answers"]) == 3
+    res, calls = _analyse_with(monkeypatch, [look(rows=_two_rows(0.2)), look(rows=_two_rows(0.5)), look(rows=_two_rows(0.8))])     # all three differ: no layout, never a guess
+    assert len(calls) == 3 and not res["answer"]["layout_ok"] and res["answer"]["rows"] is None
+    res, calls = _analyse_with(monkeypatch, [look(rows=_two_rows(0.2))] * 2)                                                       # the reads agree: no third read
+    assert len(calls) == 2 and res["answer"]["layout_ok"]
+    res, calls = _analyse_with(monkeypatch, [look(obstructed=0.6, rows=_two_rows(0.2)), look(obstructed=0.6, rows=_two_rows(0.8))])  # a hidden facade is not worth a third read
+    assert len(calls) == 2 and not res["answer"]["layout_ok"]

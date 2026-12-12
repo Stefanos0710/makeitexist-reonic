@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="325" viewBox="0 0 410 325" role="img" aria-labelledby="title description">
+  <title id="title">Electrical vision model cost and critical-field agreement</title>
+  <desc id="description">Luna: 88 percent and 5 cents. Terra: 88 percent and 45 cents. Sol: 90 percent and 90 cents. Astra: 93 percent and 3 dollars 44 cents. Costs are in US dollars per 100 photos.</desc>
+  <rect x="1" y="1" width="408" height="323" rx="12" fill="#fff" stroke="#c8d3eb"/>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif" fill="#172647">
+    <text x="18" y="31" font-size="17" font-weight="700">Electrical vision · quality and cost</text>
+    <text x="18" y="55" font-size="13" >23 photos, including 16 electrical photos</text>
+    <text x="18" y="79" font-size="13" font-weight="600">Critical-field agreement (%)</text>
+    <line x1="54" y1="261" x2="385" y2="261" stroke="#d6dff0"/>
+    <text x="46" y="265" font-size="12" text-anchor="end">86</text>
+    <line x1="54" y1="223.88888888888889" x2="385" y2="223.88888888888889" stroke="#d6dff0"/>
+    <text x="46" y="227.88888888888889" font-size="12" text-anchor="end">88</text>
+    <line x1="54" y1="186.77777777777777" x2="385" y2="186.77777777777777" stroke="#d6dff0"/>
+    <text x="46" y="190.77777777777777" font-size="12" text-anchor="end">90</text>
+    <line x1="54" y1="149.66666666666669" x2="385" y2="149.66666666666669" stroke="#d6dff0"/>
+    <text x="46" y="153.66666666666669" font-size="12" text-anchor="end">92</text>
+    <line x1="54" y1="112.55555555555557" x2="385" y2="112.55555555555557" stroke="#d6dff0"/>
+    <text x="46" y="116.55555555555557" font-size="12" text-anchor="end">94</text>
+    <line x1="69.56619009226617" y1="94" x2="69.56619009226617" y2="261" stroke="#d6dff0"/>
+    <text x="69.56619009226617" y="280" font-size="12" text-anchor="middle">$0.05</text>
+    <line x1="117.91919295059867" y1="94" x2="117.91919295059867" y2="261" stroke="#d6dff0"/>
+    <text x="117.91919295059867" y="280" font-size="12" text-anchor="middle">$0.1</text>
+    <line x1="194.55688927831852" y1="94" x2="194.55688927831852" y2="261" stroke="#d6dff0"/>
+    <text x="194.55688927831852" y="280" font-size="12" text-anchor="middle">$0.3</text>
+    <line x1="278.5443916178623" y1="94" x2="278.5443916178623" y2="261" stroke="#d6dff0"/>
+    <text x="278.5443916178623" y="280" font-size="12" text-anchor="middle">$1</text>
+    <line x1="355.18208794558217" y1="94" x2="355.18208794558217" y2="261" stroke="#d6dff0"/>
+    <text x="355.18208794558217" y="280" font-size="12" text-anchor="middle">$3</text>
+    <path d="M54 94 V261 H385" fill="none" stroke="#627694"/>
+    <circle cx="69.56619009226617" cy="223.88888888888889" r="5" fill="#13288a" stroke="#13288a" stroke-width="1.3"/>
+    <text x="77.56619009226617" y="216.88888888888889" font-size="11" text-anchor="start" font-weight="600">gpt-6-luna</text>
+    <circle cx="222.84158274770593" cy="223.88888888888889" r="5" fill="#13288a" stroke="#13288a" stroke-width="1.3"/>
+    <text x="230.84158274770593" y="242.88888888888889" font-size="11" text-anchor="start" font-weight="600">gpt-6.1-terra</text>
+    <circle cx="271.19458560603846" cy="186.77777777777777" r="6.5" fill="#ffc043" stroke="#a45f00" stroke-width="1.3"/>
+    <text x="279.19458560603846" y="179.77777777777777" font-size="11" text-anchor="start" font-weight="600">gpt-6.2-sol</text>
+    <circle cx="364.7291980525119" cy="131.11111111111111" r="5" fill="#13288a" stroke="#13288a" stroke-width="1.3"/>
+    <text x="354.7291980525119" y="124.11111111111111" font-size="11" text-anchor="end" font-weight="600">gpt-6.2-astra</text>
+    <text x="219.5" y="306" font-size="13" text-anchor="middle" font-weight="600">Estimated USD per 100 photos (log scale)</text>
+  </g>
+</svg>

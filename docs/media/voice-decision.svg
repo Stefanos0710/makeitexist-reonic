@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="291" viewBox="0 0 880 291" role="img" aria-labelledby="title description">
+  <title id="title">Voice agent · turn what was said into checklist evidence</title>
+  <desc id="description">Two English translations from a scripted visit transcript. The homeowner says they have not received another offer, so the checklist proposes No and cites 00:45. The homeowner is unsure whether the building is listed, so the answer stays open for review.</desc>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif">
+    <rect x="1" y="1" width="878" height="289" rx="19" fill="#F8FAFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="24" y="39" fill="#071B71" font-size="22" font-weight="700">Visit transcript</text>
+    <text x="478" y="39" fill="#071B71" font-size="22" font-weight="700">Checklist and review</text>
+    <rect x="24" y="55" width="359" height="96" rx="11" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <circle cx="48" cy="78" r="11" fill="#E9EFF9"/>
+    <path d="M42 76 V80" fill="none" stroke="#284AA1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M45 74 V82" fill="none" stroke="#284AA1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48 72 V84" fill="none" stroke="#284AA1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M51 74 V82" fill="none" stroke="#284AA1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M54 76 V80" fill="none" stroke="#284AA1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="66" y="83" fill="#263B62" font-size="14" font-weight="600">Homeowner · 00:45</text>
+    <text x="41" y="111" fill="#071B71" font-size="20" font-weight="700">“We haven’t received</text>
+    <text x="41" y="133" fill="#071B71" font-size="20" font-weight="700">another offer yet.”</text>
+    <path d="M384 103 L477 103" fill="none" stroke="#284AA1" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M468.00 107.50 L477 103 L468.00 98.50" fill="none" stroke="#284AA1" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="478" y="55" width="378" height="96" rx="11" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <rect x="489" y="68" width="4" height="70" rx="2" fill="#284AA1"/>
+    <text x="502" y="81" fill="#263B62" font-size="16" font-weight="600">Competing offer received?</text>
+    <text x="502" y="108" fill="#284AA1" font-size="24" font-weight="700">No</text>
+    <text x="502" y="129" fill="#263B62" font-size="13" font-weight="500">AI estimate · transcript at 00:45</text>
+    <rect x="24" y="172" width="359" height="96" rx="11" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <circle cx="48" cy="195" r="11" fill="#E9EFF9"/>
+    <path d="M42 193 V197" fill="none" stroke="#284AA1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M45 191 V199" fill="none" stroke="#284AA1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48 189 V201" fill="none" stroke="#284AA1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M51 191 V199" fill="none" stroke="#284AA1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M54 193 V197" fill="none" stroke="#284AA1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="66" y="200" fill="#263B62" font-size="14" font-weight="600">Homeowner · 01:00</text>
+    <text x="41" y="228" fill="#071B71" font-size="20" font-weight="700">“I don’t think it’s listed.</text>
+    <text x="41" y="250" fill="#071B71" font-size="20" font-weight="700">I’d need to check.”</text>
+    <path d="M384 220 L477 220" fill="none" stroke="#AF7214" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M468.00 224.50 L477 220 L468.00 215.50" fill="none" stroke="#AF7214" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="478" y="172" width="378" height="96" rx="11" fill="#FFF5DB" stroke="#AF7214" stroke-width="1.5"/>
+    <rect x="489" y="185" width="4" height="70" rx="2" fill="#AF7214"/>
+    <text x="502" y="198" fill="#263B62" font-size="16" font-weight="600">Is the building listed?</text>
+    <text x="502" y="225" fill="#8A570E" font-size="24" font-weight="700">Needs verification</text>
+    <text x="502" y="246" fill="#263B62" font-size="13" font-weight="500">Answer left open · transcript at 01:00</text>
+  </g>
+</svg>

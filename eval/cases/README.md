@@ -1,30 +1,20 @@
-# Test cases (our own site visits)
+# Visit test cases
 
-One folder per synthetic visit. We decide the right answers *before* running the pipeline.
+Each case has a story and an `expected.json` with checklist values, statuses, or flag text to check. Some cases use local Reonic assets by filename, and cases 10 through 13 use committed generated photos.
 
-```
-case_XX_<story>/
-  photos.txt         repo-relative paths to photos in data/images (preferred, no copies)
-  photos/            or: extra generated photos (small JPGs)
-  transcript.json    Reonic format {meetingName, segments:[{timeSeconds, speaker, text}]}
-  voice_note.m4a     optional
-  expected.json      {"items": {item_id: {"title": ..., "value": ..., "status": ...}}, "must_flag": [...]}
-  STORY.md           1 paragraph: what is special (asbestos, conflict, blurry photo, missing fuse photo...)
-```
+| Case | Scenario |
+| --- | --- |
+| [02](case_02_old_house_electrical/) | Old cabinet with screw-in fuses and an unreadable meter number. |
+| [03](case_03_hot_water_conflict/) | A spoken instantaneous-heater claim conflicts with a photo of a storage tank. |
+| [04](case_04_gaps_and_bad_photos/) | Glare and unclear fuse evidence alongside a two-meter cabinet. |
+| [07](case_07_modern_house_electrical/) | Modern cabinet, 35 A main fuse, and existing wallbox. |
+| [08](case_08_roof_tiles_and_damage/) | Damaged beaver-tail tiles, solar thermal, and a bad photo. |
+| [09](case_09_hot_water_no_tank/) | Instantaneous heater without a visible tank. |
+| [10](case_10_syn_readable_meter_number/) | Readable meter number, modern cabinet, and 63 A fuse evidence. |
+| [11](case_11_syn_outdated_cabinet_small_fuse/) | Outdated metal cabinet, Ferraris meter number, and 25 A main fuse. |
+| [12](case_12_syn_two_meters_bad_photos/) | Two meters, a thumb over a display, and a dark cabinet photo. |
+| [13](case_13_syn_feed_in_heat_pump_tank/) | Feed-in register, heat pump with a tank, and a wallbox. |
 
-Cases (see project plan) - done: 02, 03 (transcript + voice), 04, 07 (electrical), 08 (roof), 09 (hot water). Open: 01, 05, 06 + transcripts for all.
-1. happy path – modern house, everything consistent
-2. asbestos fibre-cement roof + old meter cabinet with screw fuses (the "visibly right" demo)   [electrical done]
-3. conflict – homeowner says instantaneous heater, photo shows tank (flagged, not resolved)        [transcript done; needs a photo-side hot water answer]
-4. gaps + bad photos – fuse rating unreadable, glare on meter, two meters                    [electrical done]
-5. bad photos – blurry / finger / reflection -> quality flags
-6. heat pump not relevant – conditional block hidden
-7. modern house – no replacement, 3 x 35 A main fuse, existing wallbox                           [electrical done]
-9. hot water – instantaneous heater, no tank -> 'new hot water tank' flag (photo side of case 3)       [done]
+The loader reads `photos.txt` for repository-relative paths and supports `photos/*.jpg`, Reonic `transcript.json`, text notes under `voice_notes/`, and `address.txt`. Audio uploads are handled by the app's voice routes. Add significant expectations under `items` keyed by checklist item ID, and place expected flag text fragments in `must_flag`.
 
-Held-out cases on our own generated photos (eval/synthetic, never used to tune prompts; offline mode uses the
-checked labels in eval/synthetic/spec.yaml, live mode is the real test):
-10. readable meter number (beat 4b OCR) + modern cabinet + 3 x 63 A                                    [done]
-11. outdated metal cabinet without RCD + 3 x 25 A main fuse + Ferraris meter number                     [done]
-12. two meters (WP tariff) + thumb over the display + dark cabinet photo -> retakes, nothing guessed   [done]
-13. existing PV (2.8.0) + heat pump with hot water tank + wallbox, no cabinet photo                    [done]
+Run `python -X utf8 eval/run_cases.py` from the repo root. To run one case, pass part of its folder name, such as `case_10`. The scorecard measures values, statuses, and flags. Offline fixture and transcript cache coverage can affect individual scores. [Testing guide](../../docs/TESTING.md) · [Loader](../../copilot/orchestrator.py) · [Held-out photo set](../synthetic/README.md)

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="272" viewBox="0 0 760 272" role="img" aria-labelledby="title description">
+  <title id="title">Aerial rooftop PV classification by model</title>
+  <desc id="description">Four models evaluated on the same 20 labelled roof images. Luna: 16 correct, 3 incorrect, 1 abstention. GPT-4.1 mini: 18 correct, 0 incorrect, 2 abstentions. Terra: 20 correct. Sol: 18 correct, 0 incorrect, 2 abstentions.</desc>
+  <rect x="1" y="1" width="758" height="270" rx="12" fill="#fff" stroke="#c8d3eb"/>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif" fill="#172647">
+    <text x="18" y="31" font-size="22" font-weight="700">Rooftop PV classification</text>
+    <text x="18" y="53" font-size="15" >Same 20 labelled aerial images per model</text>
+    <rect x="18" y="68" width="11" height="11" rx="2" fill="#13288a" stroke="#13288a"/>
+    <text x="34" y="78" font-size="13" >Correct</text>
+    <rect x="100" y="68" width="11" height="11" rx="2" fill="#a45f00" stroke="#a45f00"/>
+    <text x="116" y="78" font-size="13" >Incorrect</text>
+    <rect x="193" y="68" width="11" height="11" rx="2" fill="#e8edf6" stroke="#d6dff0"/>
+    <text x="209" y="78" font-size="13" >Abstained</text>
+    <line x1="170" y1="90" x2="170" y2="224" stroke="#d6dff0"/>
+    <text x="170" y="241" font-size="12" text-anchor="middle">0</text>
+    <line x1="311.5" y1="90" x2="311.5" y2="224" stroke="#d6dff0"/>
+    <text x="311.5" y="241" font-size="12" text-anchor="middle">5</text>
+    <line x1="453" y1="90" x2="453" y2="224" stroke="#d6dff0"/>
+    <text x="453" y="241" font-size="12" text-anchor="middle">10</text>
+    <line x1="594.5" y1="90" x2="594.5" y2="224" stroke="#d6dff0"/>
+    <text x="594.5" y="241" font-size="12" text-anchor="middle">15</text>
+    <line x1="736" y1="90" x2="736" y2="224" stroke="#d6dff0"/>
+    <text x="736" y="241" font-size="12" text-anchor="middle">20</text>
+    <text x="159" y="108" font-size="15" text-anchor="end" font-weight="600">gpt-6-luna</text>
+    <rect x="170" y="94" width="452.80000000000007" height="20" fill="#13288a"/>
+    <text x="396.40000000000003" y="108" font-size="12" text-anchor="middle" font-weight="700" fill="#fff">16</text>
+    <rect x="622.8000000000001" y="94" width="84.89999999999986" height="20" fill="#a45f00"/>
+    <text x="665.25" y="108" font-size="12" text-anchor="middle" font-weight="700" fill="#fff">3</text>
+    <rect x="707.6999999999999" y="94" width="28.300000000000068" height="20" fill="#e8edf6"/>
+    <text x="721.8499999999999" y="108" font-size="12" text-anchor="middle" font-weight="700" fill="#172647">1</text>
+    <text x="159" y="142.33333333333334" font-size="15" text-anchor="end" font-weight="600">gpt-4.1-mini</text>
+    <rect x="170" y="128.33333333333334" width="509.4" height="20" fill="#13288a"/>
+    <text x="424.7" y="142.33333333333334" font-size="12" text-anchor="middle" font-weight="700" fill="#fff">18</text>
+    <rect x="679.4" y="128.33333333333334" width="56.60000000000002" height="20" fill="#e8edf6"/>
+    <text x="707.7" y="142.33333333333334" font-size="12" text-anchor="middle" font-weight="700" fill="#172647">2</text>
+    <text x="159" y="176.66666666666669" font-size="15" text-anchor="end" font-weight="600">gpt-6.1-terra</text>
+    <rect x="170" y="162.66666666666669" width="566" height="20" fill="#13288a"/>
+    <text x="453" y="176.66666666666669" font-size="12" text-anchor="middle" font-weight="700" fill="#fff">20</text>
+    <text x="159" y="211" font-size="15" text-anchor="end" font-weight="600">gpt-6.2-sol</text>
+    <rect x="170" y="197" width="509.4" height="20" fill="#13288a"/>
+    <text x="424.7" y="211" font-size="12" text-anchor="middle" font-weight="700" fill="#fff">18</text>
+    <rect x="679.4" y="197" width="56.60000000000002" height="20" fill="#e8edf6"/>
+    <text x="707.7" y="211" font-size="12" text-anchor="middle" font-weight="700" fill="#172647">2</text>
+    <text x="453" y="261" font-size="15" text-anchor="middle">Roof images (count)</text>
+  </g>
+</svg>
