@@ -98,14 +98,18 @@ def sort_photo(path: Path, model: str | None = None) -> PhotoSort:
     return s
 
 
-def sort_all(photos: list[Path], use_cache: bool = True) -> list[PhotoSort]:
+def sort_all(photos: list[Path], use_cache: bool | None = None) -> list[PhotoSort]:
+    """Run vision sorting over photos, reusing disk cache only when COPILOT_CACHE=1 or use_cache=True."""
+    if use_cache is None:
+        use_cache = os.getenv("COPILOT_CACHE") == "1"
     if offline():
         labels = load_labels()
         return [labels.get(p.name) or PhotoSort(file=p.name, category="other", confidence=0.0) for p in photos]
     import hashlib
     version = hashlib.sha1((SYSTEM + USER + json.dumps(PhotoSort.model_json_schema(), sort_keys=True)).encode()).hexdigest()[:8]
     cache = CACHE / f"{MODEL.replace('/', '_')}-{version}"
-    cache.mkdir(parents=True, exist_ok=True)
+    if use_cache:
+        cache.mkdir(parents=True, exist_ok=True)
 
     def one(p: Path) -> PhotoSort:
         c = cache / f"{p.name}.json"
@@ -116,7 +120,8 @@ def sort_all(photos: list[Path], use_cache: bool = True) -> list[PhotoSort]:
         except Exception as e:  # noqa: BLE001  unsorted photo: every agent still looks at it
             print(f"[photo_sorter] failed on {p.name}: {e}", file=sys.stderr)
             return PhotoSort(file=p.name, category="other", confidence=0.0, description=f"sorting failed: {type(e).__name__}")
-        c.write_text(s.model_dump_json(indent=2))
+        if use_cache:
+            c.write_text(s.model_dump_json(indent=2))
         return s
 
     with ThreadPoolExecutor(max_workers=8) as ex:

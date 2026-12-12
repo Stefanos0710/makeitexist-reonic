@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Lightning } from "@phosphor-icons/react";
+import { CaretLeft, Lightning } from "@phosphor-icons/react";
 import { Button } from "./design-system";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
 import { copilotApi, type ProjectState } from "./api/copilotApi";
@@ -50,84 +50,75 @@ export function App() {
     window.scrollTo(0, 0);
   }, [view, activeProject?.id]);
 
-  if (view === "design_system") {
-    return (
-      <div>
-        <div className="sticky top-0 z-50 flex items-center justify-between border-b-2 border-[#1C36AD] bg-[#04104A] px-4 py-2 text-white">
-          <Button
-            size="sm"
-            variant="gold"
-            leftIcon={<ArrowLeft size={16} weight="bold" />}
-            onClick={() => setView(activeProject ? "visit" : "projects")}
-          >
-            Back to App
-          </Button>
-          <span className="text-xs font-extrabold text-[#B7C6F5]">Design System Kit</span>
-        </div>
-        <DesignSystemShowcase />
-      </div>
-    );
-  }
+  const inVisit = view === "visit" && activeProject;
+  const inKit = view === "design_system";
+
+  const openProjects = () => {
+    setListVersion((v) => v + 1);
+    setRestoreError("");
+    history.replaceState(null, "", "#/visit");
+    setView("projects");
+  };
 
   return (
-    <div className="min-h-dvh bg-[#E2E9F7]">
-      <div className="mx-auto min-h-dvh w-full max-w-[440px] bg-[#F2F5FC] sm:border-x-2 sm:border-[#C7D4F5] sm:shadow-[0_12px_48px_rgba(7,27,113,0.16)]">
-        {/* Sticky Reonic Navy Top Bar */}
-        <header className="sticky top-0 z-30 border-b-2 border-[#1C36AD] bg-[#071B71] text-white shadow-[0_6px_20px_rgba(7,27,113,0.22)]">
-          <div className="flex min-w-0 items-center gap-2 px-2.5 py-1.5 sm:px-3.5">
-            {view === "visit" ? (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-md">
+        <div className="mx-auto grid min-h-16 w-full max-w-[var(--app-width)] grid-cols-[1fr_auto] items-center gap-2 px-[var(--app-gutter)] sm:min-h-18">
+          <div className="flex min-w-0 items-center gap-3">
+            {inVisit || inKit ? (
               <Button
                 size="sm"
-                variant="onNavyOutline"
-                aria-label="Back to projects"
-                className="size-10 shrink-0 !px-0"
-                onClick={() => {
-                  setListVersion((v) => v + 1);
-                  setRestoreError("");
-                  history.replaceState(null, "", "#/visit");
-                  setView("projects");
-                }}
+                variant="ghost"
+                aria-label={inKit ? "Back to app" : "Back to projects"}
+                className="size-11 shrink-0 !px-0"
+                onClick={inKit ? () => setView("projects") : openProjects}
               >
-                <ArrowLeft size={18} weight="bold" />
+                <CaretLeft size={22} />
               </Button>
             ) : (
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#071B71]">
-                <Lightning size={20} weight="bold" />
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-ink text-white">
+                <Lightning size={20} weight="fill" />
               </span>
             )}
-
-            <div className="min-w-0">
-              <p className="text-[10px] font-extrabold tracking-wider text-[#FFC043] uppercase">
-                Reonic Field Copilot
-              </p>
-              <h1 className="truncate text-sm leading-tight font-extrabold" title={activeProject?.metadata.name}>
-                {view === "visit" && activeProject
-                  ? activeProject.metadata.name
-                  : "Customer Site Visits"}
-              </h1>
+            <div className="min-w-0 py-2">
+              {inVisit ? (
+                <>
+                  <span className="block text-xs leading-tight text-muted">Site visit</span>
+                  <h1 className="mt-0.5 text-lg leading-tight font-semibold tracking-tight wrap-anywhere sm:text-xl">{activeProject.metadata.name}</h1>
+                </>
+              ) : (
+                <span className="text-sm font-semibold tracking-tight sm:text-base">Site Visit Copilot</span>
+              )}
             </div>
           </div>
-        </header>
+          {!inKit && !inVisit && (
+            <Button size="sm" variant="ghost" onClick={() => setView("design_system")}>UI Kit</Button>
+          )}
+        </div>
+      </header>
 
-        {restoreError && <p role="alert" className="p-4 text-sm font-bold text-[#991B1B]">{restoreError}</p>}
-        {restoring ? (
-          <p role="status" className="p-4 text-sm font-bold text-[#586A9C]">Reopening visit…</p>
-        ) : view === "projects" || !activeProject ? (
-          <ProjectsScreen
-            key={listVersion}
-            onCreateCustomer={handleCreateCustomer}
-            onSelectVisit={handleSelectVisit}
-          />
-        ) : (
-          <ChecklistHomeScreen
-            key={activeProject.id}
-            initialProject={activeProject}
-            onProjectUpdate={(next) => setActiveProject((current) =>
-              current?.id === next.id && current.revision <= next.revision ? next : current
-            )}
-          />
-        )}
-      </div>
+      {inKit ? <DesignSystemShowcase /> : (
+        <>
+          {restoreError && <p role="alert" className="mx-auto max-w-[var(--app-width)] px-[var(--app-gutter)] py-4 text-sm text-red-deep">{restoreError}</p>}
+          {restoring ? (
+            <p role="status" className="mx-auto max-w-[var(--app-width)] px-[var(--app-gutter)] py-4 text-sm text-muted">Reopening visit…</p>
+          ) : view === "projects" || !activeProject ? (
+            <ProjectsScreen
+              key={listVersion}
+              onCreateCustomer={handleCreateCustomer}
+              onSelectVisit={handleSelectVisit}
+            />
+          ) : (
+            <ChecklistHomeScreen
+              key={activeProject.id}
+              initialProject={activeProject}
+              onProjectUpdate={(next) => setActiveProject((current) =>
+                current?.id === next.id && current.revision <= next.revision ? next : current
+              )}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }

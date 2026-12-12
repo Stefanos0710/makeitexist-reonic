@@ -9,7 +9,7 @@
 > **At any point, any interaction can be abandoned for the user to add a photo or fill in information. Anything unresolved, needing review, or autofilled and never seen lives in the bottom Toast Stack. Every single dialog except the "take-picture screen" (`📷`) opens by tapping that Toast Stack (or clicking deeper inside a dialog) and can be compacted (`⌄`) right back into the stack for further work.**
 
 ### Practical Consequences for Every Teammate's Agent
-1. **Never assume a blocking modal flow:** When a user snaps a photo, pins an address, or uploads 20 files, the app returns immediately to the Home Checklist while your agent runs in the background. Your output lands as a card in the **bottom Toast Stack** via `batch_delta`.
+1. **Never assume a blocking modal flow:** When a user snaps a photo or uploads files, the app returns immediately to the Home Checklist while the agent runs in the background. The address sheet can be compacted during lookup and retains the draft when the user needs to correct it. Your output lands as a card in the **bottom Toast Stack** via `batch_delta`.
 2. **Flag, never invent (`CONFIDENCE_GATE = 0.70`):** Only pre-select AI answers at `confidence >= 0.70` (enforced by `copilot/review.py`). Below `0.70`, leave `value=None`, set `status="needs_human"`, and put top candidates in `note`.
 3. **Never auto-resolve cross-source conflicts:** Return your agent's own evidence cleanly. `copilot/crosscheck.py` flags disagreements as `status="conflict"` with `value=None` so the human resolves them inside the Toast Review Sheet.
 4. **Rich UI hooks come straight from `copilot/schema.py`:**
@@ -32,9 +32,9 @@ Load the team UX skill whenever implementing or modifying an agent, API endpoint
   - [`references/golden_rule_and_toast_stack.md`](.agents/skills/reonic-ux-workflow/references/golden_rule_and_toast_stack.md) — Toast Stack lifecycle, compact/expand symmetry, Finish Gate rules
   - [`references/agent_ux_expectations.md`](.agents/skills/reonic-ux-workflow/references/agent_ux_expectations.md) — Exact per-agent expectations for **Benno (`roof`)**, **Donghyun (`electrical`/`photo_sorter`)**, **Stefano (`site_geo`)**, **Harismitha (`voice`/3D)**, **Aditya (`eval`/`tracing`)**
   - [`references/ui_and_api_contract.md`](.agents/skills/reonic-ux-workflow/references/ui_and_api_contract.md) — FastAPI endpoints, `batch_delta`, and `guided` capture integration
-- **UI Design System skill & component kit:** [`.agents/skills/reonic-design-system/SKILL.md`](.agents/skills/reonic-design-system/SKILL.md) & [`frontend/DESIGN_SYSTEM.md`](frontend/DESIGN_SYSTEM.md) — Exact Reonic Navy/Royal/Gold/White tokens, Phosphor Bold heavy-stroke icon rules, and reusable React primitives (`Button`, `CameraFab`, `SectionCard`, `ChecklistRow`, `OptionTile`, `CalloutBanner`, `ToastDock`, `ReviewSheet`)
+- **UI Design System skill & component kit:** [`.agents/skills/reonic-design-system/SKILL.md`](.agents/skills/reonic-design-system/SKILL.md) and [`frontend/DESIGN_SYSTEM.md`](frontend/DESIGN_SYSTEM.md) define the neutral palette, Phosphor outlines and reusable React primitives.
 - **End-to-end demo spec:** [`docs/DEMO_WORKFLOW_SPEC.md`](docs/DEMO_WORKFLOW_SPEC.md)
-- **58-frame interactive mobile storyboard (open in any browser):** [`docs/demo_walkthrough_deck.html`](docs/demo_walkthrough_deck.html)
+- **49-frame interactive mobile storyboard (open in any browser):** [`docs/demo_walkthrough_deck.html`](docs/demo_walkthrough_deck.html)
 
 ---
 
@@ -44,7 +44,7 @@ Load the team UX skill whenever implementing or modifying an agent, API endpoint
 
 1. **NEVER Create Meaningless / Generic Toast Notifications:**
    - `ToastDock` is **NOT** a notification bar for `"Saved!"`, `"File uploaded!"`, `"Processing complete!"`, or generic status popups.
-   - A toast in `ToastDock` is **ONLY** an actionable, unresolved review task in the expandable step-by-step queue (`affectedItemIds`, `isBlurryRetake`, `is360Prompt`, or a real `callout` flag).
+   - A toast in `ToastDock` is **ONLY** an actionable, unresolved review task in the expandable step-by-step queue (`affectedItemIds`, `isBlurryRetake`, or a real `callout` flag).
    - **Mandatory Live Two-Way Sync:** Every toast MUST derive its remaining items from live `visit.items`. If the user confirms/edits/resolves an item in the Root Checklist, the toast count MUST shrink immediately and **auto-disappear** when 0 items remain.
    - **Mandatory Superseding:** When a newer source contradicts or updates an item (e.g. a transcript contradicts an earlier photo), the new unified **Conflict** toast MUST strip that `item_id` from older toasts and **delete** any older `"Needs verification"` toast that now has 0 items left. Never leave stale duplicate toasts in the stack.
 2. **NEVER Invent Convoluted Random Fields or Cluttered Paragraphs:**
@@ -54,9 +54,9 @@ Load the team UX skill whenever implementing or modifying an agent, API endpoint
      - Conflicts MUST use the visual side-by-side **`VS` cards** (`[🎤 Transcript] VS [📷 Photo AI]`), never text paragraphs.
      - Callouts MUST use `<CalloutBanner>` with 2–3 short `tags` chips + expandable `?` button for technical details.
 3. **NEVER Breach the Design System (`frontend/src/design-system`):**
-   - **Colors:** Use ONLY `REONIC_COLORS` (`#071B71` Navy, `#13288A` Royal Blue, `#FFC043` Solar Gold, `#FFFFFF` White, `#F2F5FC` Light Canvas, `#16A34A` Confirmed Green, `#DC2626` Alert Red). Never invent random purples, teals, or custom gradients.
-   - **Icons:** Use ONLY `@phosphor-icons/react` with `weight="bold"`. Never mix thin-stroke icon sets or unstyled raw SVGs.
-   - **Components:** ALWAYS import `Button`, `CameraFab`, `IconBadge`, `StatusBadge`, `ConfidenceChip`, `SectionCard`, `CalloutBanner`, `OptionTile`, `ChecklistRow`, `ToastDock`, `ReviewSheet` from `frontend/src/design-system`. Never style raw `<button>` or custom modals by hand.
+   - **Colors:** Use the shared tokens in `frontend/src/design-system/tokens.css`. Use white and neutral surfaces with blue for actions and semantic tints for review states.
+   - **Icons:** Use the existing `@phosphor-icons/react` set, with regular outlines for controls and filled indicators where the state calls for them.
+   - **Components:** Use the shared primitives in `frontend/src/design-system`. Add feature-specific controls within the same type, spacing, focus and color rules.
    - **Golden Rule Reference Implementation:** Follow `frontend/src/screens/ChecklistHomeScreen.tsx` (specifically `handleCaptureRealRoof` + `supersedeAndResolveJob` + `syncedToastStack`) as the exact template when integrating your agent (`electrical`, `site_geo`, `voice`).
 
 ---

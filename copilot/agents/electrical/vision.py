@@ -86,14 +86,18 @@ def failed(o: ElectricalObservation) -> bool:
     return o.description.startswith(FAILED)
 
 
-def observe_all(photos: list[Path], use_cache: bool = True, model: str | None = None) -> list[ElectricalObservation]:
+def observe_all(photos: list[Path], use_cache: bool | None = None, model: str | None = None) -> list[ElectricalObservation]:
+    """Read every photo through GPT-vision (or offline fixture). Disk cache requires COPILOT_CACHE=1."""
+    if use_cache is None:
+        use_cache = os.getenv("COPILOT_CACHE") == "1"
     if offline():
         gold = load_golden()
         return [gold.get(p.name) or ElectricalObservation(file=p.name, photo_type="not_electrical") for p in photos]
 
     model = model or VISION_MODEL
     cache = CACHE / f"{model.replace('/', '_')}-{prompt_version()}"
-    cache.mkdir(parents=True, exist_ok=True)
+    if use_cache:
+        cache.mkdir(parents=True, exist_ok=True)
 
     def one(p: Path) -> ElectricalObservation:
         c = cache / f"{p.name}.json"
@@ -105,7 +109,8 @@ def observe_all(photos: list[Path], use_cache: bool = True, model: str | None = 
             print(f"[electrical] vision failed on {p.name}: {e}", file=sys.stderr)
             return ElectricalObservation(file=p.name, photo_type="other_electrical", confidence=0.0,
                                          description=f"{FAILED}: {type(e).__name__}")
-        c.write_text(obs.model_dump_json(indent=2))
+        if use_cache:
+            c.write_text(obs.model_dump_json(indent=2))
         return obs
 
     with ThreadPoolExecutor(max_workers=8) as ex:

@@ -57,14 +57,7 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
 }) => {
   const [detailsOpen, setDetailsOpen] = useState(false);
 
-  const shellBg =
-    status === "conflict"
-      ? "bg-[#FFF5F5] border-[#F8B4B4]"
-      : status === "human_confirmed"
-      ? "bg-[#F6FDF9] border-[#B6E8C9]"
-      : status === "ai_preliminary" || status === "needs_review"
-      ? "bg-[#FFFDF5] border-[#F3C85C]"
-      : "bg-[#F8FAFF] border-[#D4DDF5]";
+  const shellBorder = status === "conflict" ? "border-red-line" : "border-line";
 
   const gridCols =
     options.length === 3
@@ -74,7 +67,7 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
       : "grid-cols-2 sm:grid-cols-5";
 
   return (
-    <div className={`min-w-0 rounded-2xl border-2 p-2.5 transition sm:p-3 ${shellBg}`}>
+    <div className={`min-w-0 rounded-2xl border bg-paper p-3 sm:p-3.5 ${shellBorder}`}>
       {/* Explicit Field Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -87,12 +80,12 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
                 ? "danger"
                 : status === "ai_preliminary" || status === "needs_review"
                 ? "gold"
-                : "softBlue"
+                : "neutral"
             }
           >
             {icon}
           </IconBadge>
-          <span className="min-w-0 [overflow-wrap:anywhere] text-sm leading-snug font-extrabold tracking-tight text-[#071B71]">
+          <span className="min-w-0 [overflow-wrap:anywhere] text-sm leading-snug font-semibold tracking-tight text-ink">
             {label}
           </span>
         </div>
@@ -104,7 +97,7 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
             <Button
               size="sm"
               variant="success"
-              leftIcon={<Check size={14} weight="bold" />}
+              leftIcon={<Check size={14} weight="regular" />}
               onClick={onConfirm}
               className="px-2! text-xs!"
             >
@@ -120,7 +113,7 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
               aria-label={`Discard estimate for ${label}`}
               className="w-10 px-0!"
             >
-              <X size={14} weight="bold" />
+              <X size={14} weight="regular" />
             </Button>
           )}
         </div>
@@ -134,21 +127,21 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
               <button
                 type="button"
                 onClick={() => onResolveConflict?.(choice.value)}
-                className="reonic-tactile flex min-w-0 cursor-pointer flex-col items-center justify-between gap-1 rounded-xl border-2 border-[#F8B4B4] border-b-[4px] bg-white p-1.5 text-center hover:border-[#071B71] active:border-b-2"
+                className="reonic-interactive flex min-w-0 cursor-pointer flex-col items-center justify-between gap-1 rounded-xl border border-red-line bg-white p-1.5 text-center hover:border-action "
               >
-                <span className="inline-flex max-w-full items-center gap-1 rounded-xl bg-[#FEE8E8] px-1.5 py-0.5 [overflow-wrap:anywhere] text-[10px] font-extrabold text-[#B91C1C]">
+                <span className="inline-flex max-w-full items-center gap-1 rounded-xl bg-red-soft px-1.5 py-0.5 [overflow-wrap:anywhere] text-[10px] font-semibold text-red-deep">
                   {choice.sourceType === "photo" ? (
-                    <Camera size={13} weight="bold" className="shrink-0" />
+                    <Camera size={13} weight="regular" className="shrink-0" />
                   ) : (
-                    <Microphone size={13} weight="bold" className="shrink-0" />
+                    <Microphone size={13} weight="regular" className="shrink-0" />
                   )}
                   <span className="min-w-0">{choice.sourceLabel}</span>
                 </span>
-                <span className="max-w-full [overflow-wrap:anywhere] text-xs font-extrabold text-[#071B71]">{choice.value}</span>
+                <span className="max-w-full [overflow-wrap:anywhere] text-xs font-semibold text-ink">{choice.value}</span>
               </button>
               {idx === 0 && (
                 <div className="flex items-center justify-center">
-                  <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#DC2626] text-[9px] font-extrabold text-white">
+                  <span className="inline-flex size-5 items-center justify-center rounded-full bg-red text-[9px] font-semibold text-white">
                     VS
                   </span>
                 </div>
@@ -167,10 +160,10 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
             isSelected && (status === "ai_preliminary" || status === "needs_review");
 
           const tileBorder = isConfirmed
-            ? "border-[#16A34A] border-b-[4px] bg-[#E7F9EE]"
+            ? "border-green bg-green-soft"
             : isAiPick
-            ? "border-[#D4920E] border-b-[4px] bg-[#FFF6DC]"
-            : "border-[#C7D4F5] border-b-[4px] bg-white hover:border-[#071B71]";
+            ? "border-amber-line bg-amber-soft"
+            : "border-line bg-white hover:border-action";
 
           return (
             <button
@@ -178,15 +171,15 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
               type="button"
               onClick={() => onSelect(opt)}
               aria-pressed={isSelected}
-              className={`reonic-tactile relative flex min-w-0 cursor-pointer flex-col items-center overflow-hidden rounded-xl border-2 p-1.5 text-center active:border-b-2 ${tileBorder}`}
+              className={`reonic-interactive relative flex min-w-0 cursor-pointer flex-col items-center overflow-hidden rounded-xl border p-1.5 text-center ${tileBorder}`}
             >
               {isConfirmed ? (
-                <span className="absolute top-2 right-2 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#16A34A] text-white shadow-xs">
-                  <CheckCircle size={15} weight="bold" />
+                <span className="absolute top-2 right-2 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full bg-green text-white shadow-xs">
+                  <CheckCircle size={15} weight="regular" />
                 </span>
               ) : isAiPick ? (
-                <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-0.5 rounded-full bg-[#FFC043] px-1.5 py-0.5 text-[10px] font-extrabold text-[#071B71] shadow-xs">
-                  <Sparkle size={11} weight="bold" />
+                <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-0.5 rounded-full bg-amber-soft px-1.5 py-0.5 text-[10px] font-semibold text-amber">
+                  <Sparkle size={11} weight="regular" />
                   AI
                 </span>
               ) : null}
@@ -198,11 +191,11 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
                 className="h-14 w-full sm:h-20"
               />
 
-              <span className="mt-1 max-w-full [overflow-wrap:anywhere] text-xs leading-tight font-extrabold text-[#071B71]">
+              <span className="mt-1 max-w-full [overflow-wrap:anywhere] text-xs leading-tight font-semibold text-ink">
                 {opt}
               </span>
               {OPTION_HINTS[opt] && (
-                <span className="mt-0.5 max-w-full [overflow-wrap:anywhere] text-[10px] leading-tight font-semibold text-[#586A9C]">
+                <span className="mt-0.5 max-w-full [overflow-wrap:anywhere] text-[10px] leading-tight font-semibold text-muted">
                   {OPTION_HINTS[opt]}
                 </span>
               )}
@@ -218,17 +211,17 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
             type="button"
             onClick={() => setDetailsOpen((o) => !o)}
             aria-expanded={detailsOpen}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1 text-xs font-extrabold text-[#13288A] hover:underline"
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1 text-xs font-semibold text-link hover:underline"
           >
             <span>Evidence</span>
             <CaretDown
               size={13}
-              weight="bold"
+              weight="regular"
               className={`transition-transform ${detailsOpen ? "rotate-180" : ""}`}
             />
           </button>
           {detailsOpen && (
-            <p className="rounded-xl border-2 border-[#DCE5FF] bg-white px-3 py-2 [overflow-wrap:anywhere] text-xs leading-relaxed font-semibold text-[#394B82]">
+            <p className="rounded-xl border border-line bg-white px-3 py-2 [overflow-wrap:anywhere] text-xs leading-relaxed font-semibold text-subtle">
               {evidenceSummary}
             </p>
           )}

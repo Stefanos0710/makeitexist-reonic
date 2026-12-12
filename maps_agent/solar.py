@@ -17,7 +17,8 @@ DIRS = ("North", "Northeast", "East", "Southeast", "South", "Southwest", "West",
 
 async def fetch(client, geo):
     f = CACHE / f"{geo.lat:.5f}_{geo.lng:.5f}.json"
-    if f.exists() and time.time() - f.stat().st_mtime < TTL_S:
+    use_cache = config.cache_enabled()
+    if use_cache and f.exists() and time.time() - f.stat().st_mtime < TTL_S:
         return json.loads(f.read_text("utf-8"))
     params = {"location.latitude": geo.lat, "location.longitude": geo.lng,
               "requiredQuality": "BASE", "key": config.require_key("GOOGLE_MAPS_API_KEY")}
@@ -31,8 +32,9 @@ async def fetch(client, geo):
     d = r.json()
     raw = {k: d[k] for k in ("imageryQuality", "imageryDate", "center", "boundingBox", "detectedArrays") if k in d}
     raw["solarPotential"] = {k: v for k, v in d.get("solarPotential", {}).items() if k in KEEP}  # without solarPanels
-    CACHE.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(raw), "utf-8")
+    if use_cache:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(raw), "utf-8")
     return raw
 
 

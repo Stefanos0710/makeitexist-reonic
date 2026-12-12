@@ -6,14 +6,13 @@ All agents implement `@observe(name="<agent>") def run(ctx: VisitContext) -> Age
 
 ---
 
-## 1. Roof Agent — Benno (`copilot/agents/roof/`) + 3D Angle (Harismitha)
-**Storyboard Frames:** 16–31
+## 1. Roof Agent — Benno (`copilot/agents/roof/`)
+**Storyboard Frames:** 16–22
 
 - **Checklist items owned (matched by title):**
   - `Tile type` (`Radio`): exact values `"Beaver tail" | "Flat tile" | "Pantile" | "Frankfurt pan tile" | "Other"`
   - `Photo of a roof tile` (`Image`): close-up tile photos
   - `Photos of the roof surfaces` (`Image`): `Roof surfaces to cover` / `not to cover`
-  - `Roof pitch` (`Freetext`): populated from 360° 3D reconstruction (`e.g. "28°"`)
   - `Is there a solar thermal system?` (`Radio`) + `Photos of the solar thermal system` (`Image`)
   - `Existing PV system (incl. balcony solar)` (`Radio`)
   - `More information about the building` (`Freetext`): synthesized mossiness, condition, defects, asbestos warning
@@ -22,12 +21,11 @@ All agents implement `@observe(name="<agent>") def run(ctx: VisitContext) -> Age
   - **Asbestos High-Alert Callout:** When corrugated fibre-cement (`Wellasbest`) is detected, emit:
     - `Tile type = "Other"`, `Roof condition = "Poor"`
     - `Flag(level="high", code="asbestos_roof", text="Possible asbestos roof detected", explanation="Weathered corrugated fibre-cement sheets (Wellasbest)...", append_note=NoteSuggestion(item_id=<building_notes_id>, text=...))`
-  - **360° Exterior Capture Helper (Frames 23–31):** When `photo_sorter` / `roof` recognizes a wide outside house photo (`whole_roof` / exterior facade), return facade coverage metadata so the UI shows the sky-blue toast `🧭 Outside view (1/4 angles) · Build 3D?` and guides Front → Right → Back → Left capture. Once 4/4 sides exist, compute 3D `Roof pitch`, populate `Scaffolding area` (all 4 sides), and tick `"Important areas photographed from different angles"` in `Photo quality check`.
 
 ---
 
 ## 2. Electrical Agent & Photo Sorter — Donghyun (`copilot/agents/electrical/`, `copilot/agents/photo_sorter/`)
-**Storyboard Frames:** 32–48 (already aligned in `f86111a`!)
+**Storyboard Frames:** 23–39 (already aligned in `f86111a`!)
 
 - **Checklist items owned:**
   - `Meter cabinet replacement` (`Radio`), `Meter change needed?` (`Radio`), `Meters need merging?` (`Radio`)
@@ -61,7 +59,7 @@ All agents implement `@observe(name="<agent>") def run(ctx: VisitContext) -> Age
 ---
 
 ## 4. Voice & Transcript Agent — Harismitha (`copilot/agents/voice/`)
-**Storyboard Frames:** 49–53 (plus consultant mic voice notes!)
+**Storyboard Frames:** 40–44 (plus consultant mic voice notes!)
 
 - **Trigger:** `ctx.transcript` (Reonic `{meetingName, segments: [{timeSeconds, speaker, text}]}`) and/or `ctx.voice_notes` (short consultant memos like `"Note to myself: this roof is definitely a Frankfurt pan"`).
 - **Checklist items owned:**

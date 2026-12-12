@@ -1,2 +1,11 @@
 @import "tailwindcss";
 @import "./design-system/tokens.css";
+
+.voice-wave > span {
+  animation: voice-wave 840ms ease-in-out infinite alternate;
+}
+
+@keyframes voice-wave {
+  from { transform: scaleY(0.55); }
+  to { transform: scaleY(1); }
+}

@@ -42,14 +42,14 @@ export const Lod2ViewerModal: React.FC<Lod2ViewerModalProps> = ({
       {dossier && (
         <SiteRoof3DCard projectId={projectId} dossier={dossier} hideIframe />
       )}
-      {embedSrc ? <div className="overflow-hidden rounded-2xl border-2 border-[#1C36AD] bg-white">
+      {embedSrc ? <div className="overflow-hidden rounded-2xl border border-line bg-white">
         <iframe
           key={dossier?.address}
           title="3D Building Solar Viewer"
           src={embedSrc}
           className="block h-[clamp(16rem,60dvh,34rem)] w-full"
         />
-      </div> : <p className="text-sm">No 3D model is available for this offline address.</p>}
+      </div> : <p className="text-sm text-muted">No 3D model is available for this offline address.</p>}
     </ReviewSheet>
   );
 };

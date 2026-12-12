@@ -59,7 +59,7 @@ if not os.getenv("OPENAI_API_KEY") and _ROOF_ENV.exists():
 from copilot import orchestrator  # noqa: E402
 from copilot.agents.base import VisitContext  # noqa: E402
 from copilot.agents.roof.vision import observe_all as roof_observe_all  # noqa: E402
-from copilot.agents.site_geo.agent import fetch_dossier_sync, get_cached_dossier  # noqa: E402
+from copilot.agents.site_geo.agent import fetch_dossier_sync  # noqa: E402
 from copilot.checklist import FlatItem, flatten, is_visible, load_checklist  # noqa: E402
 from copilot.review import finish_readiness  # noqa: E402
 from copilot.schema import CONFIDENCE_GATE, ChecklistOutput, Evidence, Flag, ItemResult  # noqa: E402
@@ -74,7 +74,6 @@ FIXTURES = ROOT / "fixtures" / "demo.json"
 OFFLINE_VARS = ("SORTER_OFFLINE", "ELECTRICAL_OFFLINE", "ROOF_OFFLINE", "SITE_GEO_OFFLINE", "VOICE_OFFLINE")
 SAFE = re.compile(r"^[\w.-]+\.(jpe?g|png)$", re.I)
 HUMAN = ("confirmed_by_user", "corrected_by_user")
-SIDES = ("front", "left", "back", "right")
 
 app = FastAPI(title="Site Visit Copilot - Unified Project Store API")
 _run_lock = threading.Lock()   # offline switches are env vars: one pipeline run at a time
@@ -121,8 +120,6 @@ class Project:
         self.review_batches: list[dict] = []
         self.photo_attachments: dict[str, dict[str, list[str]]] = {}
         self.replaced_photos: set[str] = set()
-        self.exterior_sides: dict[str, str] = {}
-        self.exterior_skipped = False
 
     # ---- pipeline
     def run(self) -> None:
@@ -133,6 +130,7 @@ class Project:
             voice_notes=list(self.voice_notes),
             address=self.address or None,
             user_overrides=dict(self.overrides),
+            site_dossier=self.site_dossier,
         )
         with _run_lock, _mode(self.mode):
             out = orchestrator.run(ctx)
@@ -142,8 +140,8 @@ class Project:
         # never noisy mid-visit banners when entering an address or shooting unrelated sections.
         self.flags = [f for f in out.flags if not f.text.startswith("Missing photo:")]
         self.labels = list(out.photos)
-        if self.address:
-            self.site_dossier = get_cached_dossier(self.address)
+        if ctx.site_dossier and ctx.site_dossier.get("geocode_status") != "unavailable":
+            self.site_dossier = ctx.site_dossier
 
     def apply_overrides(self) -> None:
         for iid, lena_r in self.lena_items.items():
@@ -245,7 +243,6 @@ class Project:
         return {
             "tile_item_id": next((i.id for i in self.checklist if i.title == "Tile type"), None),
             "tile_value": tile_item.value if tile_item else None,
-            "exterior_angles": len(self.exterior_sides),
             "asbestos_suspected": any(o.asbestos_suspected for o in ranked),
             "defects": best_obs.defects if best_obs else [],
             "obstacles": best_obs.obstacles if best_obs else [],
@@ -498,7 +495,6 @@ class Project:
             "voice_notes": list(self.voice_notes),
             "transcript_label": self.transcript_label,
             "roof_insights": self._roof_insights(),
-            "capture_360": {"sides": dict(self.exterior_sides), "skipped": self.exterior_skipped},
             "review_batches": self.pending_reviews(),
             "site_dossier": self._site_dossier_summary(),
             "checklist": {"items": items, "flags": [self.flag_json(f) for f in self.flags]},
@@ -515,6 +511,8 @@ def _mode(mode: str):
     for k in OFFLINE_VARS:
         if mode == "offline":
             os.environ[k] = "1"
+        elif k == "SITE_GEO_OFFLINE":
+            os.environ[k] = "0"
         else:
             os.environ.pop(k, None)
     try:
@@ -605,14 +603,12 @@ def _batch_delta(
         "new_flags": [p.flag_json(f) for f in new_flags],
         "rejected_photos": rejected,
         "new_conflicts": conflicts,
-        "exterior_angles": len(p.exterior_sides),
         "finish_readiness": p.readiness(),
     }
 
 
 def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = None,
-                    replaces: str = "", target: tuple[str, str] | None = None,
-                    side: str | None = None) -> dict:
+                    replaces: str = "", target: tuple[str, str] | None = None) -> dict:
     before_items = {k: (repr(v.value), v.status) for k, v in p.items.items()}
     before_flags = {flag_key(f) for f in p.flags}
     before_conflicts = {k for k, v in p.items.items() if v.status == "conflict"}
@@ -625,7 +621,6 @@ def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = 
                            for part, names in parts.items() if replaces in names), None)
         p.photos = [x for x in p.photos if x.name != replaces]
         p.replaced_photos.add(replaces)
-        p.exterior_sides = {key: name for key, name in p.exterior_sides.items() if name != replaces}
         for iid, parts in p.photo_attachments.items():
             if any(replaces in names for names in parts.values()):
                 for names in parts.values():
@@ -658,19 +653,6 @@ def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = 
                 p.overrides.pop(item.id, None)
     p.apply_photo_attachments()
 
-    clean_new = [n.name for n in new_list if n.name not in rejected_names]
-    included = {l.file: l.category for l in p.labels}
-    overviews = {l.file for l in p.labels if l.category == "roof_overview" and not l.quality_issues}
-    overviews.update(o.file for o in p.roof_obs if o.photo_type == "roof_overview" and not o.quality_issues)
-    if side:
-        accepted = next((name for name in clean_new if name not in p.exterior_sides.values()
-                         and (name in overviews or included.get(name) in (None, "other"))), None)
-        if accepted:
-            p.exterior_sides[side] = accepted
-    elif not p.exterior_sides and not p.exterior_skipped and not target:
-        first = next((name for name in clean_new if name in overviews), None)
-        if first:
-            p.exterior_sides["front"] = first
     p.batches += 1
     p.finished = False
 
@@ -727,10 +709,10 @@ def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = 
 def system_status():
     return {
         "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
-        "maps_live": bool(os.getenv("GOOGLE_MAPS_API_KEY")) and os.getenv("MAPS_MOCK") != "1",
+        "maps_live": bool(os.getenv("GOOGLE_MAPS_API_KEY")),
         "elevenlabs_configured": bool(os.getenv("ELEVENLABS_API_KEY")),
         "mia_configured": bool(os.getenv("ELEVENLABS_AGENT_ID") and os.getenv("ELEVENLABS_API_KEY")),
-        "default_mode": "live" if os.getenv("OPENAI_API_KEY") else "offline",
+        "default_mode": "live",
     }
 
 
@@ -768,9 +750,9 @@ def list_projects():
 
 @app.post("/api/projects")
 def create(req: NewProject):
-    mode = req.mode or ("live" if os.getenv("OPENAI_API_KEY") else "offline")
+    mode = req.mode or "live"
     if mode == "live" and not os.getenv("OPENAI_API_KEY"):
-        raise HTTPException(400, "no OPENAI_API_KEY in .env: use offline mode")
+        raise HTTPException(503, "Live photo analysis requires OPENAI_API_KEY.")
     p = Project(req.name, mode, address=req.address, phone=req.phone)
     p.run()   # empty visit (or address prefill if provided), so the checklist renders cleanly
     PROJECTS[p.id] = p
@@ -813,8 +795,11 @@ def set_address(pid: str, req: AddressRequest):
         raise HTTPException(400, "address must be at least 3 characters")
     with _run_lock, _mode(p.mode):
         dossier = fetch_dossier_sync(addr)
-    if not (dossier or {}).get("geo", {}).get("formatted"):
-        raise HTTPException(422, "Address could not be verified. Check the street, postcode, and city.")
+    geo = (dossier or {}).get("geo") or {}
+    if not geo.get("formatted"):
+        if (dossier or {}).get("geocode_status") == "unavailable":
+            raise HTTPException(503, "Address lookup is temporarily unavailable. Try again.")
+        raise HTTPException(422, "Address not found. Check the street number, postcode, and city.")
     p.address = addr
     p.site_dossier = dossier
     return _run_with_delta(p, source="address")
@@ -824,7 +809,7 @@ def set_address(pid: str, req: AddressRequest):
 def get_project_dossier(pid: str):
     p = _get(pid)
     if not p.site_dossier and p.address:
-        with _mode(p.mode):
+        with _run_lock, _mode(p.mode):
             p.site_dossier = fetch_dossier_sync(p.address)
     if not p.site_dossier:
         raise HTTPException(404, "no address dossier yet")
@@ -836,7 +821,7 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
     """Focused Reonic embed of Stefano's Three.js LoD2 / Solar DSM / roof3d viewer."""
     _get(pid)
     safe_mode = mode if mode in ("photo", "faces", "sun", "dims", "model") else "faces"
-    faces_css = "display:none" if compact else "display:block;padding:8px 10px;background:#fff;border-top:2px solid #E6ECFF;font-size:11.5px;overflow-x:auto"
+    faces_css = "display:none" if compact else "display:block;padding:8px 10px;background:#fff;border-top:1px solid #e1e1e5;font-size:11.5px;overflow-x:auto"
     html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -845,26 +830,27 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
 <script type="importmap">{{"imports":{{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}}}</script>
 <style>
   *{{box-sizing:border-box;margin:0;padding:0}}
-  body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#F2F5FC;color:#071B71;overflow-wrap:anywhere}}
-  .bar{{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:#071B71}}
+  body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;background:#f7f7f8;color:#1c1d21;overflow-wrap:anywhere}}
+  .bar{{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:#fff;border-bottom:1px solid #e1e1e5}}
   .bar[hidden]{{display:none}}
   .modes{{display:flex;gap:5px;flex-wrap:wrap;align-items:center;width:100%}}
-  .modes button{{min-height:36px;border:2px solid #2A42B0;background:#13288A;color:#fff;font:700 11.5px/1.2 sans-serif;padding:5px 8px;border-radius:8px;cursor:pointer}}
-  .modes button.on,#v3dPv.on{{background:#FFC043;border-color:#D4920E;color:#071B71}}
-  #v3d{{position:relative;height:clamp(7rem,calc(100dvh - 7rem),20rem);width:100%;background:linear-gradient(#cfe0f1,#eef3f8)}}
+  .modes button{{min-height:36px;border:1px solid #e1e1e5;background:#f3f4f6;color:#1c1d21;font-family:inherit;font-size:12px;font-weight:600;line-height:1.25;padding:6px 10px;border-radius:999px;cursor:pointer}}
+  .modes button:focus-visible{{outline:2px solid #374ce7;outline-offset:2px}}
+  .modes button.on,#v3dPv.on{{background:#eaf0fe;border-color:#ccd9f1;color:#374ce7}}
+  #v3d{{position:relative;height:clamp(7rem,calc(100dvh - 7rem),20rem);width:100%;background:#f3f4f6}}
   #v3d.unavailable{{height:auto;min-height:4rem}}
   #v3d canvas{{display:block;width:100%;height:100%}}
-  #v3dtip{{display:none;position:absolute;z-index:5;pointer-events:none;max-width:calc(100% - 1rem);background:rgba(7,27,113,.94);color:#fff;padding:6px 10px;border-radius:10px;font-size:11.5px;font-weight:700}}
-  .v3dnote{{position:absolute;left:8px;bottom:6px;max-width:calc(100% - 16px);font-size:11px;font-weight:700;color:#071B71;background:rgba(255,255,255,.88);padding:3px 8px;border-radius:9px;pointer-events:none}}
-  .legend{{display:flex;flex-wrap:wrap;gap:10px;padding:7px 10px;font-size:11px;font-weight:600;color:#394B82;background:#fff;border-top:2px solid #E6ECFF}}
+  #v3dtip{{display:none;position:absolute;z-index:5;pointer-events:none;max-width:calc(100% - 1rem);background:rgba(28,29,33,.93);color:#fff;padding:6px 10px;border-radius:10px;font-size:11.5px;font-weight:700}}
+  .v3dnote{{position:absolute;left:8px;bottom:6px;max-width:calc(100% - 16px);font-size:11px;font-weight:700;color:#1c1d21;background:rgba(255,255,255,.88);padding:3px 8px;border-radius:9px;pointer-events:none}}
+  .legend{{display:flex;flex-wrap:wrap;gap:10px;padding:7px 10px;font-size:11px;font-weight:600;color:#666675;background:#fff;border-top:1px solid #e1e1e5}}
   .dot{{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}}
   #v3dfaces{{{faces_css}}}
-  .ftab{{width:100%;border-collapse:collapse;font-size:11.5px;color:#071B71}}
-  .ftab th{{text-align:left;padding:5px 6px;border-bottom:2px solid #E6ECFF;font-size:10.5px;text-transform:uppercase;color:#6E82B5}}
-  .ftab td{{padding:5px 6px;border-bottom:1px solid #EEF2FC;font-weight:600}}
-  .facerow.hot{{background:#FFF5DC}}
-  .cap{{margin-top:6px;font-size:10.5px;color:#6E82B5}}
-  .msg{{padding:28px;text-align:center;font-weight:700;font-size:13px;color:#394B82}}
+  .ftab{{width:100%;border-collapse:collapse;font-size:11.5px;color:#1c1d21}}
+  .ftab th{{text-align:left;padding:5px 6px;border-bottom:1px solid #e1e1e5;font-size:10.5px;text-transform:uppercase;color:#666675}}
+  .ftab td{{padding:5px 6px;border-bottom:1px solid #e1e1e5;font-weight:600}}
+  .facerow.hot{{background:#eaf0fe}}
+  .cap{{margin-top:6px;font-size:10.5px;color:#666675}}
+  .msg{{padding:28px;text-align:center;font-weight:700;font-size:13px;color:#666675}}
   .legend:empty{{display:none}}
   #v3d > .msg{{position:absolute;inset:0 0 auto;pointer-events:none}}
   #v3d.unavailable > .msg{{position:static}}
@@ -983,7 +969,6 @@ def ingest(
     transcript_json: str = Form(""),
     target_item_id: str = Form(""),
     target_part_id: str = Form(""),
-    side: Literal["", "front", "left", "back", "right"] = Form(""),
 ):
     p = _get(pid)
     target = None
@@ -1008,7 +993,7 @@ def ingest(
         name = Path(f.filename or "Untitled").name
         data = f.file.read()
         try:
-            if Path(name).suffix.lower() == ".json" and not target and not side:
+            if Path(name).suffix.lower() == ".json" and not target:
                 if transcript is not None or transcript_preset or transcript_json:
                     raise ValueError("Upload one transcript per selection")
                 transcript = _parse_transcript(data.decode("utf-8-sig"))
@@ -1052,12 +1037,7 @@ def ingest(
         p.voice_notes.append(voice_note.strip())
 
     source = "voice" if added_text and not new else ("photo" if len(new) == 1 and not added_text else "photos_bulk")
-    result = _run_with_delta(p, source=source, new_photos=new, replaces=replaces if new else "",
-                             target=target, side=side or None)
-    if side and p.exterior_sides.get(side) not in {photo.name for photo in new}:
-        for name, _ in filenames:
-            rejected.append({"file": name, "reason": f"Choose a clear, different exterior photo for the {side} side"})
-        filenames = []
+    result = _run_with_delta(p, source=source, new_photos=new, replaces=replaces if new else "", target=target)
     if transcript is not None and p.mode == "offline" and not any(
         ev.type == "transcript" for item in p.items.values() for ev in item.evidence
     ):
@@ -1293,7 +1273,7 @@ def get_mia_widget(pid: str):
     out = ChecklistOutput(items=p.items, flags=p.flags, photos=p.labels)
     dv = dynamic_variables(out, p.checklist, visit_name=p.name)
     return HTMLResponse(
-        f"<!doctype html><html><body style='margin:0;background:#071B71;display:grid;place-items:center;min-height:100vh'>"
+        f"<!doctype html><html><body style='margin:0;background:#f3f4f6;display:grid;place-items:center;min-height:100vh'>"
         f"{widget_html(dv, agent_id)}</body></html>"
     )
 
@@ -1478,14 +1458,6 @@ def discard_rejected_photo(pid: str, name: str):
         raise HTTPException(409, "This photo no longer needs a retake")
     p.photos = [photo for photo in p.photos if photo.name != name]
     return _run_with_delta(p, source="photo", replaces=name)
-
-
-@app.post("/api/projects/{pid}/capture-360/{action}")
-@_edit_project
-def exterior_guide(pid: str, action: Literal["skip", "resume"]):
-    p = _get(pid)
-    p.exterior_skipped = action == "skip"
-    return p.state()
 
 
 @app.post("/api/projects/{pid}/finish")

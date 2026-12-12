@@ -13,6 +13,10 @@ def mock():
     return os.getenv("MAPS_MOCK", "0") == "1"
 
 
+def cache_enabled():
+    return os.getenv("COPILOT_CACHE") == "1"
+
+
 def timeout():
     return float(os.getenv("MODULE_TIMEOUT_S", "8"))
 

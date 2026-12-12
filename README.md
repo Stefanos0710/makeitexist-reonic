@@ -10,7 +10,7 @@ Photos + conversation from a home visit → a filled Reonic checklist, with **ev
 ```
 photos ──► photo_sorter (vision: category, slot, quality) ─┐
                                                            ├─► electrical  (vision facts → YAML rules)
-transcript / voice note ──► voice (STT + fact extraction)  ├─► roof        (tile type, pitch, asbestos, obstacles)
+transcript / voice note ──► voice (STT + fact extraction)  ├─► roof        (tile type, condition, asbestos, obstacles)
 address ──► site_geo (Maps / Solar API)                    ├─► site_geo    (area, irradiation, neighbours)
                                                            └─► voice       (wishes, timeline, ownership, hot water…)
                          all agents ──► crosscheck (agree / conflict / missing, conditions) ──► flags ──► UI

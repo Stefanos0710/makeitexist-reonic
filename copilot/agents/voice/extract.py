@@ -3,8 +3,7 @@
 - Segments are numbered [0..n) over transcript segments first, then voice notes (one segment per note).
 - Long conversations are cut into overlapping chunks that run in parallel; facts from the overlap are de-duplicated
   later by agent.decide().
-- Results are cached in out/cache/voice/<hash>.json (hash of model + prompt version + chunk text), so re-runs and
-  the demo are fast and deterministic. Offline (VOICE_OFFLINE=1 or no API key) only the cache is used."""
+- With COPILOT_CACHE=1, extraction results are reused from out/cache/voice. Offline mode only reads explicitly enabled cached results."""
 from __future__ import annotations
 
 import hashlib
@@ -115,7 +114,9 @@ def system_prompt(items: list[FlatItem]) -> tuple[str, str]:
     return SYSTEM.format(catalogue=cat), f"local-{PROMPT_VERSION}"
 
 
-def extract_all(segs: list[Segment], items: list[FlatItem], use_cache: bool = True) -> list[TranscriptFact]:
+def extract_all(segs: list[Segment], items: list[FlatItem], use_cache: bool | None = None) -> list[TranscriptFact]:
+    if use_cache is None:
+        use_cache = os.getenv("COPILOT_CACHE") == "1"
     system, _ = system_prompt(items)
     jobs = []
     for ch in chunks(segs):
@@ -131,8 +132,9 @@ def extract_all(segs: list[Segment], items: list[FlatItem], use_cache: bool = Tr
         if offline():
             return []
         facts = extract_chunk(system_, user_)
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(facts.model_dump_json(indent=1), encoding="utf-8")
+        if use_cache:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(facts.model_dump_json(indent=1), encoding="utf-8")
         return facts.facts
 
     with ThreadPoolExecutor(max_workers=6) as ex:

@@ -12,7 +12,7 @@ Every ingestion or guided-capture endpoint returns the same `batch_delta` struct
 {
   "batch_id": "batch-9f3a1c",
   "source": "photo | photos_bulk | address | transcript | voice_note | guided_step",
-  "toast_kind": "review | guide_360 | retake | alert | conflict",
+  "toast_kind": "review | retake | alert | conflict",
   "toast_title": "Roof photo · 3 fields filled",
   "toast_subtitle": "Tap to open visual review",
   "affected_item_ids": [
@@ -49,12 +49,6 @@ Every ingestion or guided-capture endpoint returns the same `batch_delta` struct
     }
   ],
   "new_conflicts": ["b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a"],
-  "capture_360": {
-    "active": true,
-    "captured_sides": ["front"],
-    "next_recommended_side": "right",
-    "ready_for_3d": false
-  },
   "finish_readiness": {
     "ready": false,
     "blocking_sections": [
@@ -83,4 +77,4 @@ Every ingestion or guided-capture endpoint returns the same `batch_delta` struct
 | `GET /api/projects/{id}/export` | Engineer Handoff JSON | Returns finalized Reonic checklist JSON, provenance metrics (`human_verified_pct`, `ai_estimated_pct`), pinned risk flags, annotated evidence links |
 
 ### Mounting Guided Capture Alongside Project Store
-`copilot/guided/api.py` already exposes `router = APIRouter(prefix="/api/guided")` with matching `batch_delta` and `finish_readiness` shapes — mount it directly onto the unified FastAPI app via `app.include_router(guided_router)` so guided flows (Electrical / Roof 360°) share the exact same Toast Stack UI!
+`copilot/guided/api.py` already exposes `router = APIRouter(prefix="/api/guided")` with matching `batch_delta` and `finish_readiness` shapes — mount it directly onto the unified FastAPI app via `app.include_router(guided_router)` so guided electrical capture shares the exact same Toast Stack UI!

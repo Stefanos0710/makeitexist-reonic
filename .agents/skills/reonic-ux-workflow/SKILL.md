@@ -5,7 +5,7 @@ description: Decided mobile-first UX baseline, Golden Rule, bottom Toast Stack i
 
 # Reonic Site Visit Copilot — Decided UX Workflow Skill
 
-Use this skill to ensure every agent output, API payload, and mobile UI interaction fits seamlessly into our team's **decided 58-frame mobile-first user journey** (`docs/demo_walkthrough_deck.html`).
+Use this skill to ensure every agent output, API payload, and mobile UI interaction fits seamlessly into our team's **decided 49-frame mobile-first user journey** (`docs/demo_walkthrough_deck.html`).
 
 ## Core Mental Model (The Golden Rule)
 
@@ -16,10 +16,9 @@ Use this skill to ensure every agent output, API payload, and mobile UI interact
 2. App **immediately returns to the Checklist Home** (never blocks with a full-screen spinner!).
 3. A **Loading Toast (`⏳ Analyzing…`)** pushes onto the top of the **bottom Toast Stack** (showing a depth count badge e.g. `2` when other unreviewed toasts are parked underneath).
 4. When the agent finishes, affected checklist rows update live with **Yellow ✓ (`ai_estimate`)** and the top toast transitions to its result state:
-   - **Normal Ready:** Navy/green (`🏠 Roof photo · 3 filled ▲`, `📍 Address · 3 filled ▲`, `🔢 Meter OCR ▲`)
-   - **360° Exterior Helper:** Sky-blue (`🧭 Outside view (1/4 angles) · Build 3D? ▲`)
-   - **Quality Failure:** Pulsing amber (`! Blurry image · Tap to retake ▲`)
-   - **Critical Alert / Conflict:** Pulsing crimson (`⚠️ Heavily outdated system ▲`, `📂 Bulk: 14 filled · ⚡ 1 Conflict ▲`)
+   - **Normal Ready:** White with a blue icon (`🏠 Roof photo · 3 filled ▲`, `📍 Address · 3 filled ▲`, `🔢 Meter OCR ▲`)
+   - **Quality Failure:** Amber icon (`! Blurry image · Tap to retake ▲`)
+   - **Critical Alert / Conflict:** Red icon (`⚠️ Heavily outdated system ▲`, `📂 Bulk: 14 filled · ⚡ 1 Conflict ▲`)
 5. User **taps the toast** → it **expands upward** into a focused **Review Sheet** showing *only* the items in that batch (`batch_delta`), sectioned by checklist part.
 6. Inside the Review Sheet, the user can:
    - **`✓ Confirm`** → marks items **Green ✓ (`confirmed_by_user`)**, clears toast from stack.
@@ -38,7 +37,7 @@ Read the reference matching your task before editing code:
 3. **Building FastAPI endpoints, `batch_delta`, or wiring `copilot/guided/api.py`?**
    → Read [`references/ui_and_api_contract.md`](references/ui_and_api_contract.md)
 4. **Need the visual frame-by-frame mockup?**
-   → Open [`docs/demo_walkthrough_deck.html`](../../../docs/demo_walkthrough_deck.html) in a browser (58 atomic mobile frames).
+   → Open [`docs/demo_walkthrough_deck.html`](../../../docs/demo_walkthrough_deck.html) in a browser (49 atomic mobile frames).
 
 ## Quick Verification Checklist (Before Pushing Any PR/Commit)
 

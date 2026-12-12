@@ -17,6 +17,7 @@ class VisitContext:
     address: str | None = None
     photo_labels: list[PhotoLabel] = field(default_factory=list)  # filled by photo_sorter, read by others
     user_overrides: dict[str, ItemResult] = field(default_factory=dict)
+    site_dossier: dict | None = None
 
 
 @dataclass

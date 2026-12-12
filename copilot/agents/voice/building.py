@@ -7,6 +7,7 @@ transcript (same rule as the checklist extraction). Missing facts stay None: the
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 from pathlib import Path
 from typing import Literal, Optional
@@ -102,11 +103,13 @@ def building_facts(transcript: dict | None, voice_notes: list[str] | None = None
         return None
     user = "\n".join(_fmt(s) for s in segs)
     cache = CACHE / (hashlib.sha256(f"{MODEL}|{VERSION}|{SYSTEM}|{user}".encode()).hexdigest()[:24] + ".json")
-    if cache.exists():
+    use_cache = os.getenv("COPILOT_CACHE") == "1"
+    if use_cache and cache.exists():
         return BuildingFacts(**json.loads(cache.read_text(encoding="utf-8")))
     if offline():
         return None
     facts = _verified(_call(user), segs)
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_text(facts.model_dump_json(indent=1), encoding="utf-8")
+    if use_cache:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(facts.model_dump_json(indent=1), encoding="utf-8")
     return facts

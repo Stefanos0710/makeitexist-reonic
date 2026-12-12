@@ -1,203 +1,175 @@
 import React, { useEffect, useId, useState } from "react";
-import {
-  Plus,
-  House,
-  MapPin,
-  ArrowRight,
-  CheckCircle,
-  Sparkle,
-  FolderOpen,
-  UserPlus,
-} from "@phosphor-icons/react";
-import { Button, IconBadge, SectionCard, StatusBadge } from "../design-system";
-import { copilotApi, type ProjectSummary, type SystemStatus } from "../api/copilotApi";
+import { CaretRight, CheckCircle, FolderOpen, House, MapPin, Plus } from "@phosphor-icons/react";
+import { Button, IconBadge, StatusBadge } from "../design-system";
+import { copilotApi, type ProjectSummary } from "../api/copilotApi";
 
 interface ProjectsScreenProps {
   onCreateCustomer: (name: string, mode: "offline" | "live") => Promise<void>;
-  onSelectVisit: (projectId: string) => void;
+  onSelectVisit: (projectId: string) => Promise<void>;
 }
 
-export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
-  onCreateCustomer,
-  onSelectVisit,
-}) => {
-  const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const [status, setStatus] = useState<SystemStatus | null>(null);
+export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer, onSelectVisit }) => {
+  const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
+  const [mode, setMode] = useState<"live" | "offline" | null>(null);
   const [creating, setCreating] = useState(false);
   const [customerName, setCustomerName] = useState("");
-  const [mode, setMode] = useState<"live" | "offline">("live");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [error, setError] = useState("");
   const nameInputId = useId();
 
   const refresh = () => {
-    copilotApi.listProjects().then(setProjects).catch(() => {});
-    copilotApi
-      .systemStatus()
-      .then((s) => {
-        setStatus(s);
-        setMode(s.default_mode);
-      })
-      .catch(() => {});
+    setLoadError("");
+    copilotApi.listProjects().then(setProjects).catch(() => setLoadError("Could not load site visits."));
+    copilotApi.systemStatus().then((status) => setMode(status.default_mode)).catch(() => setMode("live"));
   };
 
   useEffect(refresh, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim() || busy) return;
+    if (!customerName.trim() || busy || !mode) return;
     setBusy(true);
-    setError(null);
+    setError("");
     try {
       await onCreateCustomer(customerName.trim(), mode);
-      setCustomerName("");
-      setCreating(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create project");
+      setError(err instanceof Error ? err.message : "Could not create the visit.");
     } finally {
       setBusy(false);
     }
   };
 
+  const openVisit = async (id: string) => {
+    setOpening(id);
+    setError("");
+    try {
+      await onSelectVisit(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not open the visit.");
+    } finally {
+      setOpening(null);
+    }
+  };
+
   return (
-    <main className="space-y-3 px-2.5 py-3 sm:px-3.5">
-      {/* Reonic Navy Hero */}
-      <SectionCard
-        surface="navy"
-        title="Start a site visit"
-        icon={<Sparkle size={20} weight="bold" />}
-        progressText={status?.openai_configured ? "AI Ready" : "Standard"}
-      >
-        {error && (
-          <p className="mb-3 rounded-xl border-2 border-[#F8B4B4] bg-[#FEE8E8] px-3 py-2 text-xs font-extrabold wrap-anywhere text-[#991B1B]" role="alert">
-            {error}
-          </p>
-        )}
+    <main className="mx-auto grid max-w-[var(--app-width)] gap-7 px-[var(--app-gutter)] pt-8 pb-12 sm:pt-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.35fr)] lg:gap-16 lg:pt-20">
+      <section aria-labelledby="projects-title" className="min-w-0">
+        <h1 id="projects-title" className="text-[clamp(2.5rem,5.1vw,4.5rem)] leading-[0.98] font-bold tracking-[-0.06em]">
+          Customer<br className="hidden lg:block" /> site visits
+        </h1>
+        <p className="mt-3 max-w-[32ch] text-base leading-relaxed text-muted sm:mt-4 sm:text-lg">
+          Capture photos, review findings, and prepare the engineer handoff.
+        </p>
 
         {!creating ? (
           <Button
-            variant="gold"
-            size="md"
-            fullWidth
-            leftIcon={<Plus size={22} weight="bold" />}
-            onClick={() => setCreating(true)}
+            size="lg"
+            leftIcon={<Plus size={21} />}
+            onClick={() => { setError(""); setCreating(true); }}
+            className="mt-5 sm:mt-7"
           >
             Create New Customer
           </Button>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-2" onKeyDown={(e) => {
-            if (e.key === "Escape" && !busy) setCreating(false);
-          }}>
-            <label htmlFor={nameInputId} className="block text-xs font-extrabold text-[#FFC043]">
-              Customer / Family Name
-            </label>
+          <form
+            onSubmit={handleSubmit}
+            className="mt-5 space-y-3 rounded-panel border border-line bg-paper p-4 sm:mt-7"
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !busy) {
+                setCreating(false);
+                setError("");
+              }
+            }}
+          >
+            <label htmlFor={nameInputId} className="block text-sm font-semibold">Customer / family name</label>
             <input
               id={nameInputId}
               autoFocus
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               placeholder="e.g. Family Weber"
-              className="h-11 w-full rounded-xl border-2 border-[#314BC2] bg-[#13288A] px-3 text-base font-bold text-white placeholder-[#8FA4E8] outline-none focus:border-[#FFC043]"
+              className="min-h-12 w-full rounded-control border border-line bg-well px-3 text-base placeholder:text-muted"
             />
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
-              <Button
-                type="button"
-                variant="onNavyOutline"
-                size="sm"
-                disabled={busy}
-                onClick={() => setCreating(false)}
-              >
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setCreating(false); setError(""); }}>
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                variant="gold"
-                size="sm"
-                fullWidth
-                leftIcon={<UserPlus size={16} weight="bold" />}
-                disabled={!customerName.trim() || busy}
-              >
-                {busy ? "Creating…" : "Create Empty Checklist"}
+              <Button type="submit" size="sm" disabled={!customerName.trim() || busy || !mode}>
+                {busy ? "Creating…" : "Create Checklist"}
               </Button>
             </div>
           </form>
         )}
-      </SectionCard>
+        {error && <p role="alert" className="mt-3 rounded-control bg-red-soft p-3 text-sm wrap-anywhere text-red-deep">{error}</p>}
+      </section>
 
-      {/* Active Projects List */}
-      <SectionCard
-        title="Projects"
-        icon={<FolderOpen size={20} weight="bold" />}
-        iconTone="navy"
-      >
-        {projects.length === 0 ? (
-          <div className="rounded-xl border-2 border-dashed border-[#C7D4F5] bg-[#F8FAFF] p-4 text-center">
-            <p className="text-sm font-extrabold text-[#071B71]">No site visits yet</p>
+      <section aria-labelledby="project-list-title" className="min-w-0">
+        <div className="mb-3 flex items-baseline justify-between gap-3 sm:mb-4">
+          <h2 id="project-list-title" className="text-xl font-semibold tracking-tight sm:text-2xl">Projects</h2>
+          {projects && projects.length > 0 && (
+            <span className="text-sm tabular-nums text-muted">{projects.length} {projects.length === 1 ? "visit" : "visits"}</span>
+          )}
+        </div>
+        {loadError ? (
+          <div className="rounded-panel border border-line bg-paper p-4 text-sm">
+            <p role="alert" className="mb-2 text-red-deep">{loadError}</p>
+            <Button variant="outline" size="sm" onClick={refresh}>Retry</Button>
+          </div>
+        ) : projects === null ? (
+          <p role="status" className="rounded-panel border border-line bg-paper p-4 text-sm text-muted">Loading visits…</p>
+        ) : projects.length === 0 ? (
+          <div className="flex items-center gap-3 rounded-panel border border-dashed border-line-strong bg-paper p-4 sm:p-5">
+            <IconBadge><FolderOpen size={22} /></IconBadge>
+            <p className="text-sm font-medium text-muted">No site visits yet.</p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {projects.map((p) => {
-              const pct = p.total ? Math.round((p.filled / p.total) * 100) : 0;
+          <ul className="overflow-hidden rounded-panel border border-line bg-paper">
+            {projects.map((project) => {
+              const progress = project.total ? Math.round((project.filled / project.total) * 100) : 0;
               return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => onSelectVisit(p.id)}
-                  className="reonic-tactile grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border-2 border-[#C7D4F5] border-b-[4px] bg-white p-2 text-left hover:bg-[#F7F9FF] active:border-b-2"
-                >
-                  <IconBadge tone={p.finished ? "confirmed" : "softBlue"} size="sm">
-                    {p.finished ? (
-                      <CheckCircle size={18} weight="bold" />
-                    ) : (
-                      <House size={18} weight="bold" />
-                    )}
-                  </IconBadge>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="min-w-0 text-sm leading-snug font-extrabold wrap-anywhere text-[#071B71]">
-                        {p.name}
+                <li key={project.id} className="border-b border-line last:border-b-0">
+                  <button
+                    type="button"
+                    disabled={opening !== null}
+                    aria-busy={opening === project.id}
+                    onClick={() => void openVisit(project.id)}
+                    className="reonic-interactive grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3.5 text-left hover:bg-canvas focus-visible:-outline-offset-2 disabled:cursor-wait sm:gap-4 sm:px-4"
+                  >
+                    <IconBadge tone={project.finished ? "confirmed" : "neutral"}>
+                      {project.finished ? <CheckCircle size={21} /> : <House size={21} />}
+                    </IconBadge>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="text-base leading-snug font-semibold tracking-tight wrap-anywhere">{project.name}</span>
+                        {project.finished ? (
+                          <StatusBadge status="human_confirmed" compact label="Finished" />
+                        ) : project.conflicts > 0 ? (
+                          <StatusBadge status="conflict" compact label={`${project.conflicts} ${project.conflicts === 1 ? "conflict" : "conflicts"}`} />
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 flex items-start gap-1 text-[13px] leading-snug text-muted">
+                        <MapPin size={14} className="mt-0.5 shrink-0" />
+                        <span className="wrap-anywhere">{project.address || "No address pinned"}</span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-muted">
+                      <span className="w-12 text-center">
+                        <span className="block text-xs font-medium tabular-nums">{project.filled}/{project.total}</span>
+                        <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-well" aria-hidden="true">
+                          <span className={`block h-full rounded-full ${project.finished ? "bg-green" : "bg-action"}`} style={{ width: `${progress}%` }} />
+                        </span>
                       </span>
-                      {p.finished ? (
-                        <StatusBadge status="human_confirmed" compact label="Finished" />
-                      ) : p.conflicts > 0 ? (
-                        <StatusBadge
-                          status="conflict"
-                          compact
-                          label={`${p.conflicts} conflict`}
-                        />
-                      ) : p.filled > 0 ? (
-                        <StatusBadge
-                          status="ai_preliminary"
-                          compact
-                          label={`${p.filled}/${p.total}`}
-                        />
-                      ) : (
-                        <StatusBadge status="missing" compact label="Empty" />
-                      )}
+                      <CaretRight size={16} className="shrink-0" />
                     </div>
-                    <p className="mt-1 flex items-start gap-1 text-xs leading-snug font-semibold text-[#586A9C]">
-                      <MapPin size={14} weight="bold" className="shrink-0" />
-                      <span className="min-w-0 wrap-anywhere">{p.address || "No address pinned"}</span>
-                    </p>
-                    <div className="mt-1.5 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-[#E6ECFF]">
-                      <div
-                        className={`h-full rounded-full transition-all ${
-                          p.finished ? "bg-[#16A34A]" : "bg-[#13288A]"
-                        }`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <span className="inline-flex size-7 items-center justify-center rounded-lg bg-[#F2F5FC] text-[#071B71]">
-                    <ArrowRight size={15} weight="bold" />
-                  </span>
-                </button>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
-      </SectionCard>
+      </section>
     </main>
   );
 };

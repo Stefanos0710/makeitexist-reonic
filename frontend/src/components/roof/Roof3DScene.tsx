@@ -17,6 +17,7 @@ interface RegisteredSlot {
   dragPitch: number;
   visible: boolean;
   isSelected: boolean;
+  reducedMotion: boolean;
 }
 
 /**
@@ -129,8 +130,8 @@ class SharedRoof3DManager {
       }
 
       // Gentle smooth turntable sway + subtle vertical float + hover/drag offset
-      const sway = Math.sin(t * 0.85 + slot.phase) * 0.34;
-      const breath = Math.cos(t * 0.65 + slot.phase) * 0.04;
+      const sway = slot.reducedMotion ? 0 : Math.sin(t * 0.85 + slot.phase) * 0.34;
+      const breath = slot.reducedMotion ? 0 : Math.cos(t * 0.65 + slot.phase) * 0.04;
       const targetYaw = slot.baseYaw + sway + slot.hoverYaw + slot.dragYaw;
       const targetPitch = breath + slot.hoverPitch + slot.dragPitch;
 
@@ -199,21 +200,6 @@ function createStudioScene(cardId: CardId, option: string): {
   return { scene, camera, model };
 }
 
-const STAGE_BACKDROPS: Record<string, string> = {
-  "Beaver tail": "from-[#FFF3EC] to-[#FFE1D0]",
-  "Flat tile": "from-[#F1F5F9] to-[#DCE4EE]",
-  Pantile: "from-[#FFF6EB] to-[#FFE3C4]",
-  "Frankfurt pan tile": "from-[#EFF6FF] to-[#D6E6FF]",
-  Other: "from-[#F5F3FF] to-[#E6E0FA]",
-  Clean: "from-[#E6FAF2] to-[#CCF5E6]",
-  "Light moss": "from-[#FEFCE8] to-[#FDEFC2]",
-  "Heavy moss": "from-[#ECFCCB] to-[#D4F599]",
-  Excellent: "from-[#D8F9EA] to-[#EEFCF6]",
-  Good: "from-[#DCEBFF] to-[#F0F7FF]",
-  Mediocre: "from-[#FEF1C7] to-[#FFFBEB]",
-  Poor: "from-[#FEE2E2] to-[#FFF1F2]",
-};
-
 function hashPhase(key: string): number {
   let h = 0;
   for (let i = 0; i < key.length; i++) {
@@ -267,6 +253,7 @@ export const Roof3DGraphic: React.FC<Roof3DGraphicProps> = ({
       dragPitch: 0,
       visible: true,
       isSelected: selected,
+      reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     };
     slotRef.current = slot;
 
@@ -303,11 +290,9 @@ export const Roof3DGraphic: React.FC<Roof3DGraphicProps> = ({
     return <OptionIllustration cardId={cardId} option={option} className={className} />;
   }
 
-  const backdrop = STAGE_BACKDROPS[option] || "from-slate-100 to-slate-200";
-
   return (
     <div
-      className={`relative overflow-hidden rounded-xl bg-gradient-to-b ${backdrop} ${className} ${
+      className={`relative overflow-hidden rounded-control bg-well ${className} ${
         draggable ? "cursor-grab active:cursor-grabbing" : ""
       }`}
       onPointerMove={(e) => {

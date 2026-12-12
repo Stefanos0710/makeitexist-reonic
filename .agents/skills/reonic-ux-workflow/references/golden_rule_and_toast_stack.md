@@ -12,7 +12,6 @@ The Toast Stack sits anchored at the bottom-left/center of the mobile viewport, 
 type ToastKind =
   | "loading"       // ⏳ Spinner while async agent/ingest runs
   | "review"        // Normal AI autofill ready for verification (Navy/Green)
-  | "guide_360"     // Sky-blue exterior house multi-angle 360° helper (1/4 -> 4/4)
   | "retake"        // Pulsing Amber (! Blurry / glare / finger / wrong subject)
   | "alert"         // Pulsing Crimson (Outdated cabinet / Asbestos hazard)
   | "conflict";     // Pulsing Crimson (Photo vs. Transcript disagreement)
@@ -27,7 +26,6 @@ interface ToastCard {
   flags: Flag[];                   // new flags raised in this batch
   rejected_photos: string[];       // blurry / unusable photos
   conflicts: string[];             // item_ids currently in status="conflict"
-  progress_360?: { captured: ("front"|"right"|"back"|"left")[]; total: 4 };
   created_at: number;
 }
 ```

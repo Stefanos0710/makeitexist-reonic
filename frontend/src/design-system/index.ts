@@ -1,4 +1,4 @@
-export { REONIC_COLORS, ICON_DEFAULTS } from "./tokens";
+export { REONIC_SWATCHES } from "./tokens";
 export { IconBadge, type IconBadgeTone, type IconBadgeSize } from "./components/IconBadge";
 export { Button, CameraFab, type ButtonVariant, type ButtonSize, type ButtonProps } from "./components/Button";
 export { StatusBadge, ConfidenceChip, type ReviewStatus } from "./components/StatusBadge";

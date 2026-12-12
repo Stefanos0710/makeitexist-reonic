@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Record, Stop } from "@phosphor-icons/react";
 import { Button } from "../../design-system";
+import { VoiceWaveform } from "./VoiceWaveform";
 
 interface VoiceNoteButtonProps {
   busy?: boolean;
@@ -81,14 +82,24 @@ export const VoiceNoteButton: React.FC<VoiceNoteButtonProps> = ({
   };
 
   return recording ? (
-    <Button size="sm" variant="danger" leftIcon={<Stop size={16} weight="bold" />} onClick={stop}>
-      Stop · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-    </Button>
+    <div className="w-full rounded-2xl border border-red-line bg-paper p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p role="status" className="flex items-center gap-2 text-sm font-semibold text-red">
+          <span className="size-2.5 rounded-full bg-red" />
+          Recording
+        </p>
+        <span className="ml-auto pr-1 text-sm font-semibold tabular-nums text-red">
+          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+        </span>
+        <Button size="sm" variant="danger" leftIcon={<Stop size={16} />} onClick={stop}>Stop</Button>
+      </div>
+      <VoiceWaveform recording />
+    </div>
   ) : (
     <Button
       size="sm"
       variant="outline"
-      leftIcon={<Record size={16} weight="bold" />}
+      leftIcon={<Record size={16} className="text-red" />}
       onClick={start}
       disabled={busy}
     >

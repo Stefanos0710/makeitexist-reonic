@@ -62,7 +62,7 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
             size="sm"
             disabled={!exportData}
             leftIcon={
-              copied ? <Check size={16} weight="bold" /> : <Copy size={16} weight="bold" />
+              copied ? <Check size={16} weight="regular" /> : <Copy size={16} weight="regular" />
             }
             onClick={async () => {
               try {
@@ -76,7 +76,7 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
           >
             {copied ? "Copied JSON" : "Copy JSON"}
           </Button>
-          <Button variant="outline" size="sm" disabled={!exportData} leftIcon={<DownloadSimple size={16} weight="bold" />}
+          <Button variant="outline" size="sm" disabled={!exportData} leftIcon={<DownloadSimple size={16} weight="regular" />}
             onClick={download}>Download JSON</Button>
         </div>
       }
@@ -87,40 +87,40 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
           {!exportData && <Button size="sm" variant="outline" onClick={() => setRequestNumber((n) => n + 1)}>Retry</Button>}
         </div>
       )}
-      <div className="rounded-2xl border-2 border-[#9EE2B8] bg-[#E7F9EE] p-3.5">
+      <div className="rounded-2xl border border-green-line bg-green-soft p-3.5">
         <div className="flex items-center gap-2.5">
-          <CheckCircle size={22} weight="bold" className="shrink-0 text-[#16A34A]" />
+          <CheckCircle size={22} weight="regular" className="shrink-0 text-green" />
           <div>
-            <p className="text-sm font-extrabold text-[#117A37]">
+            <p className="text-sm font-semibold text-green-deep">
               {project.finished ? "Project Approved & Complete" : "Draft Handover Ready"}
             </p>
-            {exportData && <p className="text-xs font-semibold text-[#166534]">
+            {exportData && <p className="text-xs font-semibold text-green-deep">
               {metrics.filled} filled · {metrics.human_verified_pct}% human-verified · {metrics.ai_estimated_pct}% AI-estimated
             </p>}
           </div>
         </div>
       </div>
 
-      <details className="rounded-2xl border-2 border-[#1C36AD] bg-[#071B71] px-3 text-white">
-        <summary className="cursor-pointer py-3 text-xs font-extrabold text-[#FFC043]">
-          <FileCode size={16} weight="bold" className="mx-1.5 inline align-middle" />
+      <details className="rounded-2xl border border-line bg-paper px-3 text-ink">
+        <summary className="cursor-pointer py-3 text-sm font-semibold text-link">
+          <FileCode size={16} weight="regular" className="mx-1.5 inline align-middle" />
           Reonic JSON preview
         </summary>
-        <pre className="mb-3 rounded-xl bg-[#04104A] p-2.5 [overflow-wrap:anywhere] text-xs leading-relaxed whitespace-pre-wrap text-[#DCE5FF]">
+        <pre className="mb-3 rounded-xl bg-well p-3 text-xs leading-relaxed wrap-anywhere whitespace-pre-wrap text-ink">
           {jsonText || (error ? "Export unavailable" : "Loading export…")}
         </pre>
       </details>
 
-      <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3.5">
-        <p className="mb-2 text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
+      <div className="rounded-2xl border border-line bg-white p-3.5">
+        <p className="mb-2 text-sm font-semibold text-ink">
           Filled Checklist Summary ({filledItems.length})
         </p>
-        <div className="divide-y-2 divide-[#E6ECFF]">
+        <div className="divide-y divide-line">
           {filledItems.map((item) => (
             <div key={item.id} className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 py-2">
               <div className="min-w-0 flex-[1_1_10rem] [overflow-wrap:anywhere]">
-                <p className="text-xs font-bold text-[#586A9C]">{item.title}</p>
-                <p className="text-sm font-extrabold text-[#071B71]">
+                <p className="text-xs font-bold text-muted">{item.title}</p>
+                <p className="text-sm font-semibold text-ink">
                   {valueText(item)}
                 </p>
               </div>

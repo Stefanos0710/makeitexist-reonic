@@ -33,7 +33,7 @@ export const PhotoWithBoxes: React.FC<PhotoWithBoxesProps> = ({
     : []);
 
   return (
-    <figure className="min-w-0 max-w-full overflow-hidden rounded-xl border-2 border-[#C7D4F5] bg-[#04104A]/5 sm:rounded-2xl">
+    <figure className="min-w-0 max-w-full overflow-hidden rounded-xl border border-line bg-ink/5 sm:rounded-2xl">
       <div className="relative mx-auto w-full max-w-[320px] overflow-hidden">
         <img src={photoUrl(file)} alt={caption || file} className="block h-auto w-full" />
         {boxes.map((e, idx) => {
@@ -42,7 +42,7 @@ export const PhotoWithBoxes: React.FC<PhotoWithBoxesProps> = ({
             <React.Fragment key={idx}>
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute rounded-sm border-2"
+                className="pointer-events-none absolute rounded-sm border"
                 style={{
                   left: `${x0 * 100}%`,
                   top: `${y0 * 100}%`,
@@ -54,7 +54,7 @@ export const PhotoWithBoxes: React.FC<PhotoWithBoxesProps> = ({
               {e.region && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute z-10 inline-flex size-4 items-center justify-center rounded-sm text-[10px] leading-none font-extrabold"
+                  className="pointer-events-none absolute z-10 inline-flex size-4 items-center justify-center rounded-sm text-[10px] leading-none font-semibold"
                   style={{
                     ...markerStyle,
                     left: `clamp(0px, ${x0 * 100}%, calc(100% - 1rem))`,
@@ -69,7 +69,7 @@ export const PhotoWithBoxes: React.FC<PhotoWithBoxesProps> = ({
         })}
       </div>
       {(caption || regions.length > 0) && (
-        <figcaption className="space-y-1 bg-white px-2.5 py-1.5 text-[11px] leading-snug font-bold wrap-anywhere text-[#394B82]">
+        <figcaption className="space-y-1 bg-white px-2.5 py-1.5 text-[11px] leading-snug font-bold wrap-anywhere text-subtle">
           {caption && <p>{caption}</p>}
           {regions.length > 0 && (
             <ul className="flex flex-wrap gap-1.5">

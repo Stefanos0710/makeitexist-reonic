@@ -295,28 +295,48 @@ def test_stale_edit_and_invalid_birth_date_are_refused():
     assert c.post(review, json={"action": "override", "item_id": birthday["id"], "value": "1990-02-28"}).status_code == 200
 
 
-def test_exterior_capture_records_distinct_sides_and_resumes():
+def test_roof_overview_is_ingested_as_regular_photo_evidence():
     pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
-    front = "img_6rqpx36rqpx36rqp.jpg"
-    start = _ingest(pid, front)
-    assert start["capture_360"]["sides"] == {"front": front}
-    repeated = c.post(f"/api/projects/{pid}/ingest", data={
-        "demo_photos": json.dumps([front]), "side": "left",
-    }).json()
-    assert repeated["capture_360"]["sides"] == {"front": front}
-    assert repeated["upload"]["rejected"]
-    url = f"/api/projects/{pid}/capture-360"
-    assert c.post(url + "/skip").json()["capture_360"]["skipped"]
-    resumed = c.post(url + "/resume").json()
-    assert not resumed["capture_360"]["skipped"]
-    assert resumed["capture_360"]["sides"] == {"front": front}
-    for side, file in [
-        ("left", "img_lvx4omlvx4omlvx4.jpg"),
-        ("back", "img_g965f0g965f0g965.jpg"),
-        ("right", "img_qonin4qonin4qoni.jpg"),
-    ]:
-        result = c.post(f"/api/projects/{pid}/ingest", data={
-            "demo_photos": json.dumps([file]), "side": side,
-        }).json()
-        assert result["capture_360"]["sides"].get(side) == file
-    assert result["roof_insights"]["exterior_angles"] == 4
+    filename = "img_6rqpx36rqpx36rqp.jpg"
+    result = _ingest(pid, filename)
+    assert result["photos"] == [filename]
+    assert result["upload"]["accepted"] == [filename]
+    assert any(filename in json.dumps(item["value"]) for item in _items(result, "Photos of the roof surfaces"))
+    assert result["site_dossier"] is None
+
+
+def test_address_lookup_failures_preserve_the_saved_address_and_can_be_retried(monkeypatch):
+    from copilot.agents.site_geo import agent as site_geo
+    from maps_agent import dossier
+
+    monkeypatch.setattr(site_geo, "_LAST_DOSSIERS", {})
+    pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
+    url = f"/api/projects/{pid}/address"
+    saved = "Prinzregentenstraße 60, 81675 München"
+    assert c.post(url, json={"address": saved}).status_code == 200
+
+    unknown = c.post(url, json={"address": "zzzz-mobile-invalid 00000"})
+    assert unknown.status_code == 422
+    assert "Address not found" in unknown.json()["detail"]
+    assert c.get(f"/api/projects/{pid}").json()["metadata"]["address"] == saved
+
+    build_dossier = dossier.build_dossier
+    attempts = 0
+
+    async def intermittent_lookup(address):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            return {"geo": None, "geocode_status": "unavailable"}
+        return await build_dossier(address)
+
+    monkeypatch.setattr(dossier, "build_dossier", intermittent_lookup)
+    replacement = "Werner-Heisenberg-Allee 25, 80939 München"
+    unavailable = c.post(url, json={"address": replacement})
+    assert unavailable.status_code == 503
+    assert c.get(f"/api/projects/{pid}").json()["site_dossier"]["address"] == saved
+
+    retried = c.post(url, json={"address": replacement})
+    assert retried.status_code == 200
+    assert retried.json()["metadata"]["address"] == replacement
+    assert attempts == 2

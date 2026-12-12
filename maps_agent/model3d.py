@@ -197,7 +197,8 @@ async def fetch(client, arg):
     key = config.require_key("GOOGLE_MAPS_API_KEY")
     lat, lng, radius, px = _plan(geo)
     f = CACHE / f"{lat:.5f}_{lng:.5f}_{radius}_v3.json"
-    if f.exists() and time.time() - f.stat().st_mtime < TTL_S:
+    use_cache = config.cache_enabled()
+    if use_cache and f.exists() and time.time() - f.stat().st_mtime < TTL_S:
         return json.loads(f.read_text("utf-8"))
     r = await client.get(URL, params={"location.latitude": lat, "location.longitude": lng, "radiusMeters": radius, "view": "IMAGERY_LAYERS",
                                       "requiredQuality": "HIGH", "pixelSizeMeters": px, "key": key})
@@ -216,6 +217,7 @@ async def fetch(client, arg):
     base = {"w": w, "h": h, "ground_m": round(ground, 2), "invalid_share": round(invalid, 3), "max_height_m": round(float(rel.max()), 1), "pixel_m": px,
             "radius_m": radius, "center": [lat, lng], "imagery_date": d.get("imageryDate"), "quality": d.get("imageryQuality")}
     out = pack(rel, mask, rgb, ground, base, px, _hint_xy(geo, lat, lng), _segments(solar_raw, lat, lng, ground), sharp)
-    CACHE.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(out), "utf-8")
+    if use_cache:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(out), "utf-8")
     return out

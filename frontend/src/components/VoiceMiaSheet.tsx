@@ -45,6 +45,7 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
   const [tab, setTab] = useState<"voice" | "mia">("voice");
   const [note, setNote] = useState("");
   const [listening, setListening] = useState(false);
+  const [recordError, setRecordError] = useState("");
   const [mia, setMia] = useState<MiaState | null>(null);
   const [activeQ, setActiveQ] = useState<string | null>(null);
   const [miaAnswer, setMiaAnswer] = useState("");
@@ -97,10 +98,10 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
       footer={tab === "voice" && (
         <div className="flex justify-end">
           <Button
-            variant="gold"
+            variant="primary"
             size="sm"
             disabled={!note.trim()}
-            leftIcon={<PaperPlaneRight size={16} weight="bold" />}
+            leftIcon={<PaperPlaneRight size={16} weight="regular" />}
             onClick={() => {
               onSubmitVoice({ voice_note: note.trim() });
               setNote("");
@@ -113,27 +114,27 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
       )}
     >
       {/* Clean 2-tab pill switcher */}
-      <div className="flex rounded-2xl border-2 border-[#C7D4F5] bg-white p-1">
+      <div className="flex rounded-full bg-well p-1">
         <button
           type="button"
           onClick={() => setTab("voice")}
           aria-pressed={tab === "voice"}
-          className={`flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-xs font-extrabold transition ${
-            tab === "voice" ? "bg-[#071B71] text-white" : "text-[#586A9C] hover:text-[#071B71]"
+          className={`flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-semibold transition ${
+            tab === "voice" ? "bg-blue-soft text-link" : "text-muted hover:text-ink"
           }`}
         >
-          <ChatCircleText size={16} weight="bold" className="shrink-0" />
+          <ChatCircleText size={16} weight="regular" className="shrink-0" />
           <span>Voice notes</span>
         </button>
         <button
           type="button"
           onClick={() => setTab("mia")}
           aria-pressed={tab === "mia"}
-          className={`flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-xs font-extrabold transition ${
-            tab === "mia" ? "bg-[#071B71] text-white" : "text-[#586A9C] hover:text-[#071B71]"
+          className={`flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-sm font-semibold transition ${
+            tab === "mia" ? "bg-blue-soft text-link" : "text-muted hover:text-ink"
           }`}
         >
-          <PhoneCall size={16} weight="bold" className="shrink-0" />
+          <PhoneCall size={16} weight="regular" className="shrink-0" />
           <span>Mia ({mia?.questions.length ?? 0} open)</span>
         </button>
       </div>
@@ -141,8 +142,8 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
       {tab === "voice" ? (
         <>
           {/* Dictate / Type Voice Note */}
-          <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3">
-            <p className="mb-2 text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
+          <div className="rounded-2xl border border-line bg-white p-3">
+            <p className="mb-3 text-base font-semibold tracking-tight text-ink">
               Visit note
             </p>
             <div className="flex items-start gap-2">
@@ -150,13 +151,13 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                 type="button"
                 onClick={handleMic}
                 aria-label="Dictate voice note"
-                className={`reonic-tactile inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-b-[3px] ${
+                className={`reonic-interactive inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border ${
                   listening
-                    ? "border-[#A31818] bg-[#DC2626] text-white"
-                    : "border-[#04104A] bg-[#071B71] text-[#FFC043]"
+                    ? "border-red-deep bg-red text-white"
+                    : "border-line bg-well text-graphite"
                 }`}
               >
-                <Microphone size={20} weight="bold" />
+                <Microphone size={20} weight="regular" />
               </button>
               <textarea
                 ref={noteInputRef}
@@ -165,12 +166,13 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                 onChange={(e) => setNote(e.target.value)}
                 aria-label="Visit note"
                 placeholder="Type observations or customer requests…"
-                className="min-w-0 flex-1 resize-y rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] p-2.5 text-base font-semibold text-[#071B71] outline-none focus:border-[#071B71]"
+                className="min-w-0 flex-1 resize-y rounded-xl border border-line bg-well p-3 text-base text-ink outline-none focus:border-action"
               />
             </div>
 
             <div className="mt-2.5 flex flex-wrap gap-2">
               <VoiceNoteButton
+                onError={setRecordError}
                 onRecorded={(file) => {
                   onSubmitVoice({ audio: file });
                   onClose();
@@ -193,7 +195,7 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
               <Button
                 size="sm"
                 variant="outline"
-                leftIcon={<Microphone size={16} weight="bold" />}
+                leftIcon={<Microphone size={16} weight="regular" />}
                 onClick={() => audioRef.current?.click()}
               >
                 Upload audio
@@ -216,23 +218,23 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
               <Button
                 size="sm"
                 variant="outline"
-                leftIcon={<UploadSimple size={16} weight="bold" />}
+                leftIcon={<UploadSimple size={16} weight="regular" />}
                 onClick={() => jsonRef.current?.click()}
               >
                 Upload JSON
               </Button>
             </div>
+            {recordError && <p role="alert" className="mt-2 text-sm text-red-deep">{recordError}</p>}
           </div>
 
           {existingNotes.length > 0 && (
-            <div className="rounded-2xl border-2 border-[#DCE5FF] bg-white p-3">
-              <p className="mb-1 text-[11px] font-extrabold text-[#586A9C] uppercase">
-                Notes Added ({existingNotes.length})
-              </p>
-              <ul className="space-y-1 text-xs font-semibold text-[#071B71]">
-                {existingNotes.map((n, i) => (
-                  <li key={i} className="whitespace-pre-line [overflow-wrap:anywhere]">• {n}</li>
-                ))}
+            <div className="rounded-2xl border border-line bg-paper p-4">
+              <h3 className="mb-2 flex items-center gap-2 text-base font-semibold">
+                <span className="grid size-8 place-items-center rounded-full bg-teal text-white"><ChatCircleText size={17} /></span>
+                Saved notes ({existingNotes.length})
+              </h3>
+              <ul className="divide-y divide-line text-sm leading-relaxed">
+                {existingNotes.map((n, i) => <li key={i} className="py-2 wrap-anywhere whitespace-pre-line">{n}</li>)}
               </ul>
             </div>
           )}
@@ -241,16 +243,16 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
         /* MIA "BEFORE YOU LEAVE" TAB */
         <div className="space-y-3">
           {mia?.live_enabled && (
-            <div className="rounded-2xl border-2 border-[#1C36AD] bg-[#071B71] p-3 text-white">
+            <div className="rounded-2xl border border-line bg-paper p-3 text-ink">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Sparkle size={18} weight="bold" className="shrink-0 text-[#FFC043]" />
-                  <span className="text-sm font-extrabold">Live Mia call</span>
+                  <Sparkle size={18} weight="regular" className="shrink-0 text-link" />
+                  <span className="text-sm font-semibold">Live Mia call</span>
                 </div>
                 <Button
                   size="sm"
-                  variant="gold"
-                  leftIcon={<PhoneCall size={16} weight="bold" />}
+                  variant="primary"
+                  leftIcon={<PhoneCall size={16} weight="regular" />}
                   onClick={() => setShowLiveWidget((v) => !v)}
                 >
                   {showLiveWidget ? "Hide Call" : "Talk to Mia"}
@@ -260,22 +262,22 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                 <iframe
                   title="Mia Voice Assistant"
                   src={`/api/projects/${projectId}/mia/widget`}
-                  className="mt-3 block h-[clamp(12rem,44dvh,18rem)] w-full rounded-xl border-2 border-[#2A42B0] bg-[#071B71]"
+                  className="mt-3 block h-[clamp(12rem,44dvh,18rem)] w-full rounded-xl border border-line bg-well"
                   allow="microphone"
                 />
               )}
             </div>
           )}
 
-          <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3.5">
-            <p className="mb-2 text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
+          <div className="rounded-2xl border border-line bg-white p-3.5">
+            <p className="mb-3 text-base font-semibold tracking-tight text-ink">
               Prioritized Open Questions ({mia?.questions.length ?? 0})
             </p>
             <div className="space-y-2">
               {(mia?.questions ?? []).map((q, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl border-2 border-[#DCE5FF] bg-[#F8FAFF] p-2.5"
+                  className="rounded-xl border border-line bg-canvas p-2.5"
                 >
                   <button
                     type="button"
@@ -286,10 +288,10 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                     aria-expanded={activeQ === q}
                     className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 text-left"
                   >
-                    <span className="min-w-0 [overflow-wrap:anywhere] text-xs font-extrabold text-[#071B71]">
+                    <span className="min-w-0 [overflow-wrap:anywhere] text-xs font-semibold text-ink">
                       {q}
                     </span>
-                    <span className="shrink-0 rounded-lg bg-[#E6ECFF] px-2 py-0.5 text-[11px] font-extrabold text-[#13288A]">
+                    <span className="shrink-0 rounded-lg bg-blue-soft px-2 py-0.5 text-[11px] font-semibold text-link">
                       Answer
                     </span>
                   </button>
@@ -302,7 +304,7 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                         onChange={(e) => setMiaAnswer(e.target.value)}
                         aria-label="Mia answer"
                         placeholder="Type your answer…"
-                        className="h-10 min-w-0 flex-1 rounded-xl border-2 border-[#071B71] bg-white px-2.5 text-base font-semibold text-[#071B71] outline-none"
+                        className="h-10 min-w-0 flex-1 rounded-xl border border-action bg-white px-2.5 text-base font-semibold text-ink outline-none"
                       />
                       <Button
                         size="sm"
@@ -322,7 +324,7 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                 </div>
               ))}
               {(!mia || mia.questions.length === 0) && (
-                <p className="text-xs font-bold text-[#16A34A]">
+                <p className="text-xs font-bold text-green">
                   Nothing open — all Mia priority questions are resolved!
                 </p>
               )}

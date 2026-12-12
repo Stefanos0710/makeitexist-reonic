@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reonic Site Visit Copilot — Zero-Skip Mobile Storyboard (58 Frames)</title>
+  <title>Reonic Site Visit Copilot — Zero-Skip Mobile Storyboard (49 Frames)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -60,12 +60,12 @@
         <div class="w-8 h-8 rounded-xl bg-[#102A68] text-white font-black text-sm flex items-center justify-center">R</div>
         <div>
           <h1 class="text-sm font-bold leading-tight">Reonic Site Visit Copilot — Zero-Skip Mobile Storyboard</h1>
-          <p class="text-xs text-[var(--muted-foreground)]">58 atomic frames · Every tap, camera shutter, loading toast, stack change &amp; compact shown</p>
+          <p class="text-xs text-[var(--muted-foreground)]">49 atomic frames · Every tap, camera shutter, loading toast, stack change &amp; compact shown</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <span id="counter" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">1 / 58</span>
+        <span id="counter" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">1 / 49</span>
         <button onclick="prev()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--card)] border border-[var(--border)] hover:opacity-80 cursor-pointer">← Prev</button>
         <button onclick="next()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Next →</button>
       </div>
@@ -189,12 +189,11 @@
       { label: '0. Rule', start: 0 },
       { label: '1. Create (2–7)', start: 1 },
       { label: '2. Address (8–15)', start: 7 },
-      { label: '3a. Roof (16–22)', start: 15 },
-      { label: '3b. 360° 3D (23–31)', start: 22 },
-      { label: '4. Blurry & OCR (32–41)', start: 31 },
-      { label: '5. Outdated Elec (42–48)', start: 41 },
-      { label: '6. Bulk & Conflict (49–53)', start: 48 },
-      { label: '7–8. Finish & Eng (54–58)', start: 53 },
+      { label: '3. Roof (16–22)', start: 15 },
+      { label: '4. Blurry & OCR (23–32)', start: 22 },
+      { label: '5. Outdated Elec (33–39)', start: 32 },
+      { label: '6. Bulk & Conflict (40–44)', start: 39 },
+      { label: '7–8. Finish & Eng (45–49)', start: 44 },
     ];
 
     const SLIDES = [
@@ -207,7 +206,7 @@
         system: 'Every unseen, unresolved, paused, or alert AI result lives in the bottom Toast Stack. The ONLY direct non-toast modal is the Camera viewfinder (📷).',
         ui: 'Tap any toast → expands upward into its Review Dialog. Tap "⌄ Compact" (or 📷) → folds back into the bottom Toast Stack.',
         phone: `
-          ${hdr('Golden Rule · Mobile UX', '<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-black">58 Frames</span>')}
+          ${hdr('Golden Rule · Mobile UX', '<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-black">49 Frames</span>')}
           <div class="p-3.5 space-y-2.5 flex-1 overflow-y-auto">
             <div class="rounded-2xl bg-[#102A68] text-white p-3 space-y-1">
               <div class="text-[10px] font-black uppercase text-sky-300">Zero-Trap Interaction Rule</div>
@@ -669,13 +668,13 @@
           </div>`
       },
 
-      // 22. BACK ON HOME (ROOF GREEN) -> STEP BACK FOR EXTERIOR SHOT
+      // 22. BACK ON HOME (ROOF GREEN) -> READY FOR ELECTRICAL CAPTURE
       {
         owner: 'Unified Mobile UI', stack: '1 card: [📍 Address · 1 left]',
-        title: 'Home Screen: Roof Green ✓ → Ready for Exterior Shot',
-        tap: 'Consultant sees Roof planning updated to Green ✓ on Home, steps back into the yard, and prepares to capture the outside of the house.',
+        title: 'Home Screen: Roof Green ✓ → Ready for Electrical Capture',
+        tap: 'Consultant sees Roof planning updated to Green ✓ on Home and heads to the meter cabinet.',
         system: 'Address toast (1 unseen) stays quietly parked at bottom.',
-        ui: 'Consultant taps 📷 Camera FAB.',
+        ui: 'The camera stays reachable for the next photo.',
         phone: `
           ${hdr('Family Weber', stdRight)}
           <div class="p-3 space-y-2 flex-1">
@@ -685,212 +684,10 @@
             ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
           </div>
           ${stackUI([{ bg: 'bg-slate-800 text-white', left: '<div class="text-xs font-bold">📍 Address · 1 item left</div>', right: '<span class="text-[10px] font-black text-amber-300">▲</span>' }])}
-          ${fab(true, '👆 Outside House')}`
+          ${fab(true, '👆 Take a photo')}`
       },
 
-      // 23. CAMERA: WIDE OUTSIDE HOUSE VIEW -> SHUTTER
-      {
-        owner: 'Benno + Harismitha (3D)', stack: 'Paused behind Camera',
-        title: 'Camera Viewfinder: Wide Outside House → Tap Shutter',
-        tap: 'Consultant frames the entire Front facade of the house and taps Shutter.',
-        system: 'Uploads photo → photo_sorter detects whole_roof / exterior_front facade.',
-        ui: 'Immediately returns to Checklist Home.',
-        phone: cameraScreen(
-          'EXTERIOR HOUSE', 'bg-sky-500/20 text-sky-300',
-          `<svg viewBox="0 0 200 130" class="w-48 h-32"><polygon points="20,62 100,14 180,62" fill="#ea580c" stroke="#7c2d12" stroke-width="3"/><rect x="34" y="62" width="132" height="60" fill="#fffbeb" stroke="#334155" stroke-width="3"/><rect x="86" y="84" width="28" height="38" fill="#7c2d12"/><rect x="48" y="76" width="24" height="22" fill="#bae6fd" stroke="#334155" stroke-width="2"/><rect x="128" y="76" width="24" height="22" fill="#bae6fd" stroke="#334155" stroke-width="2"/></svg>`,
-          'Wide exterior view: Front facade'
-        )
-      },
-
-      // 24. HOME SCREEN -> LOADING TOAST [2]
-      {
-        owner: 'Benno + Harismitha (3D)', stack: '2 cards: [⏳ Analyzing outside photo] over [Address]',
-        title: 'Home Screen: Stack [2] — Analyzing Outside Photo…',
-        tap: 'System event. Loading toast appears on top of the stack while photo_sorter classifies the facade angle.',
-        system: 'Recognizes Front exterior view → checks how many 360° angles are captured (1/4).',
-        ui: 'Top toast transitions into the helpful 360° Capture Assistant toast.',
-        phone: `
-          ${hdr('Family Weber', stdRight)}
-          <div class="p-3 space-y-2 flex-1">
-            ${row('▸ 2. Building & scaffolding', 'Adding exterior photo…', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black animate-pulse">AI…</span>', 'border-sky-300')}
-            ${row('▸ 3. PV: Roof planning', 'Frankfurt · Light · Good', '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">Green ✓ 3/4</span>')}
-            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
-          </div>
-          ${stackUI([
-            { bg: 'bg-[#102A68] text-white', left: `<div class="flex items-center gap-2 text-xs font-black">${spin}<span>Analyzing exterior photo…</span></div><div class="text-[10px] text-sky-200">Detecting facade angle &amp; scaffolding</div>` },
-            addrPeek
-          ])}
-          ${fab(false)}`
-      },
-
-      // 25. 360° HELPER TOAST APPEARS -> TAP TOAST
-      {
-        owner: 'Benno + Harismitha (3D)', stack: '2 cards: [🧭 Outside 1/4 · Build 3D?] over [Address]',
-        title: '360° Toast Ready → Tap to Open Capture Guide',
-        tap: 'Toast turns sky-blue: "🧭 Outside view (1/4 angles) · Build 3D?". Consultant taps it!',
-        system: 'Front photo is already assigned to Scaffolding + Roof surfaces; offers optional 360° guided walk-around.',
-        ui: 'Expands upward into the 360° House Compass dialog.',
-        phone: `
-          ${hdr('Family Weber', stdRight)}
-          <div class="p-3 space-y-2 flex-1">
-            ${row('▸ 2. Building & scaffolding', 'Front scaffolding photo added', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Mixed 3/4</span>')}
-            ${row('▸ 3. PV: Roof planning', 'Tiles ✓ · 360° view 1/4', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black">360° 1/4</span>', 'border-sky-400 bg-sky-50/40')}
-            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
-          </div>
-          ${stackUI([
-            { bg: 'bg-sky-700 text-white', left: '<div class="text-xs font-black">🧭 Outside view (1/4 angles)</div><div class="text-[10px] text-sky-100">Add 3 more sides for 3D model?</div>', right: '<span class="px-2 py-1 rounded-lg bg-white text-sky-800 text-[10px] font-black">▲ Guide</span>' },
-            addrPeek
-          ], true)}
-          ${fab(false)}`
-      },
-
-      // 26. 360° COMPASS (1/4) -> TAP "CAPTURE NEXT ANGLE (RIGHT)"
-      {
-        owner: 'Benno + Harismitha (3D)', stack: 'Expanded: 360° Guide (1/4)',
-        title: '360° Compass (1/4) → Tap "Capture Next Angle (Right)"',
-        tap: 'Dialog shows top-down House Compass (✓ FRONT; NEXT: RIGHT) and helpfully suggests taking 3 more sides. Consultant taps "📷 Capture Next Angle (Right)".',
-        system: 'Launches guided Camera directly from inside the dialog (or user can tap "⌄ Compact" / "Skip 360°" anytime!).',
-        ui: 'Opens Camera with Right-Side angle overlay.',
-        phone: `
-          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
-            ${sheetTop('3D Capture Assistant', 'Outside View 360° (1 of 4)', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black">1/4</span>')}
-            <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3 flex flex-col items-center">
-              <svg viewBox="0 0 220 165" class="w-48 h-36">
-                <path d="M55 24 A72 72 0 0 1 165 24" stroke="#cbd5e1" stroke-width="10" stroke-dasharray="6 4" fill="none" stroke-linecap="round"/>
-                <path d="M188 46 A72 72 0 0 1 188 122" stroke="#0284c7" stroke-width="10" stroke-dasharray="6 4" fill="none" stroke-linecap="round"/>
-                <path d="M165 144 A72 72 0 0 1 55 144" stroke="#22c55e" stroke-width="12" fill="none" stroke-linecap="round"/>
-                <path d="M32 122 A72 72 0 0 1 32 46" stroke="#cbd5e1" stroke-width="10" stroke-dasharray="6 4" fill="none" stroke-linecap="round"/>
-                <rect x="74" y="54" width="72" height="58" rx="6" fill="#ea580c" stroke="#7c2d12" stroke-width="2.5"/>
-                <line x1="74" y1="83" x2="146" y2="83" stroke="#fed7aa" stroke-width="3"/>
-                <text x="110" y="162" text-anchor="middle" fill="#15803d" font-size="10" font-weight="900">✓ FRONT</text>
-                <text x="200" y="86" text-anchor="middle" fill="#0284c7" font-size="10" font-weight="900">NEXT</text>
-                <text x="110" y="14" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="800">BACK</text>
-                <text x="18" y="86" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="800">LEFT</text>
-              </svg>
-              <p class="text-[11px] font-bold text-slate-600 text-center mt-1">Walk around &amp; snap 3 more sides to unlock <strong>3D reconstruction</strong> &amp; auto roof pitch.</p>
-            </div>
-            <div class="flex flex-col gap-2 mt-auto">
-              <div class="tap-target py-3 rounded-2xl bg-[#1CB0F6] border-b-4 border-[#1899D6] text-white text-center text-xs font-black uppercase">📷 Capture Next Angle (Right)</div>
-              <div class="py-1.5 rounded-xl border border-slate-200 text-slate-500 text-center text-[11px] font-bold">Skip 360° (keep single photo)</div>
-            </div>
-          </div>`
-      },
-
-      // 27. CAMERA: GUIDED ANGLE 2/4 (RIGHT SIDE) -> SHUTTER
-      {
-        owner: 'Benno + Harismitha (3D)', stack: '360° Angle 2/4 Capture',
-        title: 'Camera Viewfinder (360° Mode): Right Side → Shutter',
-        tap: 'Consultant walks to the right side of the house, aligns with the guide badge "Angle 2/4 · Right", and taps Shutter.',
-        system: 'Appends angle #2 to the 360° exterior bundle.',
-        ui: 'Updates compass to 2/4 ✓ (Front + Right).',
-        phone: cameraScreen(
-          '360° ANGLE 2/4 · RIGHT', 'bg-sky-500/30 text-sky-200',
-          `<svg viewBox="0 0 200 130" class="w-48 h-32"><polygon points="35,55 100,15 165,55" fill="#c2410c" stroke="#7c2d12" stroke-width="3"/><rect x="45" y="55" width="110" height="65" fill="#fef3c7" stroke="#334155" stroke-width="3"/><rect x="85" y="72" width="30" height="24" fill="#bae6fd" stroke="#334155" stroke-width="2"/></svg>`,
-          'Gable side view · Angle 2 of 4'
-        )
-      },
-
-      // 28. COMPASS AT 2/4 -> SNAP BACK & LEFT (OR COMPACT ANYTIME!)
-      {
-        owner: 'Benno + Harismitha (3D)', stack: 'Expanded: 360° (2/4) — compactable!',
-        title: 'Compass at 2/4 ✓ → Capture Back & Left (or ⌄ Compact)',
-        tap: 'Compass highlights ✓ FRONT + ✓ RIGHT. User taps "📷 Capture Back (3/4)" and then Left (4/4) — or could tap ⌄ Compact to pause anytime!',
-        system: 'Each side is saved incrementally; abandoning mid-walk parks "🧭 360° (2/4)" in the Toast Stack.',
-        ui: 'After snapping Back & Left, all 4 sides upload for 3D reconstruction.',
-        phone: `
-          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
-            ${sheetTop('3D Capture Assistant', 'Outside View 360° (2 of 4)', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black">2/4</span>')}
-            <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3 flex flex-col items-center">
-              <svg viewBox="0 0 220 165" class="w-48 h-36">
-                <path d="M55 24 A72 72 0 0 1 165 24" stroke="#0284c7" stroke-width="10" stroke-dasharray="6 4" fill="none" stroke-linecap="round"/>
-                <path d="M188 46 A72 72 0 0 1 188 122" stroke="#22c55e" stroke-width="12" fill="none" stroke-linecap="round"/>
-                <path d="M165 144 A72 72 0 0 1 55 144" stroke="#22c55e" stroke-width="12" fill="none" stroke-linecap="round"/>
-                <path d="M32 122 A72 72 0 0 1 32 46" stroke="#cbd5e1" stroke-width="10" stroke-dasharray="6 4" fill="none" stroke-linecap="round"/>
-                <rect x="74" y="54" width="72" height="58" rx="6" fill="#ea580c" stroke="#7c2d12" stroke-width="2.5"/>
-                <line x1="74" y1="83" x2="146" y2="83" stroke="#fed7aa" stroke-width="3"/>
-                <text x="110" y="162" text-anchor="middle" fill="#15803d" font-size="10" font-weight="900">✓ FRONT</text>
-                <text x="200" y="86" text-anchor="middle" fill="#15803d" font-size="10" font-weight="900">✓ R</text>
-                <text x="110" y="14" text-anchor="middle" fill="#0284c7" font-size="10" font-weight="900">NEXT: BACK</text>
-                <text x="18" y="86" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="800">LEFT</text>
-              </svg>
-              <div class="text-[10px] font-bold text-slate-500">Need to stop? Tap ⌄ Compact to resume 360° later.</div>
-            </div>
-            <div class="tap-target mt-auto py-3 rounded-2xl bg-[#1CB0F6] border-b-4 border-[#1899D6] text-white text-center text-xs font-black uppercase">📷 Capture Back (3/4) &amp; Left (4/4)</div>
-          </div>`
-      },
-
-      // 29. HOME SCREEN: LOADING TOAST "RECONSTRUCTING 3D MODEL (4/4)..."
-      {
-        owner: 'Harismitha (3D Roof)', stack: '2 cards: [⏳ Building 3D View…] over [Address]',
-        title: '4/4 Snapped → Home Toast: "Building 3D Outside View…"',
-        tap: 'After snapping the 4th side, app returns to Home while Harismitha’s 3D reconstruction runs in background.',
-        system: 'Computes 3D roof geometry & pitch (28°), attaches all 4 scaffolding photos, ticks "different angles".',
-        ui: 'Toast flips to "🧊 3D Outside View & Pitch Ready ▲".',
-        phone: `
-          ${hdr('Family Weber', stdRight)}
-          <div class="p-3 space-y-2 flex-1">
-            ${row('▸ 2. Building & scaffolding', 'Attaching 4 scaffolding sides…', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black animate-pulse">3D…</span>', 'border-sky-300')}
-            ${row('▸ 3. PV: Roof planning', 'Estimating 3D roof pitch…', '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-black animate-pulse">3D…</span>', 'border-sky-300')}
-            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
-          </div>
-          ${stackUI([
-            { bg: 'bg-sky-700 text-white', left: `<div class="flex items-center gap-2 text-xs font-black">${spin}<span>Building 3D Outside View…</span></div><div class="text-[10px] text-sky-100">4/4 angles captured · Estimating pitch</div>` },
-            addrPeek
-          ])}
-          ${fab(false)}`
-      },
-
-      // 30. 3D READY TOAST -> TAP TOAST TO VIEW 3D RESULT
-      {
-        owner: 'Harismitha (3D Roof)', stack: '2 cards: [🧊 3D View Ready] over [Address]',
-        title: '3D Ready Toast → Tap to Open 3D Preview & Pitch',
-        tap: 'Top toast flips to "🧊 3D View ready · Roof pitch 28° ▲". Consultant taps it!',
-        system: 'Returns 3D preview payload + Roof pitch (Yellow ✓) + 4-side Scaffolding photos.',
-        ui: 'Expands upward into the 3D Result Review Dialog.',
-        phone: `
-          ${hdr('Family Weber', stdRight)}
-          <div class="p-3 space-y-2 flex-1">
-            ${row('▸ 2. Building & scaffolding', 'All 4 scaffolding sides added', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Mixed 4/4</span>')}
-            ${row('▸ 3. PV: Roof planning', 'Frankfurt · 28° pitch (AI)', '<span class="px-2 py-0.5 rounded-full bg-amber-300 text-amber-950 text-[10px] font-black">Yellow ✓ 4/4</span>', 'border-amber-400')}
-            ${row('▸ 4. PV: Meter cabinet', '', '<span class="text-xs font-bold text-slate-400">○ 0/4</span>')}
-          </div>
-          ${stackUI([
-            { bg: 'bg-sky-700 text-white', left: '<div class="text-xs font-black">🧊 3D Outside View Ready</div><div class="text-[10px] text-sky-100">Roof pitch: 28° · 4/4 angles ✓</div>', right: '<span class="px-2 py-1 rounded-lg bg-[#58CC02] text-white text-[10px] font-black">▲ View</span>' },
-            addrPeek
-          ], true)}
-          ${fab(false)}`
-      },
-
-      // 31. 3D RESULT DIALOG -> TAP CONFIRM -> TOAST CLEARS
-      {
-        owner: 'Harismitha (3D) + Benno', stack: 'Expanded: 3D View → Clears on Confirm',
-        title: '3D Preview Dialog → Tap "✓ Confirm All"',
-        tap: 'Consultant inspects the 3D isometric model, verifies 28° pitch + 4-side scaffolding photos, and taps "✓ Confirm All".',
-        system: 'Marks Roof pitch & Scaffolding photos Green ✓; clears 360° toast from stack.',
-        ui: 'Returns to Home (Stack back to [1]). Consultant walks into basement!',
-        phone: `
-          <div class="flex-1 bg-white flex flex-col p-3.5 space-y-2.5">
-            ${sheetTop('360° Outside View Complete', '3D Reconstruction Ready', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">4/4 ✓</span>')}
-            <div class="rounded-2xl bg-[#0F172A] text-white p-3 flex flex-col items-center">
-              <svg viewBox="0 0 220 110" class="w-48 h-24">
-                <polygon points="110,12 180,46 110,72 40,46" fill="#ea580c" stroke="#fdba74" stroke-width="2"/>
-                <polygon points="40,46 110,72 110,102 40,76" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
-                <polygon points="180,46 110,72 110,102 180,76" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
-                <rect x="122" y="14" width="48" height="18" rx="6" fill="#0284c7"/>
-                <text x="146" y="26" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">28° pitch</text>
-              </svg>
-              <div class="text-[10px] font-bold text-sky-300">Front ✓ · Right ✓ · Back ✓ · Left ✓</div>
-            </div>
-            ${row('Roof pitch (3D)', '28° · 89% confidence', '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] font-black">Yellow ✓</span>')}
-            ${row('Scaffolding + Angle check', '4 sides · Multiple angles ✓', '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Passed ✓</span>')}
-            <div class="flex gap-2 mt-auto pt-1">
-              <div class="tap-target flex-1 py-2.5 rounded-xl bg-[#58CC02] border-b-4 border-[#46A302] text-white text-center text-xs font-black uppercase">✓ Confirm All</div>
-              <div class="px-3 py-2.5 rounded-xl border-2 border-slate-200 text-slate-500 text-xs font-black">✕</div>
-            </div>
-          </div>`
-      },
-
-      // 32. WALK INTO BASEMENT -> TAP CAMERA FAB
+      // 23. WALK INTO BASEMENT -> TAP CAMERA FAB
       {
         owner: 'Donghyun (electrical)', stack: '1 card: [📍 Address · 1 left]',
         title: 'Walk Into Basement → Tap 📷 Camera FAB',
@@ -909,7 +706,7 @@
           ${fab(true, '👆 Snap Meter')}`
       },
 
-      // 33. CAMERA: BASEMENT SHOT #1 (BLURRY + FLASH GLARE!) -> SHUTTER
+      // 24. CAMERA: BASEMENT SHOT #1 (BLURRY + FLASH GLARE!) -> SHUTTER
       {
         owner: 'Donghyun (electrical)', stack: 'Paused behind Camera',
         title: 'Camera Viewfinder (Basement Shot #1): Glared Meter → Shutter',
@@ -926,7 +723,7 @@
         )
       },
 
-      // 34. HOME SCREEN: STACK [2] LOADING ("ANALYZING IMAGE...")
+      // 25. HOME SCREEN: STACK [2] LOADING ("ANALYZING IMAGE...")
       {
         owner: 'Donghyun (electrical)', stack: '2 cards: [⏳ Analyzing image…] over [Address]',
         title: 'Home Screen: Stack [2] — "Analyzing Image…"',
@@ -946,7 +743,7 @@
           ${fab(false)}`
       },
 
-      // 35. TOAST FLIPS TO AMBER "! BLURRY IMAGE" -> TAP TOAST
+      // 26. TOAST FLIPS TO AMBER "! BLURRY IMAGE" -> TAP TOAST
       {
         owner: 'Donghyun (electrical)', stack: '2 cards: [! Blurry image] over [Address]',
         title: 'Toast Turns Amber: "! Blurry Image" → Tap Toast',
@@ -966,7 +763,7 @@
           ${fab(false)}`
       },
 
-      // 36. BLURRY DIALOG -> TAP "RETAKE PHOTO"
+      // 27. BLURRY DIALOG -> TAP "RETAKE PHOTO"
       {
         owner: 'Donghyun (electrical)', stack: 'Expanded: ! Blurry image',
         title: 'Blurry Dialog: "Too Blurry — Please Retake" → Tap Retake',
@@ -986,7 +783,7 @@
           </div>`
       },
 
-      // 37. CAMERA RETAKE (SHARP LCD) -> SHUTTER
+      // 28. CAMERA RETAKE (SHARP LCD) -> SHUTTER
       {
         owner: 'Donghyun (electrical)', stack: 'Paused behind Camera (Retake)',
         title: 'Camera Retake: Sharp Meter LCD → Tap Shutter',
@@ -1004,7 +801,7 @@
         )
       },
 
-      // 38. HOME SCREEN: LOADING TOAST ("ANALYZING RETAKE...")
+      // 29. HOME SCREEN: LOADING TOAST ("ANALYZING RETAKE...")
       {
         owner: 'Donghyun (electrical)', stack: '2 cards: [⏳ Analyzing retake…] over [Address]',
         title: 'Home Screen: Stack [2] — "Analyzing Retake…"',
@@ -1024,7 +821,7 @@
           ${fab(false)}`
       },
 
-      // 39. OCR TOAST READY -> TAP TOAST
+      // 30. OCR TOAST READY -> TAP TOAST
       {
         owner: 'Donghyun (electrical)', stack: '2 cards: [🔢 Meter OCR Ready] over [Address]',
         title: 'OCR Toast Ready → Tap Toast to Verify ID',
@@ -1044,7 +841,7 @@
           ${fab(false)}`
       },
 
-      // 40. OCR DIALOG OPENS (RAW OCR 1EMH00483127) -> TAP TEXT FIELD
+      // 31. OCR DIALOG OPENS (RAW OCR 1EMH00483127) -> TAP TEXT FIELD
       {
         owner: 'Donghyun (electrical)', stack: 'Expanded: Meter OCR (Unedited)',
         title: 'OCR Dialog Opens: Autofilled "1EMH00483127" → Tap to Fix',
@@ -1067,7 +864,7 @@
           </div>`
       },
 
-      // 41. FIX 1 DIGIT (7 -> 8) -> TAP "CONFIRM EDIT"
+      // 32. FIX 1 DIGIT (7 -> 8) -> TAP "CONFIRM EDIT"
       {
         owner: 'Donghyun (electrical)', stack: 'Expanded: Meter OCR → Clears on Confirm',
         title: 'Correct 1 Digit (7 → 8) → Tap "Confirm Edit"',
@@ -1090,7 +887,7 @@
           </div>`
       },
 
-      // 42. BACK ON HOME -> TAP CAMERA FAB FOR OPEN METER CABINET
+      // 33. BACK ON HOME -> TAP CAMERA FAB FOR OPEN METER CABINET
       {
         owner: 'Donghyun (electrical)', stack: '1 card: [📍 Address · 1 left]',
         title: 'Still in Basement → Tap 📷 for Open Meter Cabinet',
@@ -1108,7 +905,7 @@
           ${fab(true, '👆 Open Cabinet')}`
       },
 
-      // 43. CAMERA: OPEN WOODEN METER CABINET -> SHUTTER
+      // 34. CAMERA: OPEN WOODEN METER CABINET -> SHUTTER
       {
         owner: 'Donghyun (electrical)', stack: 'Paused behind Camera',
         title: 'Camera Viewfinder: Old Wooden Cabinet → Tap Shutter',
@@ -1125,7 +922,7 @@
         )
       },
 
-      // 44. HOME SCREEN: STACK [2] LOADING ("ANALYZING CABINET...")
+      // 35. HOME SCREEN: STACK [2] LOADING ("ANALYZING CABINET...")
       {
         owner: 'Donghyun (YAML Rules)', stack: '2 cards: [⏳ Analyzing cabinet…] over [Address]',
         title: 'Home Screen: Stack [2] — "Analyzing Electrical Cabinet…"',
@@ -1145,7 +942,7 @@
           ${fab(false)}`
       },
 
-      // 45. CRIMSON ALERT TOAST APPEARS -> TAP TOAST
+      // 36. CRIMSON ALERT TOAST APPEARS -> TAP TOAST
       {
         owner: 'Donghyun (YAML Rules)', stack: '2 cards: [⚠️ Outdated System] over [Address]',
         title: 'Crimson Alert Toast on Stack [2] → Tap to Open',
@@ -1165,7 +962,7 @@
           ${fab(false)}`
       },
 
-      // 46. OUTDATED CALLOUT DIALOG -> TAP "?" ICON
+      // 37. OUTDATED CALLOUT DIALOG -> TAP "?" ICON
       {
         owner: 'Donghyun (YAML Rules)', stack: 'Expanded: ⚠️ Outdated System',
         title: 'Big Compatibility Callout → Tap "?" to Expand Details',
@@ -1191,7 +988,7 @@
           </div>`
       },
 
-      // 47. "?" EXPANDED -> TAP "+ ADD TO FURTHER NOTES ON ELECTRICITY"
+      // 38. "?" EXPANDED -> TAP "+ ADD TO FURTHER NOTES ON ELECTRICITY"
       {
         owner: 'Donghyun (YAML Rules)', stack: 'Expanded: ⚠️ Outdated System',
         title: '"?" Expanded → Tap "+ Add to Further Notes"',
@@ -1214,7 +1011,7 @@
           </div>`
       },
 
-      // 48. NOTE APPENDED -> TAP "CONFIRM & CLOSE" -> TOAST CLEARS
+      // 39. NOTE APPENDED -> TAP "CONFIRM & CLOSE" -> TOAST CLEARS
       {
         owner: 'Donghyun (YAML Rules)', stack: 'Expanded → Clears on Confirm',
         title: 'Note Appended → Tap "✓ Confirm & Close"',
@@ -1234,7 +1031,7 @@
           </div>`
       },
 
-      // 49. BACK HOME -> TAP BATCH UPLOAD BUTTON (📂)
+      // 40. BACK HOME -> TAP BATCH UPLOAD BUTTON (📂)
       {
         owner: 'Harismitha (voice) + All', stack: '1 card: [📍 Address · 1 left]',
         title: 'Back Home: Tap 📂 Batch Upload Button',
@@ -1253,7 +1050,7 @@
           ${fab(false, '👆 Batch Upload', true, true)}`
       },
 
-      // 50. BATCH SHEET -> SELECT TRANSCRIPT + 20 PHOTOS -> TAP PROCESS
+      // 41. BATCH SHEET -> SELECT TRANSCRIPT + 20 PHOTOS -> TAP PROCESS
       {
         owner: 'Harismitha (voice) + All', stack: 'Queuing Bulk Toast',
         title: 'Select Transcript + 20 Photos → Tap "Upload & Route"',
@@ -1275,7 +1072,7 @@
           </div>`
       },
 
-      // 51. HOME SCREEN: BULK LOADING TOAST -> RESOLVES WITH CONFLICT -> TAP TOAST
+      // 42. HOME SCREEN: BULK LOADING TOAST -> RESOLVES WITH CONFLICT -> TAP TOAST
       {
         owner: 'Harismitha + crosscheck.py', stack: '2 cards: [📂 14 filled · ⚡ 1 Conflict] over [Address]',
         title: 'Bulk Routing Complete → Tap Red Conflict Toast',
@@ -1297,7 +1094,7 @@
           ${fab(false)}`
       },
 
-      // 52. BULK DIALOG -> TAP CONFLICT ROW TO EXPAND
+      // 43. BULK DIALOG -> TAP CONFLICT ROW TO EXPAND
       {
         owner: 'crosscheck.py + UI', stack: 'Expanded: Bulk Review (1 Conflict)',
         title: 'Bulk Review Dialog → Tap Conflict Row to Expand',
@@ -1321,7 +1118,7 @@
           </div>`
       },
 
-      // 53. EXPANDED CONFLICT -> TAP "STORAGE TANK" -> CLOSE DIALOG
+      // 44. EXPANDED CONFLICT -> TAP "STORAGE TANK" -> CLOSE DIALOG
       {
         owner: 'crosscheck.py + UI', stack: 'Expanded: Conflict Resolved → Clears Toast',
         title: 'Expanded Conflict → Tap "Storage Tank" & Close',
@@ -1348,7 +1145,7 @@
           </div>`
       },
 
-      // 54. HOME OVERVIEW (MIXED GREEN / YELLOW / 1 MISSING) -> TAP "FINISH"
+      // 45. HOME OVERVIEW (MIXED GREEN / YELLOW / 1 MISSING) -> TAP "FINISH"
       {
         owner: 'Unified Mobile UI', stack: '1 card: [Address · 1 Yellow AI] (Allowed!)',
         title: 'Overview: Mixed Green + Yellow + 1 Unfilled → Tap "Finish"',
@@ -1368,7 +1165,7 @@
           ${fab(false)}`
       },
 
-      // 55. RED "!" POPS UP ON SECTION 5 -> TAP "!" SECTION
+      // 46. RED "!" POPS UP ON SECTION 5 -> TAP "!" SECTION
       {
         owner: 'Unified Mobile UI + Backend Gate', stack: 'Finish Gate Alert',
         title: 'Red "!" Appears Over Missing Section → Tap It',
@@ -1396,7 +1193,7 @@
           ${fab(false)}`
       },
 
-      // 56. TYPE "82 CM X 195 CM" & SAVE
+      // 47. TYPE "82 CM X 195 CM" & SAVE
       {
         owner: 'Unified Mobile UI', stack: 'Clearing Last Gap',
         title: 'Fill Missing Passage Width ("82 × 195 cm") & Save',
@@ -1419,7 +1216,7 @@
           ${fab(false)}`
       },
 
-      // 57. TAP "FINISH" AGAIN -> GREEN CHECKMARK NEXT TO PROJECT NAME!
+      // 48. TAP "FINISH" AGAIN -> GREEN CHECKMARK NEXT TO PROJECT NAME!
       {
         owner: 'Unified Mobile UI', stack: '0 blockers · Ready!',
         title: 'Tap "Finish" Again → Green ✓ Appears Next to Project Name!',
@@ -1440,7 +1237,7 @@
           </div>`
       },
 
-      // 58. ENGINEER HANDOFF OVERVIEW + EXPORT JSON
+      // 49. ENGINEER HANDOFF OVERVIEW + EXPORT JSON
       {
         owner: 'Unified UI + Aditya (Eval/Pitch)', stack: 'Completed ✓',
         title: 'Finished ("Family Weber ✓") → Engineer Overview & JSON',
@@ -1459,7 +1256,7 @@
               ⚠️ <strong>Outdated Meter Cabinet:</strong> Wooden board + screw fuses — include €3,500 replacement in quote.
             </div>
             <div class="rounded-xl bg-white border border-slate-200 divide-y divide-slate-100 text-[11px]">
-              <div class="px-3 py-1.5 flex justify-between"><span class="text-slate-500 font-bold">Tile + Pitch</span><span class="font-black">Frankfurt · 28° <span class="text-emerald-600">📷3D✓</span></span></div>
+              <div class="px-3 py-1.5 flex justify-between"><span class="text-slate-500 font-bold">Tile + Pitch</span><span class="font-black">Frankfurt · 28° <span class="text-emerald-600">📍 Maps</span></span></div>
               <div class="px-3 py-1.5 flex justify-between"><span class="text-slate-500 font-bold">Meter ID</span><span class="font-mono font-black">1EMH00483128 <span class="text-sky-600">✎✓</span></span></div>
               <div class="px-3 py-1.5 flex justify-between"><span class="text-slate-500 font-bold">Hot water</span><span class="font-black">Storage tank <span class="text-emerald-600">⚡✓</span></span></div>
               <div class="px-3 py-1.5 flex justify-between"><span class="text-slate-500 font-bold">Passage</span><span class="font-black">82 × 195 cm <span class="text-emerald-600">✓</span></span></div>

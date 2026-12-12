@@ -18,6 +18,8 @@ import {
   type LenaSession,
 } from "../api/copilotApi";
 
+import { VoiceWaveform } from "./voice/VoiceWaveform";
+
 interface SendLenaSheetProps {
   open: boolean;
   projectId: string;
@@ -338,17 +340,17 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
             <Button
               variant="danger"
               size="sm"
-              leftIcon={<PhoneDisconnect size={16} weight="bold" />}
+              leftIcon={<PhoneDisconnect size={16} weight="regular" />}
               onClick={endLiveCall}
             >
               End call & apply
             </Button>
           ) : (
             <Button
-              variant="gold"
+              variant="primary"
               size="sm"
               disabled={answeredList.length === 0}
-              leftIcon={<PaperPlaneRight size={16} weight="bold" />}
+              leftIcon={<PaperPlaneRight size={16} weight="regular" />}
               onClick={submitLocalConversation}
             >
               {answeredList.length > 0 ? `Apply ${answeredList.length} & verify` : "Apply answers"}
@@ -358,25 +360,25 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
       }
     >
       {error && (
-        <div role="alert" className="rounded-xl border-2 border-[#DC2626] bg-[#FEE8E8] px-3 py-2 [overflow-wrap:anywhere] text-xs font-extrabold text-[#991B1B]">
+        <div role="alert" className="rounded-xl border border-red bg-red-soft px-3 py-2 [overflow-wrap:anywhere] text-xs font-semibold text-red-deep">
           {error}
         </div>
       )}
 
       {/* Conversational Lena Voice Call Panel */}
-      <div className="rounded-2xl border-2 border-[#1C36AD] bg-[#071B71] p-3 text-white">
+      <div className="rounded-panel border border-line bg-well p-3 text-ink sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-2">
             <div
               ref={orb}
-              className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-[#FFC043] transition-transform ${
-                speaking ? "scale-105 bg-[#FFC043] text-[#071B71]" : "bg-[#13288A] text-[#FFC043]"
+              className={`flex size-9 shrink-0 items-center justify-center rounded-full transition-transform ${
+                speaking ? "bg-link text-white" : "bg-graphite text-white"
               }`}
             >
-              <Sparkle size={18} weight="bold" />
+              <Sparkle size={18} weight="regular" />
             </div>
             <div>
-              <p className="text-sm font-extrabold">
+              <p className="text-sm font-semibold">
                 {callState === "connecting"
                   ? "Calling Lena…"
                   : speaking
@@ -385,7 +387,7 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
                   ? "Listening to your answer…"
                   : `Lena · ${openItems.length} open item${openItems.length === 1 ? "" : "s"}`}
               </p>
-              <p className="text-[11px] font-semibold text-[#B7C6F5]">
+              <p className="text-xs text-muted">
                 {session?.live_enabled
                   ? "Live voice session"
                   : "Answer by voice or text"}
@@ -403,9 +405,9 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
                   conv.current?.setMicMuted(next);
                 }}
                 aria-label="Toggle microphone mute"
-                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-xl border border-[#314BC2] bg-[#13288A] text-[#FFC043]"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-xl border border-line bg-paper text-graphite"
               >
-                {muted ? <MicrophoneSlash size={16} weight="bold" /> : <Microphone size={16} weight="bold" />}
+                {muted ? <MicrophoneSlash size={16} weight="regular" /> : <Microphone size={16} weight="regular" />}
               </button>
             ) : (
               <button
@@ -416,28 +418,30 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
                   if (!next && "speechSynthesis" in window) window.speechSynthesis.cancel();
                 }}
                 aria-label="Toggle Lena voice output"
-                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-xl border border-[#314BC2] bg-[#13288A] text-[#FFC043]"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-xl border border-line bg-paper text-graphite"
               >
-                {voiceOn ? <SpeakerHigh size={16} weight="bold" /> : <SpeakerSlash size={16} weight="bold" />}
+                {voiceOn ? <SpeakerHigh size={16} weight="regular" /> : <SpeakerSlash size={16} weight="regular" />}
               </button>
             )}
             <button
               type="button"
               onClick={() => setLang((l) => (l === "en" ? "de" : "en"))}
               aria-label={lang === "en" ? "Switch to German" : "Switch to English"}
-              className="size-10 cursor-pointer rounded-xl border border-[#314BC2] bg-[#13288A] text-xs font-extrabold text-[#FFC043]"
+              className="size-10 cursor-pointer rounded-xl border border-line bg-paper text-xs font-semibold text-graphite"
             >
               {lang.toUpperCase()}
             </button>
           </div>
         </div>
 
+        {(speaking || listening) && <VoiceWaveform recording={listening} />}
+
         {/* Live Conversational Transcript */}
         {lines.length > 0 && (
-          <div className="mt-2 space-y-1.5 rounded-xl bg-[#04104A] p-2.5 [overflow-wrap:anywhere] text-xs leading-relaxed">
+          <div className="mt-3 divide-y divide-line rounded-xl border border-line bg-paper px-3 text-sm leading-relaxed wrap-anywhere">
             {lines.map((l, idx) => (
-              <p key={idx} className={l.who === "agent" ? "font-bold text-[#FFC043]" : "text-white"}>
-                <span className="uppercase">{l.who === "agent" ? "Lena: " : "You: "}</span>
+              <p key={idx} className="py-2">
+                <span className="mr-2 font-semibold text-link">{l.who === "agent" ? "Lena" : "You"}</span>
                 {l.text}
               </p>
             ))}
@@ -464,11 +468,11 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
               }}
               aria-label="Reply to Lena"
               placeholder="Type a reply…"
-              className="h-10 min-w-0 flex-1 rounded-xl border border-[#314BC2] bg-[#04104A] px-2 text-base font-semibold text-white placeholder-[#8FA4E8] outline-none focus:border-[#FFC043]"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-paper px-2 text-base placeholder:text-muted"
             />
             <Button
               size="sm"
-              variant="gold"
+              variant="primary"
               disabled={!textDraft.trim()}
               onClick={() => {
                 const msg = textDraft.trim();
@@ -487,32 +491,32 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
       {/* Turn-by-turn interactive answer card when running in-app follow-up */}
       {!session?.live_enabled && currentItem && (
         <div
-          className={`rounded-2xl border-2 p-3 ${
+          className={`rounded-2xl border p-3 ${
             currentItem.status === "conflict"
-              ? "border-[#F8B4B4] bg-[#FFF5F5]"
-              : "border-[#93C5FD] bg-[#EFF6FF]"
+              ? "border-red-line bg-red-soft"
+              : "border-blue-line bg-blue-soft"
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold tracking-wider text-[#1D4ED8] uppercase">
+            <span className="text-[11px] font-semibold tracking-wider text-link uppercase">
               Question {turnIdx + 1} of {openItems.length}
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
                 currentItem.status === "conflict"
-                  ? "bg-[#FEE8E8] text-[#B91C1C]"
-                  : "bg-[#DBEAFE] text-[#1D4ED8]"
+                  ? "bg-red-soft text-red-deep"
+                  : "bg-blue-soft text-link"
               }`}
             >
               {currentItem.status === "conflict" ? "Conflict" : "Missing"}
             </span>
           </div>
 
-          <p className="mt-1.5 [overflow-wrap:anywhere] text-sm font-extrabold text-[#071B71]">{currentItem.title}</p>
+          <p className="mt-1.5 [overflow-wrap:anywhere] text-sm font-semibold text-ink">{currentItem.title}</p>
 
           {currentItem.status === "conflict" && currentItem.note && (
-            <p className="mt-1 flex items-start gap-1 text-xs font-semibold text-[#B91C1C]">
-              <WarningCircle size={13} weight="bold" className="mt-0.5 shrink-0" />
+            <p className="mt-1 flex items-start gap-1 text-xs font-semibold text-red-deep">
+              <WarningCircle size={13} weight="regular" className="mt-0.5 shrink-0" />
               <span className="min-w-0 [overflow-wrap:anywhere]">{currentItem.note}</span>
             </p>
           )}
@@ -538,13 +542,13 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
               type="button"
               onClick={dictateCurrent}
               aria-label="Speak answer"
-              className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 ${
+              className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border ${
                 listening
-                  ? "border-[#A31818] bg-[#DC2626] text-white"
-                  : "border-[#60A5FA] bg-white text-[#1D4ED8]"
+                  ? "border-red-deep bg-red text-white"
+                  : "border-blue-line bg-white text-link"
               }`}
             >
-              <Microphone size={18} weight="bold" />
+              <Microphone size={18} weight="regular" />
             </button>
             <input
               value={textDraft}
@@ -554,7 +558,7 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
               }}
               aria-label="Answer Lena’s question"
               placeholder="Type an answer…"
-              className="h-10 min-w-0 flex-1 rounded-xl border-2 border-[#93C5FD] bg-white px-2 text-base font-semibold text-[#071B71] outline-none focus:border-[#1D4ED8]"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-blue-line bg-white px-2 text-base font-semibold text-ink outline-none focus:border-link"
             />
             {textDraft.trim() ? (
               <Button size="sm" variant="primary" onClick={() => advanceLocalTurn(textDraft)}>
@@ -564,7 +568,7 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
               <Button
                 size="sm"
                 variant="outline"
-                rightIcon={<ArrowRight size={14} weight="bold" />}
+                rightIcon={<ArrowRight size={14} weight="regular" />}
                 onClick={() => advanceLocalTurn(undefined)}
               >
                 Skip

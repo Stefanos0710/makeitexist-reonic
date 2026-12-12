@@ -53,7 +53,6 @@ export interface RoofSubInsight {
 export interface RoofInsights {
   tile_item_id: string | null;
   tile_value: string | null;
-  exterior_angles: number;
   asbestos_suspected: boolean;
   defects: string[];
   obstacles: string[];
@@ -114,9 +113,6 @@ export interface FinishReadiness {
   }[];
 }
 
-export const EXTERIOR_SIDES = ["front", "left", "back", "right"] as const;
-export type ExteriorSide = (typeof EXTERIOR_SIDES)[number];
-
 export interface PhotoLabel {
   file: string;
   category: string;
@@ -139,7 +135,6 @@ export interface ProjectState {
   voice_notes: string[];
   transcript_label?: string | null;
   roof_insights: RoofInsights;
-  capture_360: { sides: Partial<Record<ExteriorSide, string>>; skipped: boolean };
   review_batches: BatchDelta[];
   site_dossier?: SiteDossierSummary | null;
   checklist: {
@@ -153,14 +148,13 @@ export interface BatchDelta {
   batch_id: string;
   source: string;
   photos: string[];
-  toast_kind: "review" | "retake" | "alert" | "conflict" | "guide_360";
+  toast_kind: "review" | "retake" | "alert" | "conflict";
   toast_title: string;
   toast_subtitle: string;
   affected_item_ids: string[];
   new_flags: ApiFlag[];
   rejected_photos: { file: string; reason: string; flag_key: string; quality_issues: string[] }[];
   new_conflicts: string[];
-  exterior_angles?: number;
   review_roof?: boolean;
   finish_readiness: FinishReadiness;
 }
@@ -292,7 +286,6 @@ export const copilotApi = {
       voice_note?: string;
       transcript_preset?: string;
       target?: { itemId: string; partId: string };
-      side?: ExteriorSide;
     }
   ) => {
     const fd = new FormData();
@@ -305,7 +298,6 @@ export const copilotApi = {
       fd.append("target_item_id", opts.target.itemId);
       fd.append("target_part_id", opts.target.partId);
     }
-    if (opts.side) fd.append("side", opts.side);
     return reqJson<UploadResult>(`/api/projects/${pid}/ingest`, {
       method: "POST",
       body: fd,
@@ -381,8 +373,6 @@ export const copilotApi = {
     reqJson<ProjectState>(`/api/projects/${pid}/review-queue/${batchId}/keep`, { method: "POST" }),
   discardRejectedPhoto: (pid: string, file: string) =>
     reqJson<ProjectState>(`/api/projects/${pid}/rejected-photos/${encodeURIComponent(file)}`, { method: "DELETE" }),
-  exteriorGuide: (pid: string, action: "skip" | "resume") =>
-    reqJson<ProjectState>(`/api/projects/${pid}/capture-360/${action}`, { method: "POST" }),
   finishProject: (pid: string) =>
     reqJson<ProjectState>(`/api/projects/${pid}/finish`, {
       method: "POST",

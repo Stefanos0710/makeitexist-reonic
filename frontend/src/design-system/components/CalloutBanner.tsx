@@ -32,28 +32,28 @@ const TONE_STYLES: Record<
   { wrapper: string; iconBg: string; title: string; body: string; tag: string; icon: React.ReactNode }
 > = {
   danger: {
-    wrapper: "bg-[#FEE8E8] border-[#DC2626] text-[#7F1D1D]",
-    iconBg: "bg-[#DC2626] text-white",
-    title: "text-[#991B1B]",
-    body: "text-[#7F1D1D]",
-    tag: "bg-white border-[#F8B4B4] text-[#991B1B]",
-    icon: <ShieldWarning size={18} weight="bold" />,
+    wrapper: "bg-red-soft border-red-line text-red-deep",
+    iconBg: "bg-paper text-red",
+    title: "text-red-deep",
+    body: "text-red-deep",
+    tag: "bg-white border-red-line text-red-deep",
+    icon: <ShieldWarning size={18} weight="regular" />,
   },
   gold: {
-    wrapper: "bg-[#FFF6DC] border-[#D4920E] text-[#664100]",
-    iconBg: "bg-[#FFC043] text-[#071B71]",
-    title: "text-[#071B71]",
-    body: "text-[#5C3D00]",
-    tag: "bg-white border-[#F3C85C] text-[#071B71]",
-    icon: <CubeFocus size={18} weight="bold" />,
+    wrapper: "bg-amber-soft border-amber-line text-amber",
+    iconBg: "bg-paper text-amber",
+    title: "text-ink",
+    body: "text-amber",
+    tag: "bg-white border-amber-line text-ink",
+    icon: <CubeFocus size={18} weight="regular" />,
   },
   navy: {
-    wrapper: "bg-[#13288A] border-[#2D48C4] text-white",
-    iconBg: "bg-[#FFC043] text-[#071B71]",
-    title: "text-white",
-    body: "text-[#D4DFFA]",
-    tag: "bg-[#071B71] border-[#314BC2] text-[#FFC043]",
-    icon: <Info size={18} weight="bold" />,
+    wrapper: "bg-blue-soft border-blue-line text-ink",
+    iconBg: "bg-paper text-link",
+    title: "text-ink",
+    body: "text-subtle",
+    tag: "bg-paper border-blue-line text-link",
+    icon: <Info size={18} weight="regular" />,
   },
 };
 
@@ -79,26 +79,26 @@ export const CalloutBanner: React.FC<CalloutBannerProps> = ({
   const style = TONE_STYLES[tone];
 
   return (
-    <div className={`min-w-0 rounded-2xl border-2 p-2.5 sm:p-3.5 ${style.wrapper} ${className}`}>
+    <div className={`min-w-0 rounded-2xl border p-2.5 sm:p-3.5 ${style.wrapper} ${className}`}>
       <div className="flex min-w-0 items-center gap-2">
         <span
           className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg ${style.iconBg}`}
         >
           {style.icon}
         </span>
-        <h3 className={`min-w-0 flex-1 text-[13px] leading-snug font-extrabold wrap-anywhere sm:text-sm ${style.title}`}>
+        <h3 className={`min-w-0 flex-1 text-[13px] leading-snug font-semibold wrap-anywhere sm:text-sm ${style.title}`}>
           {title}
         </h3>
         {details && (
           <Button
             size="sm"
-            variant={tone === "navy" ? "onNavyOutline" : "outline"}
+            variant="ghost"
             onClick={() => setShowDetails((value) => !value)}
             aria-label="Toggle explanation"
             aria-expanded={showDetails}
             className="min-w-10 shrink-0"
           >
-            <Question size={18} weight="bold" />
+            <Question size={18} weight="regular" />
           </Button>
         )}
       </div>
@@ -124,11 +124,7 @@ export const CalloutBanner: React.FC<CalloutBannerProps> = ({
 
       {showDetails && details && (
         <div
-          className={`mt-2 rounded-xl border-2 p-2.5 text-xs leading-normal font-semibold wrap-anywhere whitespace-pre-line ${
-            tone === "navy"
-              ? "border-[#2D48C4] bg-[#071B71]/70 text-[#DCE5FF]"
-              : "border-current/20 bg-white/85 text-[#071B71]"
-          }`}
+          className="mt-2 rounded-control border border-line bg-paper p-2.5 text-sm leading-relaxed wrap-anywhere whitespace-pre-line"
         >
           {details}
         </div>
@@ -142,9 +138,9 @@ export const CalloutBanner: React.FC<CalloutBannerProps> = ({
               variant={acted ? "outline" : tone === "danger" ? "danger" : "gold"}
               leftIcon={
                 acted ? (
-                  <Check size={16} weight="bold" />
+                  <Check size={16} weight="regular" />
                 ) : (
-                  <NotePencil size={16} weight="bold" />
+                  <NotePencil size={16} weight="regular" />
                 )
               }
               onClick={() => {
@@ -159,7 +155,7 @@ export const CalloutBanner: React.FC<CalloutBannerProps> = ({
             <Button
               size="sm"
               variant="outline"
-              leftIcon={<X size={15} weight="bold" />}
+              leftIcon={<X size={15} weight="regular" />}
               onClick={onDismiss}
             >
               {dismissLabel}

@@ -35,7 +35,6 @@ import {
 } from "../design-system";
 import {
   copilotApi,
-  EXTERIOR_SIDES,
   RequestError,
   extractSuggestion,
   isHumanVerified,
@@ -47,7 +46,6 @@ import {
   type ApiFlag,
   type ApiItem,
   type BatchDelta,
-  type ExteriorSide,
   type ProjectState,
 } from "../api/copilotApi";
 import { CaptureScreen, type CaptureShotPayload } from "../components/CaptureScreen";
@@ -72,7 +70,6 @@ interface ToastJob {
   includesRoofSubInsights?: boolean;
   delta?: BatchDelta;
   finishBlocking?: ProjectState["finish_readiness"]["blocking_sections"];
-  exteriorGuide?: boolean;
 }
 
 interface UploadFeedback {
@@ -175,17 +172,17 @@ function classifySection(it: ApiItem): DomainSectionId {
 
 function itemIcon(it: ApiItem) {
   const t = it.title.toLowerCase();
-  if (it.type === "Image") return <ImageSquare size={18} weight="bold" />;
-  if (t.includes("meter") && t.includes("number")) return <Barcode size={18} weight="bold" />;
+  if (it.type === "Image") return <ImageSquare size={18} weight="regular" />;
+  if (t.includes("meter") && t.includes("number")) return <Barcode size={18} weight="regular" />;
   if (t.includes("meter") || t.includes("control") || t.includes("14a"))
-    return <Lightning size={18} weight="bold" />;
+    return <Lightning size={18} weight="regular" />;
   if (t.includes("when") || t.includes("date of birth"))
-    return <CalendarBlank size={18} weight="bold" />;
+    return <CalendarBlank size={18} weight="regular" />;
   if (t.includes("pitch") || t.includes("neighbour") || t.includes("pv"))
-    return <Compass size={18} weight="bold" />;
+    return <Compass size={18} weight="regular" />;
   if (t.includes("hot water") || t.includes("heat") || t.includes("solar thermal"))
-    return <Thermometer size={18} weight="bold" />;
-  return <ListChecks size={18} weight="bold" />;
+    return <Thermometer size={18} weight="regular" />;
+  return <ListChecks size={18} weight="regular" />;
 }
 
 function inputKindFor(it: ApiItem): FieldInputKind {
@@ -198,7 +195,7 @@ function inputKindFor(it: ApiItem): FieldInputKind {
 
 function evidenceSummary(it: ApiItem): string | undefined {
   const parts: string[] = [];
-  if (it.note) parts.push(it.note);
+  if (it.note && (it.evidence.length > 0 || !it.note.startsWith("No evidence found"))) parts.push(it.note);
   const quotes = it.evidence
     .filter((e) => e.quote && e.type !== "rule")
     .map((e) => `${e.file ? `${e.file}: ` : ""}${e.quote}`);
@@ -218,6 +215,13 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   const batchUploadRef = useRef<HTMLInputElement | null>(null);
   const [project, setProject] = useState<ProjectState>(initialProject);
   const [showAllItems, setShowAllItems] = useState(false);
+  const [openSections, setOpenSections] = useState<DomainSectionId[]>([]);
+  const sectionDisclosure = (section: DomainSectionId) => ({
+    collapsible: true,
+    open: openSections.includes(section),
+    onOpenChange: (open: boolean) => setOpenSections((current) =>
+      open ? [...current, section] : current.filter((value) => value !== section)),
+  });
   const [error, setError] = useState<string | null>(null);
 
   // Non-blocking sheets & modals
@@ -230,7 +234,6 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     open: boolean;
     retakeOf?: string;
     target?: { itemId: string; partId: string; label: string };
-    side?: ExteriorSide;
   }>({
     open: false,
   });
@@ -263,7 +266,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     resume?: UploadFeedback,
   ) => {
     const shot = { ...payload, replaces: payload.replaces ?? context.retakeOf,
-                   target: payload.target ?? context.target, side: payload.side ?? context.side };
+                   target: payload.target ?? context.target };
     setCapture({ open: false });
     setError(null);
     const tmpId = `capture-${crypto.randomUUID()}`;
@@ -279,7 +282,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     if (!resume) {
       // Keep requests small enough to retry one group without sending the whole visit again.
       // A single photo may be larger than the group budget and travels on its own.
-      if ((shot.files?.length ?? 0) > 1 && !shot.replaces && !shot.side && !shot.voice_note) {
+      if ((shot.files?.length ?? 0) > 1 && !shot.replaces && !shot.voice_note) {
         let group: File[] = [];
         let size = 0;
         let hasTranscript = false;
@@ -304,16 +307,21 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       }
     }
     const total = requests.reduce((n, request) => n + (request.files?.length ?? request.demo?.length ?? 0), 0);
+    const simulated = project.metadata.mode === "offline";
     const job: ToastJob = {
       id: tmpId, kind: "analyzing", eyebrow: "Capture & upload",
-      title: shot.replaces ? "Analyzing retake…" : `Processing ${total} file${total === 1 ? "" : "s"}…`,
-      subtitle: "You can keep working on the visit", affectedItemIds: [],
+      title: shot.replaces ? "Analyzing retake…" : `Analyzing ${total} file${total === 1 ? "" : "s"}…`,
+      subtitle: simulated ? "Offline simulation · You can keep working" : "You can keep working on the visit",
+      affectedItemIds: [],
     };
     setRawJobs((prev) => [job, ...prev]);
+    // Keep fast fixture results behind a short, visible analysis step in offline visits.
+    const simulation = simulated ? new Promise<void>((resolve) => setTimeout(resolve, 1600)) : undefined;
     try {
       for (const request of requests) {
         try {
           const result = await copilotApi.ingest(project.id, request);
+          await simulation;
           applyProjectUpdate(result);
           accepted += result.upload.accepted.length;
           rejected.push(...result.upload.rejected);
@@ -356,10 +364,11 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     try {
       const res = await copilotApi.setAddress(project.id, address);
       applyProjectUpdate(res);
-      clearPendingJob(tmpId);
     } catch (err) {
-      setRawJobs((prev) => prev.filter((j) => j.id !== tmpId));
-      setError(err instanceof Error ? err.message : "Address lookup failed");
+      if (err instanceof RequestError && err.status < 500) throw err;
+      throw new Error("Address lookup is temporarily unavailable. Try again.");
+    } finally {
+      clearPendingJob(tmpId);
     }
   };
 
@@ -512,12 +521,6 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     finishRequested ? finishBlocking.flatMap((b) =>
       b.item_ids.filter((id) => byId[id]).map((id) => classifySection(byId[id]))) : []
   );
-  const capturedSides = project.capture_360.sides;
-  const exteriorCount = Object.keys(capturedSides).length;
-  const exteriorGuide: ToastJob = {
-    id: "exterior", kind: "angle_360", eyebrow: "Exterior capture", title: `360° Exterior · ${exteriorCount}/4 sides`,
-    subtitle: "Choose the next side", affectedItemIds: [], exteriorGuide: true,
-  };
   const finishJob: ToastJob = {
     id: "finish", kind: "warning", eyebrow: "Finish Gate",
     title: project.finish_readiness.ready ? "Ready to finish" :
@@ -551,10 +554,8 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         delta,
       };
     }),
-    ...(exteriorCount > 0 && exteriorCount < 4 && !project.capture_360.skipped ? [exteriorGuide] : []),
   ];
-  const expandedJob = expandedToastId === "exterior" ? exteriorGuide :
-    syncedJobs.find((job) => job.id === expandedToastId) ?? null;
+  const expandedJob = syncedJobs.find((job) => job.id === expandedToastId) ?? null;
   const reviewEstimates = expandedJob?.affectedItemIds.map((id) => byId[id])
     .filter((item) => item?.status === "filled" && !isHumanVerified(item)) ?? [];
   const roofEstimates = expandedJob?.includesRoofSubInsights
@@ -575,15 +576,6 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       }
     }
     setExpandedToastId((current) => current === id ? null : current);
-  };
-
-  const setExteriorGuide = async (action: "skip" | "resume") => {
-    try {
-      applyProjectUpdate(await copilotApi.exteriorGuide(project.id, action));
-      setExpandedToastId(action === "skip" ? null : "exterior");
-    } catch (err) {
-      await showReviewError(err);
-    }
   };
 
   const startSlotCapture = (item: ApiItem, partId?: string | null) => {
@@ -662,7 +654,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         <Roof3DFieldCard
           key={it.id}
           cardId="tile_type"
-          icon={<House size={18} weight="bold" />}
+          icon={<House size={18} weight="regular" />}
           label="Roof Tile Type"
           options={
             it.options.length
@@ -751,7 +743,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         {it.type === "Image" && photoParts.length > 1 && !partId && (
           <div className="flex flex-wrap gap-2">
             {photoParts.map(([id, label]) => (
-              <Button key={id} size="sm" variant="gold" leftIcon={<Camera size={16} weight="bold" />}
+              <Button key={id} size="sm" variant="secondary" leftIcon={<Camera size={16} weight="regular" />}
                 onClick={() => startSlotCapture(it, id)}>
                 {label}
               </Button>
@@ -759,7 +751,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           </div>
         )}
         {attachedPhotos.length > 0 && (
-          <div className="grid grid-cols-1 gap-2 rounded-xl border-2 border-[#E6ECFF] bg-white p-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 rounded-xl border border-blue-soft bg-white p-2 sm:grid-cols-2">
             {attachedPhotos.slice(0, 4).map((f) => (
               <PhotoWithBoxes
                 key={f}
@@ -792,7 +784,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       <>
         <Roof3DFieldCard
           cardId="mossiness"
-          icon={<CubeFocus size={18} weight="bold" />}
+          icon={<CubeFocus size={18} weight="regular" />}
           label="Mossiness Level"
           options={["Clean", "Light moss", "Heavy moss"]}
           value={ri?.mossiness?.value ?? undefined}
@@ -805,7 +797,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         />
         <Roof3DFieldCard
           cardId="roof_condition"
-          icon={<House size={18} weight="bold" />}
+          icon={<House size={18} weight="regular" />}
           label="Roof Condition"
           options={["Excellent", "Good", "Mediocre", "Poor"]}
           value={ri?.roof_condition?.value ?? undefined}
@@ -887,7 +879,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           <div key={file} className="space-y-2">
             <PhotoWithBoxes file={file} evidence={flag.evidence} tone="gold" />
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="gold" onClick={() => {
+              <Button size="sm" variant="secondary" onClick={() => {
                 setExpandedToastId(null);
                 setCapture({ open: true, retakeOf: file });
               }}>Retake photo</Button>
@@ -944,18 +936,18 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   }));
 
   return (
-    <main className="space-y-3 px-2.5 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-3.5">
+    <main className="mx-auto grid max-w-[var(--app-width)] items-start gap-5 px-[var(--app-gutter)] pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pt-8 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] lg:gap-x-8">
       {error && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#DC2626] bg-[#FEE8E8] px-3.5 py-2.5 text-xs font-extrabold text-[#991B1B]">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-red-line bg-red-soft lg:col-span-2 px-3.5 py-2.5 text-xs font-semibold text-red-deep">
           <span className="min-w-0 wrap-anywhere">{error}</span>
           <Button size="sm" variant="ghost" onClick={() => setError(null)}>Dismiss</Button>
         </div>
       )}
 
       {uploadFeedback && (
-        <div role="status" className="space-y-2 rounded-2xl border-2 border-[var(--reonic-blue-border)] bg-white p-3 text-sm text-[var(--reonic-navy)]">
+        <div role="status" className="space-y-2 rounded-2xl border border-line bg-white p-3 text-sm text-ink lg:col-span-2">
           <div className="flex items-start justify-between gap-2">
-            <p className="font-extrabold">{uploadFeedback.accepted} accepted · {uploadFeedback.rejected.length} rejected</p>
+            <p className="font-semibold">{uploadFeedback.accepted} accepted · {uploadFeedback.rejected.length} rejected</p>
             <Button size="sm" variant="ghost" onClick={() => setUploadFeedback(null)}>Dismiss</Button>
           </div>
           {uploadFeedback.notice && <p>{uploadFeedback.notice}</p>}
@@ -975,302 +967,226 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         </div>
       )}
 
-      {/* Navy Project Action Hub */}
-      <SectionCard
-        surface="navy"
-        title="Visit checklist"
-        subtitle={`${counts.filled}/${counts.total} filled · ${counts.confirmed} verified · ${counts.conflicts} conflicts`}
-        icon={
-          project.finished ? (
-            <CheckCircle size={24} weight="bold" />
-          ) : (
-            <House size={24} weight="bold" />
-          )
-        }
-        iconTone={project.finished ? "confirmed" : "onNavy"}
-        headerRight={
-          <Button
-            size="sm"
-            variant="onNavyOutline"
-            aria-label="Customer metadata & address settings"
-            onClick={() => setSettingsOpen(true)}
-          >
-            <GearSix size={18} weight="bold" />
-          </Button>
-        }
-      >
-        <input
-          ref={batchUploadRef}
-          type="file"
-          accept=".jpg,.jpeg,.png,.json"
-          multiple
-          hidden
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            e.target.value = "";
-            if (files.length) void runCaptureShot({ files }, {});
-          }}
-        />
+      <aside aria-label="Visit overview" className="min-w-0 lg:sticky lg:top-23">
+        <SectionCard
+          title="Visit overview"
+          subtitle={project.metadata.address || undefined}
+          icon={project.finished ? <CheckCircle size={22} /> : <House size={22} />}
+          iconTone={project.finished ? "confirmed" : "neutral"}
+          headerRight={
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Customer metadata & address settings"
+              className="size-11 shrink-0 !px-0"
+              onClick={() => setSettingsOpen(true)}
+            >
+              <GearSix size={20} />
+            </Button>
+          }
+        >
+          <dl className="grid grid-cols-3 gap-1 overflow-hidden rounded-control text-center">
+            <div className="flex flex-col-reverse bg-blue-soft px-1 py-2.5 text-link">
+              <dt className="mt-0.5 text-xs">Filled</dt>
+              <dd className="text-lg leading-tight font-semibold tabular-nums">{counts.filled}/{counts.total}</dd>
+            </div>
+            <div className="flex flex-col-reverse bg-green-soft px-1 py-2.5 text-green-deep">
+              <dt className="mt-0.5 text-xs">Verified</dt>
+              <dd className="text-lg leading-tight font-semibold tabular-nums">{counts.confirmed}</dd>
+            </div>
+            <div className={`flex flex-col-reverse px-1 py-2.5 ${counts.conflicts ? "bg-red-soft text-red-deep" : "bg-well text-subtle"}`}>
+              <dt className="mt-0.5 text-xs">Conflicts</dt>
+              <dd className="text-lg leading-tight font-semibold tabular-nums">{counts.conflicts}</dd>
+            </div>
+          </dl>
 
-        <div className="grid grid-cols-2 gap-1.5">
-          <Button
-            size="sm"
-            variant="gold"
-            leftIcon={<MapPin size={16} weight="bold" />}
-            onClick={() => setSettingsOpen(true)}
-          >
-            {project.metadata.address ? "Edit address" : "Pin address"}
-          </Button>
+          <input
+            ref={batchUploadRef}
+            type="file"
+            accept=".jpg,.jpeg,.png,.json"
+            multiple
+            hidden
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (files.length) void runCaptureShot({ files }, {});
+            }}
+          />
 
-          <Button
-            size="sm"
-            variant="onNavyOutline"
-            leftIcon={<Microphone size={16} weight="bold" />}
-            onClick={() => setVoiceOpen(true)}
-          >
-            Voice Note
-          </Button>
-
-          <Button
-            size="sm"
-            variant="gold"
-            leftIcon={<PhoneCall size={16} weight="bold" />}
-            onClick={() => setLenaOpen(true)}
-          >
-            Send Lena
-          </Button>
-
-          <Button
-            size="sm"
-            variant="onNavyOutline"
-            leftIcon={<UploadSimple size={16} weight="bold" />}
-            onClick={() => batchUploadRef.current?.click()}
-          >
-            Upload
-          </Button>
-
-          <div className="col-span-2">
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Button size="sm" variant="outline" leftIcon={<MapPin size={18} />} onClick={() => setSettingsOpen(true)}>
+              {project.metadata.address ? "Edit address" : "Pin address"}
+            </Button>
+            <Button size="sm" variant="outline" leftIcon={<Microphone size={18} />} onClick={() => setVoiceOpen(true)}>
+              Voice Note
+            </Button>
+            <Button size="sm" variant="outline" leftIcon={<PhoneCall size={18} />} onClick={() => setLenaOpen(true)}>
+              Send Lena
+            </Button>
+            <Button size="sm" variant="outline" leftIcon={<UploadSimple size={18} />} onClick={() => batchUploadRef.current?.click()}>
+              Upload
+            </Button>
             {project.finished ? (
-              <Button
-                size="sm"
-                variant="success"
-                fullWidth
-                leftIcon={<FileCode size={16} weight="bold" />}
-                onClick={() => setExportOpen(true)}
-              >
+              <Button className="col-span-2" leftIcon={<FileCode size={18} />} onClick={() => setExportOpen(true)}>
                 Engineer JSON
               </Button>
             ) : (
-              <Button
-                size="sm"
-                variant="success"
-                fullWidth
-                leftIcon={<CheckCircle size={16} weight="bold" />}
-                onClick={handleFinish}
-                disabled={finishing}
-              >
+              <Button className="col-span-2" leftIcon={<CheckCircle size={18} />} onClick={handleFinish} disabled={finishing}>
                 {finishing ? "Checking…" : "Finish"}
               </Button>
             )}
           </div>
-        </div>
-      </SectionCard>
-
-      {/* ROOT 3D PROPERTY & ROOF MODEL HERO (immediately visible after address lookup) */}
-      {project.site_dossier && (
-        <SectionCard
-          eyebrow="3D Property & Solar Twin"
-          title="3D Roof Model & Measurements"
-          subtitle={project.site_dossier.formatted || project.site_dossier.address}
-          icon={<CubeFocus size={22} weight="bold" />}
-          iconTone="gold"
-          collapsible
-          defaultOpen
-        >
-          <SiteRoof3DCard
-            projectId={project.id}
-            dossier={project.site_dossier}
-            onExpand={() => setLod2Open(true)}
-          />
         </SectionCard>
-      )}
+      </aside>
 
-      {/* CONSOLIDATED MULTI-SOURCE CONFLICTS (obvious 1-tap VS resolution) */}
-      {conflictItems.length > 0 && (
+      <section aria-labelledby="checklist-title" className="min-w-0 space-y-3">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="checklist-title" className="text-2xl font-semibold tracking-tight sm:text-[2rem]">Checklist</h2>
+          <Button
+            size="sm"
+            variant={showAllItems ? "secondary" : "ghost"}
+            aria-pressed={showAllItems}
+            onClick={() => {
+              setShowAllItems(!showAllItems);
+              if (!showAllItems) setOpenSections(["building", "site_geo", "roof", "electrical", "voice_heating"]);
+            }}
+            leftIcon={showAllItems ? <EyeSlash size={16} /> : <Eye size={16} />}
+          >
+            {showAllItems ? "Focused View" : `All ${dedupedItems.length} Fields`}
+          </Button>
+        </div>
+
+        {/* ROOT 3D PROPERTY & ROOF MODEL HERO (immediately visible after address lookup) */}
+        {project.site_dossier && (
+          <SectionCard
+            title={project.site_dossier.mode === "mock" && !project.site_dossier.has_3d_viewer ? "Roof measurements" : "3D Roof Model & Measurements"}
+            subtitle={project.site_dossier.formatted || project.site_dossier.address}
+            icon={<CubeFocus size={22} weight="regular" />}
+            iconTone="gold"
+            collapsible
+            defaultOpen
+          >
+            <SiteRoof3DCard
+              projectId={project.id}
+              dossier={project.site_dossier}
+              onExpand={() => setLod2Open(true)}
+            />
+          </SectionCard>
+        )}
+
+        {/* CONSOLIDATED MULTI-SOURCE CONFLICTS (obvious 1-tap VS resolution) */}
+        {conflictItems.length > 0 && (
+          <SectionCard
+            title={`Resolve ${conflictItems.length} Disagreement${conflictItems.length === 1 ? "" : "s"}`}
+            subtitle="Choose the correct answer for each field."
+            icon={<WarningCircle size={22} weight="regular" />}
+            iconTone="danger"
+            attentionBadge
+          >
+            <div className="space-y-2.5">
+              {conflictItems.map((item) => renderChecklistItem(item))}
+            </div>
+          </SectionCard>
+        )}
+
+        {/* SECTION 01: BUILDING & CUSTOMER */}
         <SectionCard
-          eyebrow="Conflicts Detected"
-          title={`Resolve ${conflictItems.length} Disagreement${conflictItems.length === 1 ? "" : "s"}`}
-          subtitle="Multiple sources disagree — tap one option per card to resolve"
-          icon={<WarningCircle size={22} weight="bold" />}
-          iconTone="danger"
-          attentionBadge
+          title="Building & Customer"
+          icon={<House size={22} weight="regular" />}
+          iconTone="neutral"
+          progressText={sectionProgress("building")}
+          attentionBadge={blockingSegments.has("building")}
+          {...sectionDisclosure("building")}
         >
           <div className="space-y-2.5">
-            {conflictItems.map((item) => renderChecklistItem(item))}
+            {renderFlags(highFlagsBySection.building)}
+            {sectionItems.building.map((item) => renderChecklistItem(item))}
           </div>
         </SectionCard>
-      )}
 
-      {/* Declutter Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 px-1">
-        <span className="text-xs font-extrabold tracking-wide text-[#586A9C] uppercase">
-          Checklist Sections
-        </span>
-        <Button
-          size="sm"
-          variant="outline"
-          aria-pressed={showAllItems}
-          onClick={() => setShowAllItems((v) => !v)}
-          leftIcon={showAllItems ? <EyeSlash size={14} weight="bold" /> : <Eye size={14} weight="bold" />}
+        {/* SECTION 02: SITE, SOLAR & MAPS + LOD2 3D */}
+        <SectionCard
+          title="Site & Solar Potential"
+          subtitle={project.metadata.address || "Pin an address for roof and heritage data."}
+          icon={<Sun size={22} weight="regular" />}
+          iconTone="gold"
+          progressText={sectionProgress("site_geo")}
+          attentionBadge={blockingSegments.has("site_geo")}
+          {...sectionDisclosure("site_geo")}
         >
-          {showAllItems ? "Focused View" : `All ${dedupedItems.length} Fields`}
-        </Button>
-      </div>
+          <div className="space-y-3">
+            {renderFlags(highFlagsBySection.site_geo)}
+            {sectionItems.site_geo.map((item) => renderChecklistItem(item))}
+          </div>
+        </SectionCard>
 
-      {/* SECTION 01: BUILDING & CUSTOMER */}
-      <SectionCard
-        title="Building & Customer"
-        icon={<House size={22} weight="bold" />}
-        iconTone="navy"
-        progressText={sectionProgress("building")}
-        attentionBadge={blockingSegments.has("building")}
-        collapsible
-      >
-        <div className="space-y-2.5">
-          {renderFlags(highFlagsBySection.building)}
-          {sectionItems.building.map((item) => renderChecklistItem(item))}
-        </div>
-      </SectionCard>
+        {/* SECTION 03: ROOF & ROTATING 3D SWATCHES */}
+        <SectionCard
+          title="Roof Tiles & Condition"
+          icon={<CubeFocus size={22} weight="regular" />}
+          iconTone="blue"
+          progressText={sectionProgress("roof")}
+          attentionBadge={blockingSegments.has("roof")}
+          {...sectionDisclosure("roof")}
+        >
+          <div className="space-y-3">
+            {renderFlags(highFlagsBySection.roof)}
+            {sectionItems.roof.filter((i) => i.title === "Tile type").map((item) => renderChecklistItem(item))}
+            {renderRoofSubCards()}
+            {sectionItems.roof.filter((i) => i.title !== "Tile type").map((item) => renderChecklistItem(item))}
+          </div>
+        </SectionCard>
 
-      {/* SECTION 02: SITE, SOLAR & MAPS + LOD2 3D */}
-      <SectionCard
-        title="Site & Solar Potential"
-        subtitle={project.metadata.address || "Pin an address for roof and heritage data."}
-        icon={<Sun size={22} weight="bold" />}
-        iconTone="gold"
-        progressText={sectionProgress("site_geo")}
-        attentionBadge={blockingSegments.has("site_geo")}
-        collapsible
-      >
-        <div className="space-y-3">
-          {renderFlags(highFlagsBySection.site_geo)}
-          {sectionItems.site_geo.map((item) => renderChecklistItem(item))}
-        </div>
-      </SectionCard>
+        {/* SECTION 04: ELECTRICAL & METER CABINET */}
+        <SectionCard
+          title="Electrical & Meter Cabinet"
+          icon={<Lightning size={22} weight="regular" />}
+          iconTone="gold"
+          progressText={sectionProgress("electrical")}
+          attentionBadge={blockingSegments.has("electrical")}
+          {...sectionDisclosure("electrical")}
+        >
+          <div className="space-y-2.5">
+            {renderFlags(highFlagsBySection.electrical)}
+            {sectionItems.electrical.map((item) => renderChecklistItem(item))}
+          </div>
+        </SectionCard>
 
-      {/* SECTION 03: ROOF & ROTATING 3D SWATCHES */}
-      <SectionCard
-        title="Roof Tiles & Condition"
-        subtitle={
-          project.roof_insights?.exterior_angles
-            ? `360° Exterior: ${exteriorCount}/4 sides`
-            : undefined
-        }
-        icon={<CubeFocus size={22} weight="bold" />}
-        iconTone="royal"
-        progressText={sectionProgress("roof")}
-        attentionBadge={blockingSegments.has("roof")}
-        collapsible
-      >
-        <div className="space-y-3">
-          {renderFlags(highFlagsBySection.roof)}
-          <Button size="sm" variant="outline" leftIcon={<Compass size={18} weight="bold" />}
-            onClick={() => project.capture_360.skipped ? void setExteriorGuide("resume") : setExpandedToastId("exterior")}>
-            {exteriorCount === 4 ? "View exterior photos" : exteriorCount > 0 ? "Resume exterior capture" : "Capture exterior sides"}
-          </Button>
-          {sectionItems.roof.filter((i) => i.title === "Tile type").map((item) => renderChecklistItem(item))}
-          {renderRoofSubCards()}
-          {sectionItems.roof.filter((i) => i.title !== "Tile type").map((item) => renderChecklistItem(item))}
-        </div>
-      </SectionCard>
+        {/* SECTION 05: HEATING, VOICE & MIA */}
+        <SectionCard
+          title="Heating, Hot Water & Wishes"
+          subtitle={
+            project.voice_notes.length || project.transcript_label
+              ? `${project.voice_notes.length} notes${project.transcript_label ? ` · ${project.transcript_label}` : ""}`
+              : undefined
+          }
+          icon={<Microphone size={22} weight="regular" />}
+          iconTone="neutral"
+          progressText={sectionProgress("voice_heating")}
+          attentionBadge={blockingSegments.has("voice_heating")}
+          {...sectionDisclosure("voice_heating")}
+        >
+          <div className="space-y-2.5">
+            {renderFlags(highFlagsBySection.voice_heating)}
+            {sectionItems.voice_heating.map((item) => renderChecklistItem(item))}
 
-      {/* SECTION 04: ELECTRICAL & METER CABINET */}
-      <SectionCard
-        title="Electrical & Meter Cabinet"
-        icon={<Lightning size={22} weight="bold" />}
-        iconTone="gold"
-        progressText={sectionProgress("electrical")}
-        attentionBadge={blockingSegments.has("electrical")}
-        collapsible
-      >
-        <div className="space-y-2.5">
-          {renderFlags(highFlagsBySection.electrical)}
-          {sectionItems.electrical.map((item) => renderChecklistItem(item))}
-        </div>
-      </SectionCard>
+            {project.voice_notes.length > 0 && (
+              <div className="rounded-2xl border border-line bg-canvas p-3">
+                <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-ink uppercase">
+                  <NotePencil size={15} weight="regular" />
+                  Voice & Mia Notes ({project.voice_notes.length})
+                </p>
+                <ul className="list-disc space-y-1 pl-4 text-xs font-semibold wrap-anywhere text-subtle">
+                  {project.voice_notes.slice(-4).map((n, i) => (
+                    <li key={i}>{n}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </SectionCard>
 
-      {/* SECTION 05: HEATING, VOICE & MIA */}
-      <SectionCard
-        title="Heating, Hot Water & Wishes"
-        subtitle={
-          project.voice_notes.length || project.transcript_label
-            ? `${project.voice_notes.length} notes${project.transcript_label ? ` · ${project.transcript_label}` : ""}`
-            : undefined
-        }
-        icon={<Microphone size={22} weight="bold" />}
-        iconTone="navy"
-        progressText={sectionProgress("voice_heating")}
-        attentionBadge={blockingSegments.has("voice_heating")}
-        collapsible
-      >
-        <div className="space-y-2.5">
-          {renderFlags(highFlagsBySection.voice_heating)}
-          {sectionItems.voice_heating.map((item) => renderChecklistItem(item))}
-
-          {project.voice_notes.length > 0 && (
-            <div className="rounded-2xl border-2 border-[#C7D4F5] bg-[#F2F5FC] p-3">
-              <p className="mb-1 flex items-center gap-1.5 text-xs font-extrabold text-[#071B71] uppercase">
-                <NotePencil size={15} weight="bold" />
-                Voice & Mia Notes ({project.voice_notes.length})
-              </p>
-              <ul className="list-disc space-y-1 pl-4 text-xs font-semibold wrap-anywhere text-[#394B82]">
-                {project.voice_notes.slice(-4).map((n, i) => (
-                  <li key={i}>{n}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </SectionCard>
-
-      {/* END-OF-VISIT WRAP-UP: SEND LENA TO TIDY UP OR FINISH */}
-      <SectionCard
-        surface="navy"
-        title="Ready to Finish?"
-        subtitle="Ask Lena to follow up on missing answers."
-        icon={<PhoneCall size={22} weight="bold" />}
-      >
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            variant="gold"
-            size="md"
-            leftIcon={<PhoneCall size={18} weight="bold" />}
-            onClick={() => setLenaOpen(true)}
-          >
-            Send Lena
-          </Button>
-          {project.finished ? (
-            <Button
-              variant="success"
-              size="md"
-              leftIcon={<FileCode size={18} weight="bold" />}
-              onClick={() => setExportOpen(true)}
-            >
-              Engineer JSON
-            </Button>
-          ) : (
-            <Button
-              variant="success"
-              size="md"
-              leftIcon={<CheckCircle size={18} weight="bold" />}
-              onClick={handleFinish}
-              disabled={finishing}
-            >
-              Finish Project
-            </Button>
-          )}
-        </div>
-      </SectionCard>
+      </section>
 
       {/* GOLDEN RULE EXPANDABLE STEP-BY-STEP TOAST STACK + CAMERA FAB */}
       <ToastDock
@@ -1308,11 +1224,6 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
                   </Button>
                 )}
               </>
-            ) : expandedJob.exteriorGuide ? (
-              <Button size="sm" variant="outline" onClick={() => exteriorCount === 4
-                ? setExpandedToastId(null) : void setExteriorGuide("skip")}>
-                {exteriorCount === 4 ? "Done" : "Skip exterior capture"}
-              </Button>
             ) : hasEstimates ? (
               <>
                 <Button size="sm" variant="outline" disabled={bulkConfirming} onClick={() => void dismissJob(expandedJob.id)}>
@@ -1343,13 +1254,13 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           </div>
         )}
       >
-        {error && <p className="text-sm font-bold text-[var(--status-danger)]" role="alert">{error}</p>}
+        {error && <p className="text-sm font-bold text-red" role="alert">{error}</p>}
         {expandedJob?.finishBlocking && (
           project.finish_readiness.ready ? (
             <p className="text-sm font-bold">Required answers and alerts are complete.</p>
           ) : finishBlocking.map((section) => (
             <section key={section.segment} className="space-y-2">
-              <h3 className="text-sm font-extrabold text-[var(--reonic-navy)]">{section.segment}</h3>
+              <h3 className="text-sm font-semibold text-ink">{section.segment}</h3>
               {section.blockers.map((blocker) => {
                 const flag = project.checklist.flags.find((f) => f.key === blocker.flag_key);
                 const item = byId[blocker.item_id];
@@ -1358,7 +1269,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
                   <div key={key} className="space-y-2">
                     {flag ? renderAlert(flag) : (
                       <>
-                        <p className="text-xs font-bold text-[var(--status-danger)]">{blocker.reason}</p>
+                        <p className="text-xs font-bold text-red">{blocker.reason}</p>
                         {item && renderChecklistItem(item, blocker.part_id)}
                       </>
                     )}
@@ -1367,24 +1278,6 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
               })}
             </section>
           ))
-        )}
-
-        {expandedJob?.exteriorGuide && (
-          <div className="grid grid-cols-2 gap-2">
-            {EXTERIOR_SIDES.map((side) => (
-              <div key={side} className="min-w-0 space-y-1.5 rounded-xl border-2 border-[var(--reonic-blue-border)] bg-white p-2">
-                <p className="text-sm font-extrabold capitalize">{side}</p>
-                {capturedSides[side] ? (
-                  <PhotoWithBoxes file={capturedSides[side]} evidence={[]} tone="green" />
-                ) : (
-                  <Button size="sm" variant="gold" fullWidth aria-label={`Take ${side} photo`} onClick={() => {
-                    setExpandedToastId(null);
-                    setCapture({ open: true, side });
-                  }}>Take photo</Button>
-                )}
-              </div>
-            ))}
-          </div>
         )}
 
         {expandedJob?.delta?.new_flags.map((flag) => renderAlert(flag))}
@@ -1408,8 +1301,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       <CaptureScreen
         open={capture.open}
         retakeOf={capture.retakeOf}
-        targetLabel={capture.target?.label ?? (capture.side ? `${capture.side} side of the house` : undefined)}
-        singlePhoto={Boolean(capture.side || capture.retakeOf)}
+        targetLabel={capture.target?.label}
         onClose={() => setCapture({ open: false })}
         onShot={runCaptureShot}
       />

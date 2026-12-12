@@ -300,7 +300,15 @@ async def build_dossier(address):
         _build_year(items, raw, geo)
     raw["model3d"] = raw.get("model3d")
     raw["lod2_3d"] = raw.get("lod2_3d")
-    return {"stage": "pre_visit", "mode": "mock" if config.mock() else "live", "address": address,
+    mock = config.mock()
+    if geo:
+        geocode_status = "found"
+    elif err and (not mock or graw is not None):
+        geocode_status = "unavailable"
+    else:
+        geocode_status = "not_found"
+    return {"stage": "pre_visit", "mode": "mock" if mock else "live", "address": address,
+            "geocode_status": geocode_status,
             "geo": geo and {"formatted": geo.formatted, "lat": geo.lat, "lng": geo.lng, "plz": geo.plz,
                             "city": geo.city, "state": geo.state, "precise": geo.precise, "hint": geo.hint, "view": geo.view_bbox()},
             "items": items, "raw": {**raw, "errors": errors}, "licenses": lic}

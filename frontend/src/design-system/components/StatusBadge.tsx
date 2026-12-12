@@ -35,38 +35,38 @@ const STATUS_META: Record<
 > = {
   human_confirmed: {
     defaultLabel: "Confirmed",
-    classes: "bg-[#E7F9EE] text-[#117A37] border-[#9EE2B8]",
-    icon: <CheckCircle size={16} weight="bold" />,
+    classes: "bg-green-soft text-green-deep border-green-line",
+    icon: <CheckCircle size={16} weight="regular" />,
   },
   ai_preliminary: {
     defaultLabel: "AI Estimate",
-    classes: "bg-[#FFF6DC] text-[#7D5200] border-[#F3C85C]",
-    icon: <Sparkle size={16} weight="bold" />,
+    classes: "bg-amber-soft text-amber border-amber-line",
+    icon: <Sparkle size={16} weight="regular" />,
   },
   transcript_preliminary: {
     defaultLabel: "From Transcript",
-    classes: "bg-[#DBEAFE] text-[#1D4ED8] border-[#60A5FA]",
-    icon: <ChatCircleText size={16} weight="bold" />,
+    classes: "bg-blue-soft text-link border-blue-line",
+    icon: <ChatCircleText size={16} weight="regular" />,
   },
   needs_review: {
     defaultLabel: "Needs Review",
-    classes: "bg-[#FFF6DC] text-[#8A5600] border-[#D4920E]",
-    icon: <Warning size={16} weight="bold" />,
+    classes: "bg-amber-soft text-amber border-amber-line",
+    icon: <Warning size={16} weight="regular" />,
   },
   conflict: {
     defaultLabel: "Conflict",
-    classes: "bg-[#FEE8E8] text-[#B91C1C] border-[#F8B4B4]",
-    icon: <ArrowsLeftRight size={16} weight="bold" />,
+    classes: "bg-red-soft text-red-deep border-red-line",
+    icon: <ArrowsLeftRight size={16} weight="regular" />,
   },
   missing: {
     defaultLabel: "Unfilled",
-    classes: "bg-[#EAF0FB] text-[#495C94] border-[#C7D4F5] border-dashed",
-    icon: <CircleDashed size={16} weight="bold" />,
+    classes: "bg-blue-soft text-muted border-line border-dashed",
+    icon: <CircleDashed size={16} weight="regular" />,
   },
   outdated: {
     defaultLabel: "Incompatible",
-    classes: "bg-[#DC2626] text-white border-[#A31818]",
-    icon: <ShieldWarning size={16} weight="bold" />,
+    classes: "bg-red-soft text-red-deep",
+    icon: <ShieldWarning size={16} weight="regular" />,
   },
 };
 
@@ -82,7 +82,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   const meta = STATUS_META[status];
   return (
     <span
-      className={`inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border-2 leading-tight font-extrabold tracking-tight ${
+      className={`inline-flex min-w-0 max-w-full items-center gap-1 rounded-full leading-tight font-semibold ${
         compact ? "px-1.5 py-0.5 text-[11px] [&>svg]:size-3" : "px-2.5 py-1 text-xs"
       } [&>svg]:shrink-0 ${meta.classes} ${className}`}
     >
@@ -108,10 +108,10 @@ export const ConfidenceChip: React.FC<ConfidenceChipProps> = ({
   const low = confidence < 0.7;
   return (
     <span
-      className={`inline-flex items-center rounded-lg border-2 px-1.5 py-0.5 text-[11px] leading-tight font-extrabold tabular-nums ${
+      className={`inline-flex items-center rounded-lg border px-1.5 py-0.5 text-[11px] leading-tight font-semibold tabular-nums ${
         low
-          ? "border-[#F3C85C] bg-[#FFF6DC] text-[#8A5600]"
-          : "border-[#C7D4F5] bg-[#F2F5FC] text-[#13288A]"
+          ? "border-amber-line bg-amber-soft text-amber"
+          : "border-line bg-canvas text-link"
       } ${className}`}
       title="AI extraction confidence"
     >

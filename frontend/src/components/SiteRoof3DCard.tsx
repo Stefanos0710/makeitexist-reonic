@@ -18,11 +18,11 @@ interface SiteRoof3DCardProps {
 }
 
 function directionDotColor(dir: string, az?: number | null): string {
-  if (dir === "Flat" || az == null) return "#6E82B5";
+  if (dir === "Flat" || az == null) return "var(--color-muted)";
   const diffSouth = Math.abs((((az - 180 + 540) % 360) - 180));
-  if (diffSouth <= 45) return "#16844A";
-  if (diffSouth <= 115) return "#D9820B";
-  return "#567096";
+  if (diffSouth <= 45) return "var(--color-green)";
+  if (diffSouth <= 115) return "var(--color-amber)";
+  return "var(--color-action)";
 }
 
 export function buildView3dSrc(
@@ -63,12 +63,12 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
       : null;
 
   return (
-    <div className="min-w-0 space-y-2.5 rounded-2xl border-2 border-[#C7D4F5] bg-[#F2F5FC] p-2.5 [overflow-wrap:anywhere] sm:p-3">
+    <div className="min-w-0 space-y-2.5 rounded-2xl border border-line bg-canvas p-2.5 [overflow-wrap:anywhere] sm:p-3">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-lg bg-[#071B71] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
-            <CubeFocus size={13} weight="bold" className="text-[#FFC043]" />
+          <span className="inline-flex items-center gap-1 rounded-full bg-blue-soft px-2.5 py-1 text-xs font-semibold text-link">
+            <CubeFocus size={13} weight="regular" className="text-link" />
             {dossier.has_lod2
               ? dossier.has_roof3d
                 ? "LoD2 + 3D PV"
@@ -78,13 +78,13 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
               : embedSrc ? "OSM 3D" : "Measurements"}
           </span>
           {dossier.roof_form && (
-            <span className="rounded-lg border-2 border-[#C7D4F5] bg-white px-2.5 py-1 text-xs font-extrabold text-[#071B71]">
+            <span className="rounded-lg border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink">
               {dossier.roof_form}
             </span>
           )}
           {dossier.listed_building && (
-            <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#DF2B2B] bg-[#FFF0F0] px-2.5 py-1 text-xs font-extrabold text-[#B41E1E]">
-              <ShieldWarning size={13} weight="bold" />
+            <span className="inline-flex items-center gap-1 rounded-lg border border-red bg-red-soft px-2.5 py-1 text-xs font-semibold text-red">
+              <ShieldWarning size={13} weight="regular" />
               Listed Monument
             </span>
           )}
@@ -93,7 +93,7 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
           <Button
             size="sm"
             variant="primary"
-            leftIcon={<CubeFocus size={15} weight="bold" />}
+            leftIcon={<CubeFocus size={15} weight="regular" />}
             onClick={onExpand}
           >
             {embedSrc ? "Full 3D + Table" : "View measurements"}
@@ -103,7 +103,7 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
 
       {/* Embedded Interactive Three.js 3D Roof Render */}
       {!hideIframe && embedSrc && (
-        <div className="overflow-hidden rounded-2xl border-2 border-[#1C36AD] bg-white">
+        <div className="overflow-hidden rounded-2xl border border-line bg-white">
           <iframe
             key={dossier.address}
             title="3D Roof & Solar Model"
@@ -113,21 +113,21 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
         </div>
       )}
       {!hideIframe && !embedSrc && (
-        <p className="text-xs font-semibold text-[var(--reonic-navy)]">No 3D model is available for this address.</p>
+        <p className="text-xs font-semibold text-ink">No 3D model is available for this address.</p>
       )}
 
       {/* Key Roof & PV Measurements Grid */}
       <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
         {kwp != null && (
-          <div className="rounded-xl border-2 border-[#F3C85C] bg-[#FFF6DC] px-3 py-2">
-            <p className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-[#8A5A00]">
-              <Sun size={12} weight="bold" /> Max PV
+          <div className="rounded-control bg-amber-soft px-3 py-2.5">
+            <p className="flex items-center gap-1 text-xs font-medium text-amber">
+              <Sun size={12} weight="regular" /> Max PV
             </p>
-            <p className="mt-0.5 text-sm font-extrabold text-[#071B71]">
+            <p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">
               {kwp} kWp
               {dossier.max_panels ? (
-                <span className="ml-1 text-[11px] font-bold text-[#586A9C]">
-                  ({dossier.max_panels} mod.)
+                <span className="ml-1 text-[11px] font-bold text-muted">
+                  ({dossier.max_panels} modules)
                 </span>
               ) : null}
             </p>
@@ -135,16 +135,16 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
         )}
 
         {(dossier.total_roof_area_m2 != null || dossier.footprint_m2 != null) && (
-          <div className="rounded-xl border-2 border-[#C7D4F5] bg-white px-3 py-2">
-            <p className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-[#586A9C]">
-              <Compass size={12} weight="bold" /> Area
+          <div className="rounded-control bg-blue-soft px-3 py-2.5">
+            <p className="flex items-center gap-1 text-xs font-medium text-muted">
+              <Compass size={12} weight="regular" /> Area
             </p>
-            <p className="mt-0.5 text-sm font-extrabold text-[#071B71]">
+            <p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">
               {dossier.total_roof_area_m2 != null
                 ? `${Math.round(dossier.total_roof_area_m2)} m² roof`
                 : `${Math.round(dossier.footprint_m2!)} m² foot.`}
               {dossier.south_share_pct != null ? (
-                <span className="ml-1 text-[11px] font-bold text-[#16844A]">
+                <span className="ml-1 text-[11px] font-bold text-green">
                   · {dossier.south_share_pct}% S
                 </span>
               ) : null}
@@ -153,16 +153,16 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
         )}
 
         {(dossier.eave_height_m != null || dossier.building_height_m != null) && (
-          <div className="rounded-xl border-2 border-[#C7D4F5] bg-white px-3 py-2">
-            <p className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-[#586A9C]">
-              <Ruler size={12} weight="bold" /> Heights
+          <div className="rounded-control bg-green-soft px-3 py-2.5">
+            <p className="flex items-center gap-1 text-xs font-medium text-muted">
+              <Ruler size={12} weight="regular" /> Heights
             </p>
-            <p className="mt-0.5 text-sm font-extrabold text-[#071B71]">
+            <p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">
               {dossier.eave_height_m != null && dossier.ridge_height_m != null
                 ? `${dossier.eave_height_m} / ${dossier.ridge_height_m} m`
                 : `${dossier.building_height_m} m`}
               {dossier.storeys ? (
-                <span className="ml-1 text-[11px] font-bold text-[#586A9C]">
+                <span className="ml-1 text-[11px] font-bold text-muted">
                   ({dossier.storeys} fl)
                 </span>
               ) : null}
@@ -171,15 +171,15 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
         )}
 
         {(dossier.grid_operator || (dossier.obstacles_count ?? 0) > 0 || (dossier.trees_count ?? 0) > 0) && (
-          <div className="rounded-xl border-2 border-[#C7D4F5] bg-white px-3 py-2">
-            <p className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-[#586A9C]">
-              <Lightning size={12} weight="bold" /> Site & VNB
+          <div className="rounded-control bg-well px-3 py-2.5">
+            <p className="flex items-center gap-1 text-xs font-medium text-muted">
+              <Lightning size={12} weight="regular" /> Site & VNB
             </p>
-            <p className="mt-0.5 text-xs font-extrabold text-[#071B71]">
+            <p className="mt-0.5 text-xs font-semibold text-ink">
               {dossier.grid_operator || "Grid VNB"}
             </p>
             {((dossier.obstacles_count ?? 0) > 0 || (dossier.trees_count ?? 0) > 0) && (
-              <p className="text-[10.5px] font-bold text-[#586A9C]">
+              <p className="text-[10.5px] font-bold text-muted">
                 {dossier.obstacles_count ?? 0} roof obst · {dossier.trees_count ?? 0} trees
               </p>
             )}
@@ -190,32 +190,32 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
       {/* Colored Roof Faces & Pitch / Direction Breakdown */}
       {dossier.faces && dossier.faces.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#586A9C]">
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-muted">
             Roof faces ({dossier.faces.length})
           </p>
-          <div className="grid grid-cols-1 gap-1.5">
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
             {dossier.faces.map((f) => (
               <div
                 key={f.id}
-                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-[#C7D4F5] bg-white px-2.5 py-1.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-2.5 text-sm"
               >
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <span
                     className="h-3 w-3 shrink-0 rounded-full border border-black/15"
                     style={{ backgroundColor: directionDotColor(f.direction, f.azimuth_deg) }}
                   />
-                  <span className="font-extrabold text-[#071B71]">
+                  <span className="font-semibold text-ink">
                     {f.direction}
                     {f.azimuth_deg != null ? ` ${Math.round(f.azimuth_deg)}°` : ""}
                   </span>
-                  <span className="font-bold text-[#394B82]">{Math.round(f.pitch_deg)}° pitch</span>
+                  <span className="font-bold text-subtle">{Math.round(f.pitch_deg)}° pitch</span>
                 </div>
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#586A9C]">
-                  <span className="font-extrabold text-[#071B71]">{Math.round(f.area_m2)} m²</span>
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-bold text-muted">
+                  <span className="font-semibold text-ink">{Math.round(f.area_m2)} m²</span>
                   {f.eave_m ? <span>{f.eave_m}×{f.rafter_m ?? "?"}m</span> : null}
-                  {f.sun_kwh_kw ? <span className="text-[#B76B00]">{f.sun_kwh_kw} kWh</span> : null}
+                  {f.sun_kwh_kw ? <span className="text-amber">{f.sun_kwh_kw} kWh</span> : null}
                   {f.pv_n ? (
-                    <span className="rounded bg-[#E9F0FF] px-1.5 py-0.5 text-[10px] font-extrabold text-[#071B71]">
+                    <span className="rounded bg-blue-soft px-1.5 py-0.5 text-[10px] font-semibold text-ink">
                       {f.pv_n} PV
                     </span>
                   ) : null}

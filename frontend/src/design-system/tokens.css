@@ -1,74 +1,81 @@
-/* ============================================================================
-   REONIC SITE VISIT COPILOT — DESIGN SYSTEM TOKENS
-   Derived directly from the Reonic Hackathon Brand Theme:
-   - Primary Deep Navy:   #071B71
-   - Secondary Royal Blue:#13288A
-   - Solar Yellow Accent: #FFC043
-   - Crisp Pure White:    #FFFFFF
-   - Field Light Canvas:  #F2F5FC
-   ============================================================================ */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --color-paper: #ffffff;
+  --color-canvas: #f7f7f8;
+  --color-well: #f3f4f6;
+  --color-line: #e1e1e5;
+  --color-line-strong: #d3d4dc;
+  --color-ink: #1c1d21;
+  --color-muted: #666675;
+  --color-subtle: #525361;
+  --color-graphite: #4c5564;
+  --color-camera: #23252b;
+  --color-action: #1a69e8;
+  --color-action-hover: #145acc;
+  --color-link: #374ce7;
+  --color-blue-soft: #eaf0fe;
+  --color-blue-line: #ccd9f1;
+  --color-wave: #919cee;
+  --color-amber: #825300;
+  --color-amber-icon: #ffc044;
+  --color-amber-soft: #fef3d7;
+  --color-amber-line: #ead9aa;
+  --color-green: #1b7f37;
+  --color-green-deep: #15652d;
+  --color-green-soft: #e6f8ec;
+  --color-green-line: #c4e6cd;
+  --color-red: #ba1c1d;
+  --color-red-deep: #971a1b;
+  --color-red-soft: #feecea;
+  --color-red-line: #f0c8c4;
+  --color-wave-red: #f69697;
+  --color-teal: #0d9388;
+  --radius-panel: 20px;
+  --radius-control: 12px;
+  --shadow-float: 0 12px 36px rgb(28 29 33 / 12%), 0 2px 6px rgb(28 29 33 / 5%);
+  --shadow-capture: 0 8px 24px rgb(20 96 210 / 32%);
+}
 
 :root {
-  /* Brand Core */
-  --reonic-navy: #071b71;
-  --reonic-navy-deep: #04104a;
-  --reonic-royal: #13288a;
-  --reonic-royal-hover: #1c36ad;
-  --reonic-blue-soft: #e6ecff;
-  --reonic-blue-border: #c7d4f5;
+  --app-width: 72rem;
+  --app-gutter: clamp(1rem, 3.2vw, 2.5rem);
+  --sheet-width: 42rem;
+}
 
-  /* Accent Solar Gold (AI Preliminary / Eyebrows / Highlights) */
-  --reonic-gold: #ffc043;
-  --reonic-gold-deep: #d4920e;
-  --reonic-gold-soft: #fff6dc;
-  --reonic-gold-border: #f3c85c;
-
-  /* Surfaces & Text */
-  --surface-canvas: #f2f5fc;
-  --surface-card: #ffffff;
-  --surface-subtle: #eaf0fb;
-  --text-primary: #071b71;
-  --text-secondary: #394b82;
-  --text-muted: #6677a8;
-  --text-on-navy: #ffffff;
-  --text-on-navy-muted: #b7c6f5;
-
-  /* Semantic Statuses (aligned with copilot/schema.py ReviewState) */
-  --status-confirmed: #16a34a;
-  --status-confirmed-deep: #117a37;
-  --status-confirmed-soft: #e7f9ee;
-
-  --status-danger: #dc2626;
-  --status-danger-deep: #a31818;
-  --status-danger-soft: #fee8e8;
-
-  /* Geometry & Tactile Motion */
-  --radius-card: 18px;
-  --radius-control: 14px;
-  --radius-pill: 9999px;
-  --border-heavy: 2px;
-  --lip-height: 4px;
+body {
+  font-family: var(--font-sans);
+  background: var(--color-canvas);
+  color: var(--color-ink);
 }
 
 * {
   -webkit-tap-highlight-color: transparent;
 }
 
-body {
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background-color: var(--surface-canvas);
-  color: var(--text-primary);
+:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 3px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 1px;
 }
 
 html:has(dialog:modal) {
   overflow: hidden;
 }
 
-/* Tactile Duolingo-style 3D lip press */
-.reonic-tactile {
-  transition: transform 90ms ease, box-shadow 90ms ease, background-color 140ms ease, border-color 140ms ease;
+.reonic-interactive {
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
 }
 
-.reonic-tactile:active:not(:disabled) {
-  transform: translateY(2px);
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -54,7 +54,9 @@ def _maps_env():
     old = os.environ.get("MAPS_MOCK")
     if os.getenv("SITE_GEO_OFFLINE") == "1":
         os.environ["MAPS_MOCK"] = "1"
-    elif os.getenv("GOOGLE_MAPS_API_KEY") and not os.getenv("GOOGLE_MAPS_API_KEY", "").startswith("YOUR_"):
+    elif os.getenv("SITE_GEO_OFFLINE") == "0" or (
+        os.getenv("GOOGLE_MAPS_API_KEY") and not os.getenv("GOOGLE_MAPS_API_KEY", "").startswith("YOUR_")
+    ):
         # Live key is configured and project is in live mode -> override stale MAPS_MOCK=1
         os.environ["MAPS_MOCK"] = "0"
     else:
@@ -81,24 +83,19 @@ def _run_async(coro):
     return asyncio.run(coro)
 
 
-def get_cached_dossier(address: str | None) -> dict | None:
-    if not address:
-        return None
-    addr = address.strip()
-    return _LAST_DOSSIERS.get((addr, "0")) or _LAST_DOSSIERS.get((addr, "1"))
-
-
 def fetch_dossier_sync(address: str) -> dict:
     from maps_agent.dossier import build_dossier
 
     addr = address.strip()
     with _maps_env():
         mode_key = os.environ.get("MAPS_MOCK", "0")
-        cached = _LAST_DOSSIERS.get((addr, mode_key))
+        use_cache = os.getenv("COPILOT_CACHE") == "1"
+        cached = _LAST_DOSSIERS.get((addr, mode_key)) if use_cache else None
         if cached is not None:
             return cached
         dossier = _run_async(build_dossier(addr))
-    _LAST_DOSSIERS[(addr, mode_key)] = dossier
+    if use_cache and dossier.get("geocode_status") != "unavailable":
+        _LAST_DOSSIERS[(addr, mode_key)] = dossier
     return dossier
 
 
@@ -130,7 +127,9 @@ def run(ctx: VisitContext) -> AgentOutput:
     if not ctx.address or not ctx.address.strip():
         return AgentOutput()
 
-    dossier = fetch_dossier_sync(ctx.address)
+    if ctx.site_dossier is None:
+        ctx.site_dossier = fetch_dossier_sync(ctx.address)
+    dossier = ctx.site_dossier
     by_id = {i.id: i for i in ctx.checklist_items}
     by_prefix = {i.id[:8]: i for i in ctx.checklist_items}
     results: list[ItemResult] = []

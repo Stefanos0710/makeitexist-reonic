@@ -7,7 +7,7 @@ import {
   ArrowsClockwise,
   NotePencil,
 } from "@phosphor-icons/react";
-import { copilotApi, photoUrl, type DemoPhoto, type ExteriorSide } from "../api/copilotApi";
+import { copilotApi, photoUrl, type DemoPhoto } from "../api/copilotApi";
 
 export interface CaptureShotPayload {
   files?: File[];
@@ -15,14 +15,12 @@ export interface CaptureShotPayload {
   voice_note?: string;
   replaces?: string;
   target?: { itemId: string; partId: string };
-  side?: ExteriorSide;
 }
 
 interface CaptureScreenProps {
   open: boolean;
   retakeOf?: string;
   targetLabel?: string;
-  singlePhoto?: boolean;
   onClose: () => void;
   onShot: (payload: CaptureShotPayload) => void;
 }
@@ -47,7 +45,6 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
   open,
   retakeOf,
   targetLabel,
-  singlePhoto,
   onClose,
   onShot,
 }) => {
@@ -207,7 +204,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
         event.preventDefault();
         onClose();
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-[#020824] p-0 text-white select-none"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-paper p-0 text-ink select-none"
     >
       <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         {/* Hidden native file upload input */}
@@ -215,7 +212,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
           ref={fileRef}
           type="file"
           accept=".jpg,.jpeg,.png"
-          multiple={!singlePhoto && !retakeOf}
+          multiple={!retakeOf}
           hidden
           onChange={(e) => {
             const files = Array.from(e.target.files ?? []);
@@ -231,10 +228,10 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
         />
 
         {/* Top Camera Status Bar */}
-        <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-2 bg-[#020824] px-3 py-2 sm:px-4">
+        <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-2 border-b border-line bg-paper px-4 py-2.5 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
-            <span className={`h-2 w-2 shrink-0 rounded-full ${liveCamera ? "bg-[#16A34A]" : "bg-[#B7C6F5]"}`} />
-            <span className="text-xs font-extrabold tracking-wider text-white uppercase">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${liveCamera ? "bg-green" : "bg-line"}`} />
+            <span className="text-lg font-semibold tracking-tight text-ink">
               {retakeOf ? "Retake Camera" : "Camera"}
             </span>
           </div>
@@ -244,13 +241,13 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
               type="button"
               onClick={() => setShowNoteBar((v) => !v)}
               aria-expanded={showNoteBar}
-              className={`inline-flex h-10 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-extrabold transition ${
+              className={`inline-flex h-10 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-semibold transition ${
                 showNoteBar || note
-                  ? "border-[#FFC043] bg-[#FFC043] text-[#071B71]"
-                  : "border-white/25 bg-white/10 text-white"
+                  ? "border-blue-line bg-blue-soft text-link"
+                  : "border-line bg-paper text-ink"
               }`}
             >
-              <NotePencil size={14} weight="bold" />
+              <NotePencil size={14} weight="regular" />
               <span>Note</span>
             </button>
 
@@ -259,21 +256,21 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close camera"
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/10 text-white hover:bg-white/20"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line bg-well text-muted hover:bg-canvas"
             >
-              <X size={18} weight="bold" />
+              <X size={18} weight="regular" />
             </button>
           </div>
         </div>
 
         {targetLabel && (
-          <p className="mx-3 mb-2 [overflow-wrap:anywhere] text-xs font-bold text-white sm:mx-4">Photo for {targetLabel}</p>
+          <p className="mx-4 my-2 text-sm wrap-anywhere text-muted sm:mx-5">Photo for {targetLabel}</p>
         )}
         {retakeOf && (
-          <div className="mx-3 mb-2 flex items-start gap-2 rounded-xl border border-[#D4920E] bg-[#FFF6DC] px-2.5 py-2 text-[#071B71] sm:mx-4">
-            <ArrowsClockwise size={16} weight="bold" className="shrink-0 text-[#D4920E]" />
+          <div className="mx-3 mb-2 flex items-start gap-2 rounded-xl border border-amber-line bg-amber-soft px-2.5 py-2 text-amber sm:mx-4">
+            <ArrowsClockwise size={16} weight="regular" className="shrink-0 text-amber" />
             <div className="min-w-0 text-xs">
-              <p className="font-extrabold">Use clear lighting and avoid glare.</p>
+              <p className="font-semibold">Use clear lighting and avoid glare.</p>
               <details className="mt-1 [overflow-wrap:anywhere] text-[11px] font-semibold">
                 <summary className="cursor-pointer">Previous photo</summary>
                 {retakeOf}
@@ -283,7 +280,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
         )}
 
         <div className="flex min-w-0 flex-1 flex-col [@media(min-width:480px)_and_(max-height:520px)]:flex-row [@media(min-width:480px)_and_(max-height:520px)]:pb-2">
-          <div className="relative mx-3 min-h-36 min-w-0 flex-1 overflow-hidden rounded-2xl border-2 border-[#1C36AD] bg-[#060E35]">
+          <div className="relative mx-3 my-2 min-h-40 min-w-0 flex-1 overflow-hidden rounded-panel border border-line bg-camera">
             {/* Hardware webcam feed (if available) */}
             <video
               ref={videoRef}
@@ -301,12 +298,12 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
                 className="absolute inset-0 h-full w-full object-cover"
               />
             ) : !liveCamera ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#060E35] p-3 text-center">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#FFC043]/60 bg-[#071B71]/80 text-[#FFC043] sm:h-14 sm:w-14">
-                  <Camera size={22} weight="bold" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-camera p-3 text-center">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white sm:h-14 sm:w-14">
+                  <Camera size={22} weight="regular" />
                 </div>
-                <p className="mt-2 text-sm font-extrabold text-white">Camera preview</p>
-                <p className="mt-1 max-w-56 text-xs leading-snug font-semibold text-[#B7C6F5]">
+                <p className="mt-2 text-sm font-semibold text-white">Camera preview</p>
+                <p className="mt-1 max-w-56 text-xs leading-snug font-semibold text-line-strong">
                   {hintPulse
                     ? "Choose a sample or tap Upload."
                     : "Upload a file or choose a sample below."}
@@ -323,10 +320,10 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
                 </div>
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
                   <div className="relative size-32">
-                    <span className="absolute top-0 left-0 h-5 w-5 rounded-tl-md border-t-3 border-l-3 border-[#FFC043]" />
-                    <span className="absolute top-0 right-0 h-5 w-5 rounded-tr-md border-t-3 border-r-3 border-[#FFC043]" />
-                    <span className="absolute bottom-0 left-0 h-5 w-5 rounded-bl-md border-b-3 border-l-3 border-[#FFC043]" />
-                    <span className="absolute right-0 bottom-0 h-5 w-5 rounded-br-md border-r-3 border-b-3 border-[#FFC043]" />
+                    <span className="absolute top-0 left-0 h-5 w-5 rounded-tl-md border-t-3 border-l-3 border-white/90" />
+                    <span className="absolute top-0 right-0 h-5 w-5 rounded-tr-md border-t-3 border-r-3 border-white/90" />
+                    <span className="absolute bottom-0 left-0 h-5 w-5 rounded-bl-md border-b-3 border-l-3 border-white/90" />
+                    <span className="absolute right-0 bottom-0 h-5 w-5 rounded-br-md border-r-3 border-b-3 border-white/90" />
                   </div>
                 </div>
               </>
@@ -341,11 +338,11 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
                     aria-label="Dictate quick note"
                     className={`inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border ${
                       listening
-                        ? "border-[#A31818] bg-[#DC2626] text-white"
-                        : "border-[#314BC2] bg-[#13288A] text-[#FFC043]"
+                        ? "border-red-deep bg-red text-white"
+                        : "border-blue-line bg-blue-soft text-link"
                     }`}
                   >
-                    <Microphone size={18} weight="bold" />
+                    <Microphone size={18} weight="regular" />
                   </button>
                   <input
                     ref={noteRef}
@@ -353,7 +350,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
                     onChange={(e) => setNote(e.target.value)}
                     aria-label="Photo note"
                     placeholder="Add a photo note…"
-                    className="h-10 min-w-0 flex-1 rounded-xl border border-[#2A42B0] bg-[#071B71] px-2.5 text-base font-semibold text-white placeholder-[#8FA4E8] outline-none focus:border-[#FFC043]"
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-well px-2.5 text-base placeholder:text-muted"
                   />
                 </div>
             )}
@@ -363,9 +360,9 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="flex min-h-10 cursor-pointer items-center justify-self-start gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-extrabold text-white transition hover:bg-white/20"
+                className="flex min-h-10 cursor-pointer items-center justify-self-start gap-1.5 rounded-xl border border-line bg-paper px-2.5 text-sm font-semibold text-ink transition hover:bg-well"
               >
-                <UploadSimple size={16} weight="bold" className="shrink-0 text-[#FFC043]" />
+                <UploadSimple size={16} weight="regular" className="shrink-0 text-action" />
                 <span>Upload</span>
               </button>
 
@@ -374,10 +371,10 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
                 type="button"
                 onClick={handleShutter}
                 aria-label="Take picture"
-                className="group flex size-14 cursor-pointer items-center justify-center rounded-full border-4 border-[#FFC043] bg-white p-1 transition active:scale-95 sm:size-16 [@media(max-height:520px)]:size-12"
+                className="group flex size-14 cursor-pointer items-center justify-center rounded-full border border-action bg-white p-1 transition active:scale-95 sm:size-16 [@media(max-height:520px)]:size-12"
               >
-                <span className="flex h-full w-full items-center justify-center rounded-full border-2 border-[#071B71] bg-white text-[#071B71] group-hover:bg-[#FFF6DC]">
-                  <Camera size={24} weight="bold" />
+                <span className="flex h-full w-full items-center justify-center rounded-full bg-action text-white group-hover:bg-action-hover">
+                  <Camera size={24} weight="regular" />
                 </span>
               </button>
 
@@ -386,21 +383,21 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedScene(null)}
-                    className="min-h-10 cursor-pointer rounded-xl border border-white/20 bg-white/10 px-2.5 text-xs font-extrabold text-[#DCE5FF] hover:bg-white/20"
+                    className="min-h-10 cursor-pointer rounded-xl border border-line bg-paper px-2.5 text-xs font-semibold text-ink hover:bg-well"
                   >
                     Clear
                   </button>
                 ) : (
-                  <span className="text-[11px] font-bold text-[#8FA4E8]">
+                  <span className="text-xs font-medium text-muted">
                     {liveCamera ? "Live" : ""}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="shrink-0 border-t border-[#13288A] bg-[#040D33] px-3 py-2 [@media(min-width:480px)_and_(max-height:520px)]:rounded-xl [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1.5">
+            <div className="shrink-0 border-t border-line bg-canvas px-3 py-2 [@media(min-width:480px)_and_(max-height:520px)]:rounded-xl [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-1.5">
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <span className="text-[11px] font-bold text-[#B7C6F5]">
+                <span className="text-xs font-medium text-muted">
                   Samples <span className="[@media(max-height:520px)]:hidden">({shown.length})</span>
                 </span>
                 <div className="flex max-w-full items-center gap-1 overflow-x-auto" aria-label="Sample photo categories">
@@ -410,10 +407,10 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
                       type="button"
                       onClick={() => setGroup(g)}
                       aria-pressed={group === g}
-                      className={`min-h-10 shrink-0 cursor-pointer rounded-full px-2 text-[11px] font-extrabold transition [@media(max-height:520px)]:min-h-9 ${
+                      className={`min-h-10 shrink-0 cursor-pointer rounded-full px-2 text-[11px] font-semibold transition [@media(max-height:520px)]:min-h-9 ${
                         group === g
-                          ? "bg-[#FFC043] text-[#071B71]"
-                          : "bg-[#13288A] text-[#DCE5FF] hover:bg-[#1C36AD]"
+                          ? "bg-blue-soft text-link"
+                          : "bg-well text-muted hover:bg-blue-soft"
                       }`}
                     >
                       {g}
@@ -440,8 +437,8 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
                       }}
                       className={`relative h-16 w-20 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition sm:h-18 sm:w-24 [@media(max-height:520px)]:h-14 ${
                         active
-                          ? "border-[#FFC043] ring-2 ring-[#FFC043]"
-                          : "border-[#2A42B0] hover:border-[#FFC043]"
+                          ? "border-action ring-2 ring-blue-line"
+                          : "border-line hover:border-action"
                       }`}
                     >
                       <img
@@ -450,7 +447,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
                         loading="lazy"
                         className="h-full w-full object-cover"
                       />
-                      <span className="absolute inset-x-0 bottom-0 line-clamp-2 [overflow-wrap:anywhere] bg-[#020824]/85 px-1 py-0.5 text-left text-[10px] leading-tight font-bold text-white">
+                      <span className="absolute inset-x-0 bottom-0 line-clamp-2 [overflow-wrap:anywhere] bg-ink/85 px-1 py-0.5 text-left text-[10px] leading-tight font-bold text-white">
                         {p.description || p.category.replace(/_/g, " ")}
                       </span>
                     </button>

@@ -58,7 +58,10 @@ def offline() -> bool:
     return os.getenv("ROOF_OFFLINE") == "1" or not os.getenv("OPENAI_API_KEY")
 
 
-def observe_all(photos: list[Path], use_cache: bool = True) -> list[RoofObservation]:
+def observe_all(photos: list[Path], use_cache: bool | None = None) -> list[RoofObservation]:
+    """Run roof vision analysis over photos (or offline fixture). Disk cache requires COPILOT_CACHE=1."""
+    if use_cache is None:
+        use_cache = os.getenv("COPILOT_CACHE") == "1"
     if offline():
         gold = load_golden()
         return [
@@ -66,14 +69,16 @@ def observe_all(photos: list[Path], use_cache: bool = True) -> list[RoofObservat
             for p in photos
         ]
 
-    CACHE.mkdir(parents=True, exist_ok=True)
+    if use_cache:
+        CACHE.mkdir(parents=True, exist_ok=True)
 
     def one(p: Path) -> RoofObservation:
         c = CACHE / f"{p.name}.json"
         if use_cache and c.exists():
             return RoofObservation(**json.loads(c.read_text(encoding="utf-8")))
         obs = observe_photo(p)
-        c.write_text(obs.model_dump_json(indent=2), encoding="utf-8")
+        if use_cache:
+            c.write_text(obs.model_dump_json(indent=2), encoding="utf-8")
         return obs
 
     with ThreadPoolExecutor(max_workers=8) as ex:

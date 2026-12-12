@@ -1,6 +1,6 @@
 ---
 name: reonic-design-system
-description: Strict Design System, brand color tokens, heavy-stroke Phosphor Bold icon rules, reusable React UI primitives, and hard UX anti-patterns for the Reonic Site Visit Copilot frontend. Load this skill BEFORE creating or editing any UI screen, toast, modal, checklist row, or domain integration.
+description: Design system, shared color tokens, Phosphor outline icons, reusable React UI primitives, and hard UX anti-patterns for the Reonic Site Visit Copilot frontend. Load this skill BEFORE creating or editing any UI screen, toast, modal, checklist row, or domain integration.
 ---
 
 # Reonic Site Visit Copilot — Strict UI Design System & Integration Skill
@@ -13,7 +13,7 @@ description: Strict Design System, brand color tokens, heavy-stroke Phosphor Bol
 
 1. **NO Meaningless / Generic Toast Notifications:**
    - NEVER push toasts like `"Photo uploaded!"`, `"Changes saved!"`, `"Address updated!"`, or `"Success!"`.
-   - `ToastDock` is an **expandable step-by-step review queue**, NOT a notification banner. Every toast MUST represent an unresolved review task (`affectedItemIds`, `isBlurryRetake`, `is360Prompt`, or a real `callout` flag).
+   - `ToastDock` is an **expandable step-by-step review queue**, NOT a notification banner. Every toast MUST represent an unresolved review task (`affectedItemIds`, `isBlurryRetake`, or a real `callout` flag).
 2. **NO Stale / Unsynced Toasts:**
    - NEVER leave a toast in the queue after its items are confirmed/resolved in the Root Checklist.
    - NEVER show BOTH an older `"Needs verification"` toast AND a newer `"Conflict"` toast for the same item. Always use `supersedeAndResolveJob()` so newer extractions/conflicts strip claimed `item_id`s from older toasts and delete empty superseded toasts.
@@ -22,23 +22,11 @@ description: Strict Design System, brand color tokens, heavy-stroke Phosphor Bol
    - Every checklist field MUST use `<ChecklistRow>` with explicit `inputKind` (`"text" | "date" | "select"`), a directly tappable value box, and concise labels.
    - Every conflict MUST render as visual side-by-side **`VS` cards** (zero sentences to read).
    - Every alert MUST render as `<CalloutBanner>` with 2–3 short `tags` chips and put technical norm text inside `details` behind the `?` button.
-4. **NO Design System Breaches:**
-   - NEVER write raw `<button>`, custom CSS colors outside `REONIC_COLORS`, thin-stroke icon libraries (`lucide-react`, Heroicons, raw SVGs), or blocking center modals.
-   - ALWAYS import primitives from `frontend/src/design-system` and icons from `@phosphor-icons/react` with `weight="bold"`.
+4. **Use the shared design system:** Build with `frontend/src/design-system` primitives. For feature-specific controls, reuse the typography, spacing, colors and focus styles from the component kit. Use bottom sheets for review flows.
 
----
+## 2. Visual baseline
 
-## 2. Exact Brand Palette & Typography
-
-- **Primary Deep Navy:** `#071B71` (lip/border `#04104A`)
-- **Secondary Royal Blue:** `#13288A` (hover `#1C36AD`, soft `#E6ECFF`, border `#C7D4F5`)
-- **Solar Gold Accent:** `#FFC043` (lip/border `#D4920E`, soft `#FFF6DC`, border `#F3C85C`)
-- **Pure White Cards:** `#FFFFFF` on **Field Light Canvas** `#F2F5FC`
-- **Semantic States:** Confirmed Green `#16A34A` (`soft: #E7F9EE`), Alert Red `#DC2626` (`soft: #FEE8E8`)
-- **Font:** `Plus Jakarta Sans` (`font-extrabold` for headers/values/buttons, `font-semibold` for hints)
-- **Tactile Physics:** `border-2` + `border-b-[4px]` + `.reonic-tactile` (`40–56px` touch targets).
-
----
+Read [the design system](../../../frontend/DESIGN_SYSTEM.md) and [reference analysis](../../../frontend/REFERENCE_ANALYSIS.md). Use white cards, a neutral canvas, near-black text and thin gray borders. Use action blue for primary buttons and indigo for inline actions. Use amber, green and red for labeled review states. Use Phosphor regular outlines and the system sans stack.
 
 ## 3. Exact Integration Recipe for Teammates (Electrical / Site Geo / Voice)
 
