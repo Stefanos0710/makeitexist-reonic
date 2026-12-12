@@ -146,7 +146,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   const values = [
     ...(step.items ?? []).filter(() => step.kind === "review").map((item) => ({ key: item.id, label: de ? germanLabel(item.title) : item.title, value: de ? germanValue(valueText(item)) : valueText(item) })),
     ...(step.kind === "review" ? step.roof ?? [] : []).map((field) => ({
-      key: field, label: de ? germanLabel(roofFieldNames[field]) : roofFieldNames[field], value: project.roof_insights[field].value,
+      key: field, label: de ? germanLabel(roofFieldNames[field]) : roofFieldNames[field], value: de ? germanValue(project.roof_insights[field].value) : project.roof_insights[field].value,
     })),
   ];
   const prompt = [
@@ -218,7 +218,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
     const synthesis = window.speechSynthesis;
     const localVoice = synthesis.getVoices().find((candidate) => candidate.localService && candidate.lang.startsWith(lang));
     if (!localVoice) {
-      setNotice("No local speaking voice is available. You can read the prompt and reply here.");
+      setNotice(langRef.current === "de" ? "Keine lokale Stimme verfügbar. Sie können den Hinweis lesen und hier antworten." : "No local speaking voice is available. You can read the prompt and reply here.");
       return;
     }
     const sentence = new SpeechSynthesisUtterance(prompt);
@@ -312,7 +312,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
     if (!item) return null;
     if (item.options?.length) {
       const pick = item.options.find((option) => /^(no|nein)$/i.test(option)) ?? item.options[0];   // "No" is the safe default
-      return de ? ({ Yes: "Ja", No: "Nein" }[pick] ?? (/^[\d\s.,<>–+/-]+(?:kWp|kW)?$/.test(pick) ? pick : T.uSkip)) : pick;
+      return de ? germanValue(pick) : pick;
     }
     if (item.type === "Freetext") return T.uFree;
     return null;
@@ -359,10 +359,10 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   }
 
   useEffect(() => {
-    if (!simulating || busy || simShot) return;
+    if (!simulating || busy || simShot || speaking) return;
     const timer = window.setTimeout(() => void simulateStep(), 1800);   // give Lena a moment to speak
     return () => window.clearTimeout(timer);
-  }, [simulating, busy, step.key, simShot]);
+  }, [simulating, busy, step.key, simShot, speaking]);
 
   async function simulateStep() {
     const current = state.current.step;
@@ -397,7 +397,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
       const answer = simAnswer(current);
       if (answer) {
         if (n % 3 === 0) await customerTypes(answer); else await customerSays(answer);
-        if (await state.current.onCommand(current.items?.[0]?.options?.find((option) => ({ Yes: "Ja", No: "Nein" }[option] ?? option) === answer) ?? answer)) return;
+        if (await state.current.onCommand(current.items?.[0]?.options?.find((option) => (de ? germanValue(option) : option) === answer) ?? answer)) return;
       }
       await customerSays(T.uCant);
       await send("Follow up later");
@@ -419,7 +419,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
     setNotice("");
     try {
       if (!await state.current.onCommand(text.trim())) {
-        setNotice("I couldn’t match that to this step. Use the controls here or say the field name and the value.");
+        setNotice(langRef.current === "de" ? "Die Antwort konnte nicht zugeordnet werden. Nutzen Sie die Schaltflächen oder nennen Sie das Feld und den Wert." : "I couldn’t match that to this step. Use the controls here or say the field name and the value.");
       }
     } finally {
       inFlight.current = false;
@@ -431,7 +431,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
     const browser = window as Window & { SpeechRecognition?: RecognitionFactory; webkitSpeechRecognition?: RecognitionFactory };
     const Engine = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
     if (!Engine) {
-      if (explicit) setNotice("Speech input is unavailable in this browser. You can type or use the controls.");
+      if (explicit) setNotice(langRef.current === "de" ? "Spracheingabe ist in diesem Browser nicht verfügbar. Sie können tippen oder die Schaltflächen nutzen." : "Speech input is unavailable in this browser. You can type or use the controls.");
       return;
     }
     const engine = new Engine();
@@ -442,7 +442,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
     engine.onresult = (event) => {
       if (!blocked.current && requestedStep === state.current.step.key) void send(event.results[0]?.[0]?.transcript ?? "");
     };
-    engine.onerror = () => { if (explicit) setNotice("Couldn’t hear a reply. Try again, type, or use the controls."); };
+    engine.onerror = () => { if (explicit) setNotice(langRef.current === "de" ? "Keine Antwort gehört. Bitte erneut versuchen, tippen oder die Schaltflächen nutzen." : "Couldn’t hear a reply. Try again, type, or use the controls."); };
     engine.onend = () => { recognition.current = null; if (active.current) setListening(false); };
     recognition.current = engine;
     try {
@@ -450,7 +450,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
       setListening(true);
     } catch {
       recognition.current = null;
-      if (explicit) setNotice("Voice input could not start. You can type or use the controls.");
+      if (explicit) setNotice(langRef.current === "de" ? "Spracheingabe konnte nicht starten. Sie können tippen oder die Schaltflächen nutzen." : "Voice input could not start. You can type or use the controls.");
     }
   }
 
@@ -462,6 +462,9 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
 
   function switchLanguage(next: "en" | "de") {
     if (next === lang) return;
+    setHint(undefined);
+    setOverview(undefined);
+    setLines([]);
     setLang(next);
     langRef.current = next;
     const open = connection.current;
@@ -513,7 +516,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
             setSpeaking(false);
           }
         },
-        onError: () => { if (active.current) setNotice("The live connection was interrupted. You can continue here."); },
+        onError: () => { if (active.current) setNotice(langRef.current === "de" ? "Die Sprachverbindung wurde unterbrochen. Sie können hier fortfahren." : "The live connection was interrupted. You can continue here."); },
         onModeChange: ({ mode }) => {
           if (active.current) {
             setListening(mode === "listening");
@@ -574,9 +577,9 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
                 className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase transition ${lang === code ? "bg-ink text-white" : "text-ink/60 hover:text-ink"}`}>{code}</button>
             ))}
           </div>
-          <button type="button" className={iconBtn} aria-label="Type a reply" aria-expanded={typing} title="Type a reply" onClick={() => setTyping(!typing)}><Keyboard size={17} /></button>
-          <button type="button" className={iconBtn} aria-label={paused ? "Resume Lena" : "Pause Lena"} title={paused ? "Resume" : "Pause"} onClick={() => setPaused(!paused)}>{paused ? <Play size={17} /> : <Pause size={17} />}</button>
-          <button type="button" className={iconBtn} aria-label="End Lena guidance" title="End" onClick={onClose}><X size={17} /></button>
+          <button type="button" className={iconBtn} aria-label="Type a reply" aria-expanded={typing} title={de ? "Antwort tippen" : "Type a reply"} onClick={() => setTyping(!typing)}><Keyboard size={17} /></button>
+          <button type="button" className={iconBtn} aria-label={paused ? "Resume Lena" : "Pause Lena"} title={paused ? (de ? "Fortsetzen" : "Resume") : (de ? "Pausieren" : "Pause")} onClick={() => setPaused(!paused)}>{paused ? <Play size={17} /> : <Pause size={17} />}</button>
+          <button type="button" className={iconBtn} aria-label="End Lena guidance" title={de ? "Beenden" : "End"} onClick={onClose}><X size={17} /></button>
         </header>
 
         {overview && overview.progress.photos_total > 0 && (
@@ -697,7 +700,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
               <div className="flex flex-wrap items-center gap-2">
                 {liveAvailable && <button type="button" className={`${pillBtn} !min-h-9 !px-3 !text-xs bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`} onClick={() => void connect()}><Microphone size={15} />{T.reconnect}</button>}
                 {!liveAvailable && canSpeak && <button type="button" className={`${pillBtn} !min-h-9 !px-3 !text-xs text-ink/70 hover:bg-ink/5`}
-                  aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? "Device voice on" : "Read aloud on device"}</button>}
+                  aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? (de ? "Gerätestimme an" : "Device voice on") : (de ? "Auf dem Gerät vorlesen" : "Read aloud on device")}</button>}
                 {!liveAvailable && <button type="button" className={iconBtn}
                   aria-label={listening ? "Stop listening" : "Speak to Lena"} disabled={!canOpenCamera || busy}
                   onClick={() => listening ? recognition.current?.abort() : listen(true)}>
