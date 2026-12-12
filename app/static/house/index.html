@@ -47,18 +47,27 @@
   .bar{position:absolute;left:12%;right:12%;bottom:14px;z-index:5;display:flex;gap:4px}
   .bar i{flex:1;height:2px;background:rgba(244,236,220,.25);overflow:hidden}.bar i b{display:block;height:100%;width:0;background:var(--cream)}
   .bar i.on b{animation:fill var(--dur) linear forwards}@keyframes fill{to{width:100%}}
-  @media (max-width:640px){header,.body,.cmp,.bar{left:6%;right:6%}.credit{right:6%}.row2 .rule,.tagline{display:none}}
+  .snd{position:absolute;z-index:6;right:12%;bottom:30px;display:flex;align-items:center;gap:8px;border:1px solid rgba(244,236,220,.8);background:rgba(20,18,16,.55);
+    color:var(--cream);padding:9px 14px;font:800 11px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px);min-height:40px}
+  .snd.big{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);padding:16px 24px;font-size:13px;background:var(--cream);color:var(--ink)}
+  .say{position:absolute;z-index:5;left:12%;right:12%;bottom:58px;font-family:'Instrument Serif',serif;font-style:italic;font-size:clamp(16px,1.8vw,22px);
+    color:var(--cream);text-shadow:0 1px 14px rgba(0,0,0,.6);opacity:0;transition:opacity .5s}
+  .say.on{opacity:1}
+  @media (max-width:640px){.snd{right:6%}.say{left:6%;right:6%}header,.body,.cmp,.bar{left:6%;right:6%}.credit{right:6%}.row2 .rule,.tagline{display:none}}
 </style></head><body>
 <div class="grid"></div>
 <header><div class="row1"><div class="logo"><i>✓</i>BEFORE YOU LEAVE</div><div class="tagline">EVIDENCE BEFORE YOU LEAVE</div></div>
   <div class="row2" id="nav"></div></header>
 <div id="shots"></div>
 <div class="bar" id="bar"></div>
+<div class="say" id="say"></div>
+<button class="snd" id="snd" hidden>🔈 Voice off</button>
 <script>
 // ?data=/app/static/visits/<visit>/house.json  [&render=1 → window.render(t) seeks, no autoplay]
 const DUR = 7000, q = new URLSearchParams(location.search), RENDER = q.has('render');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let shots = [], idx = 0, timer, paused = RENDER;
+let shots = [], idx = 0, timer, paused = RENDER, sound = false, started = false;
+const vo = new Audio();
 document.documentElement.style.setProperty('--dur', DUR + 'ms');
 const media = (m, kind, cls = '') => kind === 'video' || /\.mp4$/.test(m)
   ? (cls ? `<video class="${cls}" src="${esc(m)}" muted loop playsinline preload="auto"></video>`
@@ -66,7 +75,15 @@ const media = (m, kind, cls = '') => kind === 'video' || /\.mp4$/.test(m)
   : `<img class="${cls}" src="${esc(m)}">`;
 const words = t => t.split(/(<em>.*?<\/em>)/).flatMap(p => p.startsWith('<em>') ? [p] : p.split(' ').filter(Boolean).map(esc))
   .map((w, i) => `<span class="w" style="transition-delay:${.1 + i * .09}s">${w}</span>`).join(' ');
-fetch(q.get('data')).then(r => r.json()).then(d => { shots = d.shots; build(); show(0); window.ready = true; });
+fetch(q.get('data')).then(r => r.json()).then(d => { shots = d.shots; build(); show(0); window.ready = true;
+  if (!RENDER && shots.some(s => s.vo)) { const b = document.getElementById('snd'); b.hidden = false; b.className = 'snd big'; b.textContent = '▶ Play with voice'; } });
+const durOf = s => RENDER ? DUR : Math.max(5000, ((s && s.vo_dur) || 5.5) * 1000 + 1600);   // narration + a breath
+document.getElementById('snd').onclick = () => {
+  const b = document.getElementById('snd');
+  if (!started) { started = true; sound = true; paused = false; b.className = 'snd'; show(0); }
+  else { sound = !sound; if (!sound) vo.pause(); else if (shots[idx].vo) { vo.src = shots[idx].vo; vo.play().catch(() => {}); } }
+  b.textContent = sound ? '🔊 Voice on' : '🔈 Voice off';
+};
 function build() {
   const S = document.getElementById('shots'), N = document.getElementById('nav'), B = document.getElementById('bar');
   shots.forEach((s, i) => {
@@ -90,7 +107,11 @@ function show(i) {
     e.querySelectorAll('video').forEach(v => { if (k === idx && !RENDER) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); }); });
   document.querySelectorAll('.ch').forEach((e, k) => e.classList.toggle('on', k === idx));
   document.querySelectorAll('#bar i').forEach((e, k) => { e.classList.remove('on'); void e.offsetWidth; e.classList.toggle('on', k === idx && !paused); });
-  clearTimeout(timer); if (!paused) timer = setTimeout(() => show(idx + 1), DUR);
+  const d = durOf(shots[idx]); document.documentElement.style.setProperty('--dur', d + 'ms');
+  vo.pause(); const sayEl = document.getElementById('say'); sayEl.classList.remove('on');
+  if (shots[idx].say && !RENDER) { sayEl.textContent = shots[idx].say; setTimeout(() => sayEl.classList.add('on'), 350); }
+  if (sound && shots[idx].vo) { vo.src = shots[idx].vo; vo.currentTime = 0; setTimeout(() => vo.play().catch(() => {}), 450); }
+  clearTimeout(timer); if (!paused) timer = setTimeout(() => show(idx + 1), d);
 }
 // frame-exact capture for the pitch film: render(t) shows shot floor(t/7) with its videos at the right time
 window.render = t => { const i = Math.floor(t * 1000 / DUR) % shots.length; if (i !== idx) show(i);

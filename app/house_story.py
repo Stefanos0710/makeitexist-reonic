@@ -155,6 +155,11 @@ def build(visit: str, transcript: dict, result, facts) -> dict:
                               {"label": "Modern", "media": H + "reonic/meter_new.jpg", "on": facts is not None and facts.meter_cabinet == "modern"}]})
 
     story = {"visit": visit, "name": name, "shots": shots}
+    try:                                  # spoken voice-over per shot (ElevenLabs), cached by content hash
+        from app.house_voice import narrate
+        narrate(story)
+    except Exception:  # noqa: BLE001  the sequence still plays with captions only
+        pass
     out = ROOT / "app/static/visits" / visit / "house.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(story, indent=1, ensure_ascii=False), encoding="utf-8")

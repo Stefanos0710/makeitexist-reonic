@@ -19,3 +19,4 @@ app/static/calls/
 # stock clips + Reonic photos for the house sequence (scripts/fetch_house_media.py)
 app/static/house/clips/
 app/static/house/reonic/
+app/static/visits/*/vo/
