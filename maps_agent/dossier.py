@@ -11,7 +11,7 @@ import re
 import httpx
 from shapely.geometry import Polygon
 
-from . import buildings, config, geocode, grid_operator, heritage, lod2_3d, model3d, priors, solar, vision
+from . import buildings, config, geocode, grid_operator, heritage, lod2_3d, model3d, priors, roof3d, solar, vision
 from .contract import GOOD, HIGH, LOW, MEDIUM, ROOT, NoData, derived, fid, freetext, item, maps, missing, radio_opt, settle
 
 MODULES = {"solar": solar, "buildings": buildings, "grid_operator": grid_operator,
@@ -251,6 +251,11 @@ async def build_dossier(address):
                     errors["model3d"] = m3d_err
                 if m3d:
                     lic.append(model3d.LICENSE)
+            if raw.get("model3d") and raw.get("lod2_3d"):     # roof objects, trees, PV layout, dimensions for the 3D view
+                try:
+                    raw["roof3d"] = roof3d.build(raw["model3d"], raw["lod2_3d"])
+                except Exception as e:  # noqa: BLE001 - the 3D extras never cost the dossier
+                    errors["roof3d"] = f"roof3d: {type(e).__name__}: {redact(str(e))}"
         else:
             errors["geocode"] = err or "geocode: empty response, address not found"
             why = f"Geocoding failed ({errors['geocode']}), no lookups without coordinates"
