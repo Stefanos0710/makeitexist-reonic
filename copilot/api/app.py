@@ -62,7 +62,7 @@ from copilot.agents.roof.vision import observe_all as roof_observe_all  # noqa: 
 from copilot.agents.site_geo.agent import fetch_dossier_sync, get_cached_dossier  # noqa: E402
 from copilot.checklist import FlatItem, flatten, is_visible, load_checklist  # noqa: E402
 from copilot.review import finish_readiness  # noqa: E402
-from copilot.schema import ChecklistOutput, Evidence, Flag, ItemResult  # noqa: E402
+from copilot.schema import CONFIDENCE_GATE, ChecklistOutput, Evidence, Flag, ItemResult  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKLIST = "data/checklist.example.en.json"
@@ -199,16 +199,29 @@ class Project:
     # ---- structured views
     def _roof_insights(self) -> dict[str, Any]:
         tile_item = next((self.items.get(i.id) for i in self.checklist if i.title == "Tile type"), None)
-        best_obs = None
+        rejected = {e.file for f in self.flags if f.code == "retake_photo" for e in f.evidence}
         ranked = sorted(
-            [o for o in self.roof_obs if o.photo_type in ("roof_tile", "roof_overview", "roof_asbestos_fibre_cement") and not o.quality_issues],
+            (o for o in self.roof_obs if o.photo_type != "not_roof" and o.file not in rejected),
             key=lambda o: (2 if o.photo_type in ("roof_tile", "roof_asbestos_fibre_cement") else 1, o.confidence),
             reverse=True,
         )
-        if ranked:
-            best_obs = ranked[0]
+        best_obs = next(iter(ranked), None)
 
-        def sub_field(field: str, ai_val: Any, ai_conf: float, reason: str):
+        def sub_field(field: str):
+            # A photo can show moss clearly without showing enough roof surface to judge damage (or vice versa).
+            candidates = []
+            for o in ranked:
+                hazard = field == "roof_condition" and o.asbestos_suspected
+                if field == "mossiness":
+                    value, confidence = o.mossiness, o.mossiness_confidence
+                elif hazard:
+                    value = "Poor"
+                    confidence = max(o.asbestos_confidence, o.condition_confidence if o.roof_condition == value else 0.0)
+                else:
+                    value, confidence = o.roof_condition, o.condition_confidence
+                if value is not None:
+                    candidates.append((hazard and confidence >= CONFIDENCE_GATE, confidence, value, o.description or o.file))
+            _, ai_conf, ai_val, reason = max(candidates, key=lambda c: c[:2], default=(False, 0.0, None, ""))
             ov = self.roof_overrides.get(field)
             if ov:
                 if ov.get("dismissed"):
@@ -220,31 +233,24 @@ class Project:
                     "reason": ov.get("reason") or reason,
                 }
             if ai_val:
+                confident = ai_conf >= CONFIDENCE_GATE
                 return {
-                    "value": ai_val,
-                    "review_state": "ai_estimate" if ai_conf >= 0.70 else "needs_human",
+                    "value": ai_val if confident else None,
+                    "review_state": "ai_estimate" if confident else "needs_human",
                     "confidence": round(float(ai_conf), 2),
-                    "reason": reason,
+                    "reason": reason if confident else f"Possible assessment: {ai_val}. {reason}",
                 }
             return {"value": None, "review_state": None, "confidence": 0.0, "reason": ""}
-
-        moss_val = best_obs.mossiness if best_obs else None
-        moss_conf = best_obs.mossiness_confidence if best_obs else 0.0
-        cond_val = best_obs.roof_condition if best_obs else None
-        cond_conf = best_obs.condition_confidence if best_obs else 0.0
-        if best_obs and best_obs.asbestos_suspected:
-            cond_val = "Poor"
-            cond_conf = max(cond_conf, best_obs.asbestos_confidence or 0.9)
 
         return {
             "tile_item_id": next((i.id for i in self.checklist if i.title == "Tile type"), None),
             "tile_value": tile_item.value if tile_item else None,
             "exterior_angles": len(self.exterior_sides),
-            "asbestos_suspected": bool(best_obs and best_obs.asbestos_suspected),
+            "asbestos_suspected": any(o.asbestos_suspected for o in ranked),
             "defects": best_obs.defects if best_obs else [],
             "obstacles": best_obs.obstacles if best_obs else [],
-            "mossiness": sub_field("mossiness", moss_val, moss_conf, best_obs.description if best_obs else ""),
-            "roof_condition": sub_field("roof_condition", cond_val, cond_conf, best_obs.description if best_obs else ""),
+            "mossiness": sub_field("mossiness"),
+            "roof_condition": sub_field("roof_condition"),
         }
 
     def _site_dossier_summary(self) -> dict[str, Any] | None:

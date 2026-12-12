@@ -153,6 +153,61 @@ def test_unified_address_roof3d_and_mia_flow(monkeypatch):
     assert c.get("/maps-viewer").status_code == 200
 
 
+def test_roof_insights_use_each_fields_best_usable_photo(monkeypatch, tmp_path):
+    from PIL import Image
+
+    import copilot.api.app as api
+    from copilot.agents.roof import vision
+    from copilot.agents.roof.schema import RoofObservation
+
+    closeup, overview, blurry = "closeup.jpg", "panels.jpg", "blurry.jpg"
+    observations = {
+        closeup: RoofObservation(
+            file=closeup, photo_type="roof_tile", confidence=0.95, quality_issues=["reflection"],
+            tile_type="Pantile", tile_confidence=0.90, mossiness="Heavy moss", mossiness_confidence=0.88,
+            roof_condition="Mediocre", condition_confidence=0.60, description="Moss visible along tile edges",
+        ),
+        overview: RoofObservation(
+            file=overview, photo_type="existing_pv", roof_condition="Good", condition_confidence=0.86,
+            description="Intact tiles around the panels",
+        ),
+        blurry: RoofObservation(
+            file=blurry, photo_type="roof_tile", quality_issues=["blur"],
+            mossiness="Clean", mossiness_confidence=0.99, roof_condition="Poor", condition_confidence=0.99,
+        ),
+    }
+    for name in observations:
+        Image.new("RGB", (32, 32)).save(tmp_path / name)
+    monkeypatch.setattr(api, "IMAGES", tmp_path)
+    monkeypatch.setattr(vision, "load_golden", lambda: observations)
+    pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
+
+    state = _ingest(pid, closeup)
+    insights = state["roof_insights"]
+    assert insights["mossiness"]["value"] == "Heavy moss"
+    assert insights["mossiness"]["review_state"] == "ai_estimate"
+    assert insights["roof_condition"]["value"] is None
+    assert insights["roof_condition"]["review_state"] == "needs_human"
+    assert "Mediocre" in insights["roof_condition"]["reason"]
+    assert state["batch_delta"]["review_roof"]
+
+    state = _ingest(pid, overview)
+    insights = state["roof_insights"]
+    assert insights["mossiness"]["value"] == "Heavy moss"
+    assert insights["roof_condition"] == {
+        "value": "Good", "review_state": "ai_estimate", "confidence": 0.86,
+        "reason": "Intact tiles around the panels",
+    }
+    assert [batch["batch_id"] for batch in state["review_batches"] if batch["review_roof"]] == [
+        state["batch_delta"]["batch_id"]
+    ]
+
+    after_blur = _ingest(pid, blurry)
+    assert after_blur["batch_delta"]["toast_kind"] == "retake"
+    assert after_blur["roof_insights"]["mossiness"] == insights["mossiness"]
+    assert after_blur["roof_insights"]["roof_condition"] == insights["roof_condition"]
+
+
 def test_generated_test_photos_work_offline():
     """eval/synthetic photos: in the demo tray (marked generated) and labelled offline (beat 4b meter number)."""
     photos = c.get("/api/demo-photos").json()

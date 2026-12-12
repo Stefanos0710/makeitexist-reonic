@@ -25,9 +25,10 @@ Inspect ONE site-visit photo and return ONLY factual visual observations. Never 
      and roof_condition="Poor".
    - Do NOT flag modular weathered grey concrete Frankfurt pan tiles (which clearly show repeating horizontal stepped tile rows every ~35 cm and flat valleys) or clay tiles as asbestos, even when heavily mossy or weathered.
 
-4. Surface moss & condition (leave null if distant/unusable/not_roof):
-   - mossiness: "Clean" | "Light moss" | "Heavy moss"
-   - roof_condition: "Excellent" (like-new) | "Good" (solid normal aging) | "Mediocre" (weathered/minor wear/slipped) | "Poor" (cracked/broken tiles or asbestos hazard)
+4. Assess the visible roof surface for mossiness and condition independently, even if the tile type is unknown or the photo shows PV or solar thermal panels:
+   - mossiness: "Clean" (no visible moss on a clearly visible surface) | "Light moss" (scattered patches) | "Heavy moss" (widespread growth). Do not confuse stains, lichen, or shadows with moss.
+   - roof_condition: "Excellent" (like-new) | "Good" (intact with normal aging) | "Mediocre" (weathered, minor wear or slipped tiles) | "Poor" (cracked/broken tiles or suspected asbestos hazard). Do not downgrade condition based on moss alone or claim hidden structural damage.
+   - Report mossiness_confidence and condition_confidence separately (0-1). When the surface provides usable evidence, return the corresponding assessment; leave only the unassessable field null when detail is too distant, obscured, or absent. Use confidence below 0.70 if the assessment is uncertain. For not_roof return null for both.
 
 5. Quality & calibration:
    - List quality_issues honestly: blur, reflection, finger_or_object, too_dark, too_bright, too_far, obstructed.
