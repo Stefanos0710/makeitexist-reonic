@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Lab · Site Visit Copilot</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+    --navy: #1f3a5f; --yellow: #d4a106; --yellow-bg: #fff8e1; --green: #1f8a4c; --green-bg: #e8f6ee;
+    --amber: #c76a00; --amber-bg: #fff1e0; --red: #c62828; --red-bg: #fdecea; --grey: #9aa1ad; --blue: #2f6fd6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--navy); color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  header .sub { font-size: 12px; opacity: .75; }
+  header .spacer { flex: 1; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.12); border-radius: 8px; padding: 3px; }
+  .seg button { border: 0; background: transparent; color: #fff; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .seg button.on { background: #fff; color: var(--navy); font-weight: 600; }
+  .seg button:disabled { opacity: .4; cursor: not-allowed; }
+  .run { background: #ffb300; color: #1d2330; border: 0; padding: 8px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .run:disabled { opacity: .5; cursor: wait; }
+  #status { font-size: 12px; opacity: .9; min-width: 160px; }
+  .wrap { display: grid; grid-template-columns: 380px 1fr; gap: 0; min-height: calc(100vh - 56px); }
+  aside { border-right: 1px solid var(--line); background: var(--panel); padding: 14px; overflow-y: auto; max-height: calc(100vh - 56px); position: sticky; top: 56px; }
+  main { padding: 16px 20px 60px; min-width: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  .cases { display: flex; flex-direction: column; gap: 6px; }
+  .case { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+  .case:hover { border-color: var(--navy); }
+  .case b { display: block; font-size: 13px; }
+  .case span { font-size: 12px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+  .chip.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .ph { position: relative; border: 2px solid transparent; border-radius: 6px; overflow: hidden; cursor: pointer; background: #eee; aspect-ratio: 4/3; }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph .cat { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 10px; padding: 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ph.sel { border-color: #ffb300; }
+  .ph.sel::after { content: "✓"; position: absolute; top: 3px; right: 3px; background: #ffb300; color: #1d2330; width: 18px; height: 18px; border-radius: 50%; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+  .btn:hover { border-color: var(--navy); }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .pipeline { display: flex; align-items: stretch; gap: 0; margin-bottom: 14px; overflow-x: auto; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; flex: 1; min-width: 112px; }
+  .step b { display: block; font-size: 13px; }
+  .step .n { font-size: 20px; font-weight: 700; color: var(--navy); }
+  .arrow { align-self: center; padding: 0 6px; color: var(--grey); font-size: 18px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .tab { border: 0; background: none; padding: 8px 14px; cursor: pointer; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tab.on { color: var(--navy); border-bottom-color: var(--navy); font-weight: 600; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .flag { border-left: 5px solid var(--grey); }
+  .flag.high { border-left-color: var(--red); background: var(--red-bg); }
+  .flag.medium { border-left-color: var(--amber); background: var(--amber-bg); }
+  .flag.low { border-left-color: var(--blue); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; color: #fff; background: var(--grey); text-transform: uppercase; }
+  .badge.high { background: var(--red); } .badge.medium { background: var(--amber); } .badge.low { background: var(--blue); }
+  .code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--muted); }
+  .ftext { font-weight: 600; margin: 4px 0; }
+  .expl { background: rgba(255,255,255,.7); border-radius: 6px; padding: 8px 10px; margin-top: 6px; font-size: 13px; }
+  .note-added { background: var(--green-bg); border-radius: 6px; padding: 8px 10px; margin-top: 6px; font-size: 13px; }
+  .evs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .ev { width: 150px; cursor: zoom-in; }
+  .ev .q { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .boxed { position: relative; display: block; line-height: 0; border-radius: 6px; overflow: hidden; }
+  .boxed img { width: 100%; display: block; }
+  .bx { position: absolute; border: 2px solid var(--grey); border-radius: 3px; pointer-events: none; }
+  .bx span { position: absolute; top: -1px; left: -1px; background: var(--grey); color: #fff; font: 600 10px/1.3 -apple-system, sans-serif; padding: 1px 4px; white-space: nowrap; border-bottom-right-radius: 4px; }
+  .bx.red { border-color: var(--red); } .bx.red span { background: var(--red); }
+  .bx.orange { border-color: var(--amber); } .bx.orange span { background: var(--amber); }
+  .bx.green { border-color: var(--green); } .bx.green span { background: var(--green); }
+  .bx.blue { border-color: var(--blue); } .bx.blue span { background: var(--blue); }
+  .block { margin-bottom: 18px; }
+  .block > h3 { font-size: 15px; margin: 0 0 6px; }
+  .seghead { font-size: 12px; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
+  .item { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 5px; }
+  .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; background: var(--grey); }
+  .dot.yellow { background: var(--yellow); } .dot.green { background: var(--green); } .dot.amber { background: var(--amber); } .dot.red { background: var(--red); } .dot.grey { background: #c9ced6; }
+  .item .t { font-weight: 600; }
+  .item .v { margin-top: 2px; }
+  .pill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #eef0f3; color: #3a4150; margin-right: 4px; }
+  .vchip { display: inline-block; background: #eef3fb; color: var(--navy); border-radius: 6px; padding: 1px 8px; margin: 1px 3px 1px 0; font-weight: 600; }
+  .thumbs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .thumbs img { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; cursor: zoom-in; }
+  .inote { font-size: 12px; color: #4b5563; margin-top: 3px; }
+  .confirm { border: 1px solid var(--green); color: var(--green); background: #fff; border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; height: fit-content; }
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+  table.kv { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 8px; }
+  table.kv td { border-top: 1px solid var(--line); padding: 3px 6px; vertical-align: top; }
+  table.kv td:first-child { color: var(--muted); width: 40%; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  .finish { display: flex; gap: 10px; align-items: flex-start; }
+  .finish.ok { border-left: 5px solid var(--green); } .finish.no { border-left: 5px solid var(--amber); }
+  .empty { text-align: center; color: var(--muted); padding: 60px 20px; }
+  .empty b { display: block; font-size: 16px; color: var(--ink); margin-bottom: 6px; }
+  #lightbox { position: fixed; inset: 0; background: rgba(10,15,25,.85); display: none; align-items: center; justify-content: center; z-index: 50; padding: 30px; }
+  #lightbox .boxed { max-width: min(1200px, 95vw); }
+  #lightbox .cap { color: #fff; margin-top: 10px; font-size: 13px; line-height: 1.4; }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .legend { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Agent Lab</h1>
+    <div class="sub">photo sorter → electrical vision → facts → YAML rules → crosscheck + 0.70 gate</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" id="modes">
+    <button data-mode="offline" class="on" title="Hand labels instead of the model: free, instant">Offline (hand labels)</button>
+    <button data-mode="live" id="liveBtn" title="Calls OpenAI with your .env key">Live</button>
+  </div>
+  <button class="run" id="runBtn">▶ Run</button>
+  <div id="status">Pick photos or a test case.</div>
+</header>
+
+<div class="wrap">
+  <aside>
+    <h2>Test cases</h2>
+    <div class="cases" id="cases"></div>
+    <h2>Photos <span id="selCount" class="muted"></span></h2>
+    <div class="chips" id="filters"></div>
+    <div class="row" style="margin-bottom:8px">
+      <button class="btn" id="clearSel">Clear selection</button>
+      <label class="btn">Upload photo <input type="file" id="upload" accept="image/jpeg,image/png" hidden multiple></label>
+    </div>
+    <div class="grid" id="grid"></div>
+  </aside>
+
+  <main>
+    <div id="out">
+      <div class="empty"><b>Nothing run yet</b>Choose a test case on the left (or click photos), then press ▶ Run.<br>
+      Offline uses the hand labels (free). Live calls the model with your key.</div>
+    </div>
+  </main>
+</div>
+
+<div id="lightbox"><div><div id="lbInner"></div><div class="cap" id="lbCap"></div></div></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const GROUPS = {
+  "Electrical": ["meter_cabinet_open","meter_reading","service_connection_box","existing_wallbox"],
+  "Heating & HP": ["heating_system","heating_nameplate","hot_water_tank","hot_water_heater","hp_outdoor_location","hp_indoor_location","wall_penetration_inside","wall_penetration_outside","solar_thermal","passage_door_stairs"],
+  "Roof": ["roof_overview","roof_tile","roof_asbestos_fibre_cement","existing_pv","scaffolding_area"],
+};
+let PHOTOS = [], SEL = new Set(), MODE = "offline", FILTER = "All", LAST = null, TAB = "result";
+let MINE_ONLY = true, SHOW_MISSING = false, CONFIRMED = new Set(), NOTES = {};
+
+function groupOf(cat) {
+  for (const [g, cats] of Object.entries(GROUPS)) if (cats.includes(cat)) return g;
+  return cat === "upload" ? "Uploads" : "Other";
+}
+
+async function init() {
+  const [photos, cases, st] = await Promise.all([fetch("/api/photos").then(r => r.json()),
+    fetch("/api/cases").then(r => r.json()), fetch("/api/status").then(r => r.json())]);
+  PHOTOS = photos;
+  if (!st.live_available) { $("#liveBtn").disabled = true; $("#liveBtn").title = "No OPENAI_API_KEY in .env"; }
+  else $("#liveBtn").textContent = `Live (${st.model})`;
+  $("#cases").innerHTML = cases.map(c => `<button class="case" data-photos='${esc(JSON.stringify(c.photos))}'>
+    <b>${esc(c.name.replace(/^case_/, ""))} · ${c.photos.length} photos</b><span>${esc(c.story)}</span></button>`).join("");
+  $("#cases").onclick = e => {
+    const b = e.target.closest(".case"); if (!b) return;
+    SEL = new Set(JSON.parse(b.dataset.photos)); FILTER = "All"; renderGrid();
+  };
+  const groups = ["All", "Electrical", "Heating & HP", "Roof", "Other"];
+  if (photos.some(p => p.uploaded)) groups.push("Uploads");
+  $("#filters").innerHTML = groups.map(g => `<button class="chip" data-g="${g}">${g}</button>`).join("");
+  $("#filters").onclick = e => { const b = e.target.closest(".chip"); if (b) { FILTER = b.dataset.g; renderGrid(); } };
+  renderGrid();
+}
+
+function renderGrid() {
+  document.querySelectorAll("#filters .chip").forEach(c => c.classList.toggle("on", c.dataset.g === FILTER));
+  const shown = PHOTOS.filter(p => FILTER === "All" || groupOf(p.category) === FILTER);
+  $("#grid").innerHTML = shown.map(p => `<div class="ph ${SEL.has(p.file) ? "sel" : ""}" data-f="${esc(p.file)}" title="${esc(p.description)}">
+    <img loading="lazy" src="/img/${encodeURIComponent(p.file)}"><div class="cat">${esc(p.category)}</div></div>`).join("");
+  $("#selCount").textContent = SEL.size ? `· ${SEL.size} selected` : "";
+}
+$("#grid").onclick = e => {
+  const d = e.target.closest(".ph"); if (!d) return;
+  const f = d.dataset.f; SEL.has(f) ? SEL.delete(f) : SEL.add(f); renderGrid();
+};
+$("#clearSel").onclick = () => { SEL.clear(); renderGrid(); };
+$("#upload").onchange = async e => {
+  for (const file of e.target.files) {
+    const fd = new FormData(); fd.append("file", file);
+    const r = await fetch("/api/upload", {method: "POST", body: fd}).then(r => r.json());
+    PHOTOS.push({file: r.file, category: "upload", description: "your upload", uploaded: true}); SEL.add(r.file);
+  }
+  if (![...document.querySelectorAll("#filters .chip")].some(c => c.dataset.g === "Uploads"))
+    $("#filters").insertAdjacentHTML("beforeend", `<button class="chip" data-g="Uploads">Uploads</button>`);
+  FILTER = "Uploads"; renderGrid();
+};
+$("#modes").onclick = e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  MODE = b.dataset.mode; document.querySelectorAll("#modes button").forEach(x => x.classList.toggle("on", x === b));
+};
+
+$("#runBtn").onclick = async () => {
+  if (!SEL.size) { $("#status").textContent = "Select at least one photo."; return; }
+  $("#runBtn").disabled = true;
+  $("#status").innerHTML = `<span class="spinner"></span>${MODE === "live" ? "Calling the model… (first run of a photo takes ~10–30 s, then cached)" : "Running offline…"}`;
+  try {
+    const r = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({photos: [...SEL], mode: MODE})});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || r.statusText);
+    LAST = data; CONFIRMED = new Set(); NOTES = {};
+    $("#status").textContent = `Done in ${data.seconds}s · ${data.model}`;
+    render();
+  } catch (err) {
+    $("#status").textContent = "Error: " + err.message;
+  } finally { $("#runBtn").disabled = false; }
+};
+
+// ---------- boxes on photos
+function boxedImg(file, boxes, cls = "") {
+  return `<span class="boxed ${cls}" data-file="${esc(file)}" data-boxes='${esc(JSON.stringify(boxes))}'>
+    <img loading="lazy" src="/img/${encodeURIComponent(file)}">${boxes.map(b => {
+      const [x0, y0, x1, y1] = b.box;
+      return `<div class="bx ${b.color}" style="left:${x0*100}%;top:${y0*100}%;width:${(x1-x0)*100}%;height:${(y1-y0)*100}%"><span>${esc(b.label)}</span></div>`;
+    }).join("")}</span>`;
+}
+function evBoxes(evs, file, color) {
+  return evs.filter(e => e.file === file && e.box).map(e => ({box: e.box, label: e.region || "", color}));
+}
+function openLightbox(file, boxes, cap) {
+  $("#lbInner").innerHTML = boxedImg(file, boxes);
+  $("#lbCap").innerHTML = cap || esc(file);
+  $("#lightbox").style.display = "flex";
+}
+$("#lightbox").onclick = () => $("#lightbox").style.display = "none";
+document.addEventListener("click", e => {
+  const b = e.target.closest("main .boxed, main .thumbs img");
+  if (!b) return;
+  if (b.tagName === "IMG") {
+    const f = b.dataset.f; openLightbox(f, visionBoxes(f), captionFor(f)); return;
+  }
+  openLightbox(b.dataset.file, JSON.parse(b.dataset.boxes), captionFor(b.dataset.file));
+});
+function visionBoxes(file) {
+  const o = (LAST?.vision || []).find(v => v.file === file);
+  return o ? o.regions.map(r => ({box: r.box, label: r.label, color: "blue"})) : [];
+}
+function captionFor(file) {
+  const s = (LAST?.sorter || []).find(x => x.file === file), o = (LAST?.vision || []).find(x => x.file === file);
+  return `<b>${esc(file)}</b>${s ? ` · sorter: ${esc(s.category)}${s.quality_issues.length ? " · quality: " + esc(s.quality_issues.join(", ")) : ""}` : ""}
+    ${o ? `<br>electrical vision: ${esc(o.description)}` : (s ? `<br>${esc(s.description)}` : "")}`;
+}
+
+// ---------- render
+function render() {
+  const d = LAST;
+  const mineItems = d.items.filter(i => i.mine && i.status !== "missing").length;
+  const ss = d.step_seconds || {};
+  const pipe = [
+    ["1 · Photo sorter", d.sorter.length, "photos sorted", ss.sorter],
+    ["2 · Electrical vision", d.vision.length, "electrical photos looked at", ss.vision],
+    ["3 · Facts", Object.keys(d.facts).length + Object.keys(d.hot_water_facts).length, "facts aggregated"],
+    ["4 · YAML rules", d.rules.length, "rules fired"],
+    ["5 · Crosscheck + gate", mineItems, "items filled by your agents"],
+    ["Flags", d.flags.filter(f => f.mine).length, `from your agents (${d.flags.length} total)`],
+  ];
+  $("#out").innerHTML = `
+    <div class="pipeline">${pipe.map((p, i) => `${i ? '<div class="arrow">→</div>' : ""}<div class="step"><b>${p[0]}</b>
+      <span class="n">${p[1]}</span> <span class="small muted">${p[2]}${p[3] != null ? ` · ${p[3]}s` : ""}</span></div>`).join("")}</div>
+    <div class="tabs">${[["result", "Result"], ["photos", "Photos & boxes"], ["facts", "Facts & rules"]].map(([k, l]) =>
+      `<button class="tab ${TAB === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>
+    <div id="tabBody"></div>`;
+  $("#out .tabs").onclick = e => { const t = e.target.closest(".tab"); if (t) { TAB = t.dataset.tab; render(); } };
+  ({result: renderResult, photos: renderPhotos, facts: renderFacts})[TAB]();
+}
+
+function renderResult() {
+  const d = LAST;
+  const flags = d.flags.filter(f => !MINE_ONLY || f.mine).sort((a, b) => "hml".indexOf(a.level[0]) - "hml".indexOf(b.level[0]));
+  const fin = d.finish;
+  let html = `<div class="row" style="margin-bottom:10px">
+      <label class="small"><input type="checkbox" id="mineOnly" ${MINE_ONLY ? "checked" : ""}> only my agents (electrical, photo sorter, hot water)</label>
+      <label class="small"><input type="checkbox" id="showMissing" ${SHOW_MISSING ? "checked" : ""}> show empty items</label></div>
+    <div class="card finish ${fin.ready ? "ok" : "no"}"><div><b>${fin.ready ? "✓ Finish allowed" : "Finish blocked"}</b>
+      ${fin.ready ? "" : `<div class="small muted">${fin.blocking_sections.length} section(s) block Finish (whole checklist, all agents):
+      ${esc(fin.blocking_sections.slice(0, 4).map(b => b.segment).join(" · "))}${fin.blocking_sections.length > 4 ? " …" : ""}</div>`}</div></div>
+    <h2>Flags (${flags.length})</h2>`;
+  html += flags.map((f, n) => {
+    const files = [...new Set(f.evidence.filter(e => e.file).map(e => e.file))];
+    const key = "f" + n;
+    return `<div class="card flag ${f.level}"><span class="badge ${f.level}">${f.level}</span>
+      ${f.code ? `<span class="code">${esc(f.code)}</span>` : ""}
+      <div class="ftext">${esc(f.text)}</div>
+      ${f.item_titles.length ? `<div class="small muted">items: ${esc(f.item_titles.join(" · "))}</div>` : ""}
+      <div class="row" style="margin-top:6px">
+        ${f.explanation ? `<button class="btn" data-expl="${key}">? Why</button>` : ""}
+        ${f.append_note ? `<button class="btn" data-note="${key}">+ Add to "${esc(f.append_note.title)}"</button>` : ""}
+      </div>
+      <div class="expl" id="expl-${key}" hidden>${esc(f.explanation)}</div>
+      ${NOTES[key] ? `<div class="note-added">✓ added to <b>${esc(f.append_note.title)}</b>: ${esc(f.append_note.text)}</div>` : ""}
+      <div class="evs">${files.map(file => `<div class="ev">${boxedImg(file, evBoxes(f.evidence, file, f.level === "high" ? "red" : "orange"))}
+        <div class="q">${esc(f.evidence.filter(e => e.file === file && e.quote).map(e => e.quote).slice(0, 2).join(" · "))}</div></div>`).join("")}</div>
+    </div>`;
+  }).join("") || `<div class="muted small">No flags.</div>`;
+
+  html += `<h2>Checklist items</h2><div class="legend">
+    <span><i style="background:var(--yellow)"></i>AI estimate (yellow ✓)</span><span><i style="background:var(--green)"></i>confirmed (green ✓)</span>
+    <span><i style="background:var(--amber)"></i>needs a human (!)</span><span><i style="background:var(--red)"></i>conflict (⚡)</span>
+    <span><i style="background:#c9ced6"></i>empty</span></div>`;
+  const items = d.items.filter(i => (!MINE_ONLY || i.mine || (SHOW_MISSING && i.status === "missing")) && (SHOW_MISSING || i.status !== "missing"));
+  const byBlock = {};
+  for (const it of items) ((byBlock[it.block] ??= {})[it.segment] ??= []).push(it);
+  html += Object.entries(byBlock).map(([block, segs]) => `<div class="block"><h3>${esc(block)}</h3>
+    ${Object.entries(segs).map(([seg, its]) => `<div class="seghead">${esc(seg)}</div>${its.map(itemRow).join("")}`).join("")}</div>`).join("")
+    || `<div class="muted small">No items.</div>`;
+  $("#tabBody").innerHTML = html;
+  $("#mineOnly").onchange = e => { MINE_ONLY = e.target.checked; renderResult(); };
+  $("#showMissing").onchange = e => { SHOW_MISSING = e.target.checked; renderResult(); };
+  $("#tabBody").onclick = e => {
+    const x = e.target.closest("[data-expl]"); if (x) { const el = $("#expl-" + x.dataset.expl); el.hidden = !el.hidden; return; }
+    const nb = e.target.closest("[data-note]"); if (nb) { NOTES[nb.dataset.note] = true; renderResult(); return; }
+    const c = e.target.closest("[data-confirm]"); if (c) { CONFIRMED.add(c.dataset.confirm); renderResult(); }
+  };
+}
+
+function valueHtml(it) {
+  const v = it.value;
+  if (v == null) return "";
+  if (Array.isArray(v)) return v.map(x => `<span class="vchip">${esc(x)}</span>`).join("");
+  if (typeof v === "object") return Object.entries(v).map(([pid, files]) =>
+    `<div class="small muted">${esc(it.parts[pid] || "")}</div><div class="thumbs">${files.map(f =>
+      `<img data-f="${esc(f)}" src="/img/${encodeURIComponent(f)}" title="${esc(f)}">`).join("")}</div>`).join("");
+  return `<span class="vchip">${esc(v)}</span>`;
+}
+
+function itemRow(it) {
+  const green = CONFIRMED.has(it.id) || ["confirmed_by_user", "corrected_by_user"].includes(it.review_state);
+  const [cls, sym, label] = it.status === "conflict" ? ["red", "⚡", "conflict"]
+    : it.status === "needs_human" ? ["amber", "!", "needs a human"]
+    : it.status === "missing" ? ["grey", "", "empty"]
+    : green ? ["green", "✓", CONFIRMED.has(it.id) ? "confirmed (local only)" : it.review_state] : ["yellow", "✓", it.review_state || "ai_estimate"];
+  const photoEv = it.evidence.filter(e => e.type === "photo" && e.file);
+  const files = [...new Set(photoEv.map(e => e.file))];
+  const showEv = it.type !== "Image" && files.length;
+  return `<div class="item"><div class="dot ${cls}">${sym}</div><div>
+    <div class="t">${esc(it.title)} ${it.required ? '<span class="pill">required</span>' : ""}</div>
+    <div class="v">${valueHtml(it)}</div>
+    <div class="small muted" style="margin-top:3px"><span class="pill">${esc(label)}</span>
+      ${it.status !== "missing" ? `<span class="pill">${Math.round(it.confidence * 100)}%</span><span class="pill">${esc(it.source_agent || "")}</span>` : ""}</div>
+    ${it.note ? `<div class="inote">${esc(it.note)}</div>` : ""}
+    ${showEv ? `<div class="evs">${files.slice(0, 4).map(f => `<div class="ev" style="width:120px">${boxedImg(f, evBoxes(photoEv, f, cls === "amber" ? "orange" : "green"))}</div>`).join("")}</div>` : ""}
+  </div>${cls === "yellow" ? `<button class="confirm" data-confirm="${esc(it.id)}">✓ Confirm</button>` : "<span></span>"}</div>`;
+}
+
+function renderPhotos() {
+  const d = LAST;
+  const vis = Object.fromEntries(d.vision.map(o => [o.file, o]));
+  const SKIP = new Set(["file", "regions", "description", "quality_issues", "confidence", "photo_type"]);
+  $("#tabBody").innerHTML = `<p class="small muted">Blue boxes = what the electrical vision step located on the photo. Click a photo to enlarge.</p>
+    <div class="photos">${d.sorter.map(s => {
+      const o = vis[s.file];
+      const rows = o ? Object.entries(o).filter(([k, v]) => !SKIP.has(k) && v != null && v !== "" && !(Array.isArray(v) && !v.length) && v !== "unknown" && v !== "none_visible" && v !== 0) : [];
+      return `<div class="card">${boxedImg(s.file, o ? o.regions.map(r => ({box: r.box, label: r.label, color: "blue"})) : [])}
+        <div style="margin-top:8px"><b>${esc(s.file)}</b></div>
+        <table class="kv">
+          <tr><td>1 · sorter category</td><td>${esc(s.category)} (${Math.round(s.confidence * 100)}%)</td></tr>
+          <tr><td>quality issues</td><td>${s.quality_issues.length ? esc(s.quality_issues.join(", ")) : "none"}</td></tr>
+          ${s.hot_water && s.hot_water !== "none" ? `<tr><td>hot water seen</td><td>${esc(s.hot_water)}</td></tr>` : ""}
+          <tr><td>sorter description</td><td>${esc(s.description)}</td></tr>
+          ${o ? `<tr><td>2 · electrical photo type</td><td>${esc(o.photo_type)} (${Math.round(o.confidence * 100)}%)</td></tr>
+            <tr><td>vision description</td><td>${esc(o.description)}</td></tr>
+            ${o.quality_issues.length ? `<tr><td>vision quality issues</td><td>${esc(o.quality_issues.join(", "))}</td></tr>` : ""}
+            ${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(Array.isArray(v) ? v.join(", ") : v)}</td></tr>`).join("")}`
+            : `<tr><td>2 · electrical vision</td><td class="muted">not an electrical photo (skipped)</td></tr>`}
+        </table></div>`;
+    }).join("")}</div>`;
+}
+
+function renderFacts() {
+  const d = LAST;
+  $("#tabBody").innerHTML = `
+    <h2>3 · Electrical facts (aggregate.py)</h2><pre>${esc(JSON.stringify(d.facts, null, 2))}</pre>
+    <h2>3 · Hot water facts (photo sorter)</h2><pre>${esc(JSON.stringify(d.hot_water_facts, null, 2))}</pre>
+    <h2>4 · Rules that fired (rules/*.yaml)</h2><pre>${esc(d.rules.join("\n"))}</pre>
+    <p class="small muted">Rules live in copilot/rules/electrical.yaml and copilot/rules/heating.yaml: edit them and re-run to see the effect.</p>`;
+}
+
+init();
+</script>
+</body>
+</html>

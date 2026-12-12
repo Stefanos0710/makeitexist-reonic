@@ -190,6 +190,30 @@ No new judging logic: the summary equals the all-at-once result on the same phot
 - Terminal harness: `ELECTRICAL_OFFLINE=1 python -m copilot.guided demo old_house|modern_house|gaps` or
   `python -m copilot.guided interactive`.
 
+## Site visit app (mobile flow, storyboard beats)
+
+Project Store API per `.agents/skills/reonic-ux-workflow/references/ui_and_api_contract.md` plus the mobile flow
+built from Benno's design system (`frontend/src/visit/`):
+
+```bash
+uvicorn copilot.api.app:app --port 8000          # API (offline without a key, live with OPENAI_API_KEY)
+cd frontend && npm install && npm run dev         # http://127.0.0.1:5174/#/visit  (?mode=offline to force labels)
+```
+
+Camera FAB -> take a photo (phone camera / file) or tap a demo photo -> the app returns to the checklist at once,
+the result lands in the bottom toast stack (`batch_delta`) -> tap it: retake sheet (beat 4), meter review with
+editable meter number (beat 4b), outdated-cabinet callout with "?" + "Add to further notes" + "Confirm & close"
+(beat 5), conflict choices (beat 6). Finish runs the finish gate and badges the blocking sections. Human answers
+are stored as `confirmed_by_user` / `corrected_by_user` and survive later batches.
+
+## Agent Lab (watch the agents run)
+
+`python -m copilot.lab` opens http://127.0.0.1:8765, a local test page (dev tool, not the product UI). Pick a test
+case or photos from `data/images` (or upload your own), choose Offline (hand labels, free) or Live (`.env` key,
+cached), press Run. It shows every step: sorter category / quality / hot water per photo, the electrical vision
+output with its boxes, the aggregated facts, which YAML rules fired, the final items (yellow / amber / red /
+green) and the flags with "?" explanation and "Add to notes". Edit `copilot/rules/*.yaml` and re-run to see the effect.
+
 ## Testing
 Our own synthetic site visits live in `eval/cases/` (photos + transcript + expected answers decided up front).
 `python eval/run_cases.py` runs them all and prints value accuracy, status accuracy and flag recall per case.
