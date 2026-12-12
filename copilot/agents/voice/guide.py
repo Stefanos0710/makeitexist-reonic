@@ -112,6 +112,24 @@ def _retake_files(state: dict, item_id: str | None = None) -> dict[str, list[str
     return out
 
 
+TITLE_DE = {   # German names of the photo tasks (the checklist template is English)
+    "Scaffolding area": "Gerüststellfläche",
+    "Heat pump location outdoors": "Aufstellort Wärmepumpe (außen)",
+    "Wall penetration, outside": "Wanddurchbruch außen",
+    "Photos of the roof surfaces": "Fotos der Dachflächen",
+    "Photo of a roof tile": "Foto eines Dachziegels",
+    "Photos of the solar thermal system": "Fotos der Solarthermie",
+    "Photos of the current heating system": "Fotos der aktuellen Heizung",
+    "Location of the new heat pump's indoor unit": "Platz für die Inneneinheit",
+    "Wall penetration, inside": "Wanddurchbruch innen",
+    "Photo of the service connection box": "Foto des Hausanschlusskastens",
+    "Photos of the meter cabinet": "Fotos des Zählerschranks",
+    "Photo of meter 1.8.0 (readable meter number and reading)": "Foto Zähler 1.8.0 (Zählernummer und Stand lesbar)",
+    "Photo of meter 2.8.0 (readable meter number and reading)": "Foto Zähler 2.8.0 (Zählernummer und Stand lesbar)",
+    "Photo or file of the power of attorney": "Foto der Vollmacht",
+}
+
+
 def _slot(state: dict, item: dict, lang: str, role: str) -> dict:
     h = HINTS.get(item["title"], dict(stop="outside", en=("", "Take a clear photo.", "Take a clear photo."),
                                       de=("", "Ein klares Foto machen.", "Ein klares Foto machen.")))
@@ -123,7 +141,9 @@ def _slot(state: dict, item: dict, lang: str, role: str) -> dict:
     status = "done" if good or (item.get("status") == "filled" and not bad) else ("retake" if bad else "open")
     issues = sorted({i for p in bad for i in (p.get("quality_issues") or [])})
     first_part = next(iter(item.get("parts", {}).keys()), "")
-    return {"item_id": item["id"], "part_id": first_part, "title": item["title"], "required": item.get("required"),
+    return {"item_id": item["id"], "part_id": first_part, "title": item["title"],
+            "label": TITLE_DE.get(item["title"], item["title"]) if lang == "de" else item["title"],
+            "required": item.get("required"),
             "stop": h["stop"], "stop_name": STOP_NAMES[lang][h["stop"]], "why": why,
             "how": how_home if role == "home" else how_sales, "status": status, "issues": issues,
             "issues_text": [ISSUE_TEXT[lang].get(i, i.replace("_", " ")) for i in issues],
@@ -175,13 +195,13 @@ def slot_result(state: dict, item_id: str, lang: str = "en", role: str = "sales"
                            "value": ", ".join(map(str, v)) if isinstance(v, list) else str(v)})
     wrong = bool(label and label.get("category") in ("other", "irrelevant") and not s["photos"][:-1])
     if s["status"] == "retake":
-        msg = (f"Photo for '{s['title']}': " if lang == "en" else f"Foto für '{s['title']}': ") + \
+        msg = (f"Photo for '{s['label']}': " if lang == "en" else f"Foto für '{s['label']}': ") + \
               (", ".join(s["issues_text"]) or ("not usable" if lang == "en" else "nicht brauchbar")) + ". " + FIX[lang]
     elif s["status"] == "done":
-        msg = (f"Photo for '{s['title']}' is good." if lang == "en" else f"Foto für '{s['title']}' ist gut.")
+        msg = (f"Photo for '{s['label']}' is good." if lang == "en" else f"Foto für '{s['label']}' ist gut.")
         # guide only for now: no read-back of values (kept in the response as `values` for later)
     else:
-        msg = (f"No usable photo for '{s['title']}' yet" if lang == "en" else f"Noch kein brauchbares Foto für '{s['title']}'") + \
+        msg = (f"No usable photo for '{s['label']}' yet" if lang == "en" else f"Noch kein brauchbares Foto für '{s['label']}'") + \
               (f" (the photo looks like: {label.get('category')})" if label else "") + "."
     return {**s, "latest": latest, "category": label.get("category") if label else None, "wrong_subject": wrong,
             "values": values, "message": msg}
@@ -197,8 +217,8 @@ def summarize(state: dict, notes: list[str], transcript_label: str | None, role:
     notes' own content may appear (anything else is dropped)."""
     g = build_state(state, role, lang)
     open_titles = [i["title"] for i in g["open_items"]] + [s["title"] for s in g["slots"] if s["status"] != "done"]
-    fallback_steps = ([f"{'Retake' if lang == 'en' else 'Neu fotografieren'}: {s['title']}" for s in g["slots"] if s["status"] == "retake"] +
-                      [f"{'Photo' if lang == 'en' else 'Foto'}: {s['title']}" for s in g["slots"] if s["status"] == "open" and s["required"]] +
+    fallback_steps = ([f"{'Retake' if lang == 'en' else 'Neu fotografieren'}: {s['label']}" for s in g["slots"] if s["status"] == "retake"] +
+                      [f"{'Photo' if lang == 'en' else 'Foto'}: {s['label']}" for s in g["slots"] if s["status"] == "open" and s["required"]] +
                       [f"{'Ask' if lang == 'en' else 'Fragen'}: {t}" for t in [i['title'] for i in g['open_items'] if i['status'] == 'conflict']])[:5]
     base = {"summary": "", "missing": open_titles[:8], "next_steps": fallback_steps, "grounded": True}
     if not notes and not transcript_label:
@@ -266,7 +286,7 @@ def dynamic_variables(g: dict, visit_name: str) -> dict:
     return {"visit_name": visit_name, "role": g["role"],
             "photos_open": str(len(todo)), "photos_total": str(g["progress"]["photos_total"]),
             "route": " → ".join(g["route"]) or "-",
-            "photo_tasks": "\n".join(f"{n}. [{s['item_id']}] {s['title']} ({s['stop_name']}; {s['status']}) — why: {s['why']} — how: {s['how']}"
+            "photo_tasks": "\n".join(f"{n}. [{s['item_id']}] {s['label']} ({s['stop_name']}; {s['status']}) — why: {s['why']} — how: {s['how']}"
                                      for n, s in enumerate(todo[:16], 1)) or "All photos done.",
             "open_items": "\n".join(f"- {i['title']} ({i['status']})" for i in g["open_items"][:15]) or "None."}
 

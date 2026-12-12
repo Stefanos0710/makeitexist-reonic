@@ -19,6 +19,7 @@ export interface GuideSlot {
   item_id: string;
   part_id: string;
   title: string;
+  label?: string;
   stop_name: string;
   why: string;
   how: string;
@@ -215,7 +216,7 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
       void rogerSay(SIM_LINES[lang].hak).then(() => { s.busy = false; simNext(); });
       return;
     }
-    setSimCam({ title: slot.title, file, flash: false });
+    setSimCam({ title: slot.label ?? slot.title, file, flash: false });
     s.camOpen = true;
     const whenLenaDone = (fn: () => void) => {         // a person listens first, then takes the photo
       const t0 = Date.now();
@@ -230,9 +231,9 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
         simNext();
         return;
       }
-      setSimCam({ title: slot.title, file, flash: true });
+      setSimCam({ title: slot.label ?? slot.title, file, flash: true });
       window.setTimeout(() => {
-        setSimCam({ title: slot.title, file, flash: false, checking: true });   // stays open until the check is back
+        setSimCam({ title: slot.label ?? slot.title, file, flash: false, checking: true });   // stays open until the check is back
         s.shots[slot.item_id] = n + 1;
         s.total += 1;
         onDemoPhoto(slot, file);                     // real upload + real photo check → [app] result to Lena
@@ -406,7 +407,7 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
                 : <Camera size={18} weight="bold" />}
               <span className="text-xs font-extrabold tracking-wide text-[#586A9C] uppercase">{T.next} · {current.stop_name}</span>
             </div>
-            <p className="text-sm font-extrabold text-[#071B71]">{current.title}</p>
+            <p className="text-sm font-extrabold text-[#071B71]">{current.label ?? current.title}</p>
             {current.status === "retake" && current.issues_text.length > 0 && (
               <p className="text-xs font-extrabold text-[#991B1B]">{current.issues_text.join(", ")}</p>
             )}
@@ -414,8 +415,8 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
             <p className="text-xs font-bold text-[#071B71]"><b>{T.how}:</b> {current.how}</p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="primary" leftIcon={<Camera size={16} weight="bold" />} onClick={() => onOpenCamera(current)}>{T.open}</Button>
-              {demo?.bad && <Button size="sm" variant="outline" onClick={() => onDemoPhoto(current, demo.bad!)}>Demo: bad photo</Button>}
-              {demo?.good && <Button size="sm" variant="outline" onClick={() => onDemoPhoto(current, demo.good!)}>Demo: good photo</Button>}
+              {demo?.bad && <Button size="sm" variant="outline" onClick={() => onDemoPhoto(current, demo.bad!)}>{lang === "de" ? "Demo: schlechtes Foto" : "Demo: bad photo"}</Button>}
+              {demo?.good && <Button size="sm" variant="outline" onClick={() => onDemoPhoto(current, demo.good!)}>{lang === "de" ? "Demo: gutes Foto" : "Demo: good photo"}</Button>}
             </div>
           </div>
         )}
@@ -429,7 +430,7 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
                     : sl.status === "done" ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
                     : sl.status === "retake" ? "border-[#F8B4B4] bg-[#FEE8E8] text-[#991B1B]"
                     : "border-[#C7D4F5] bg-white text-[#13288A]"}`}>
-                {sl.status === "done" ? "✓ " : sl.status === "retake" ? "! " : ""}{sl.title.replace(/ \(readable meter number and reading\)/, "")}
+                {sl.status === "done" ? "✓ " : sl.status === "retake" ? "! " : ""}{(sl.label ?? sl.title).replace(/ \((readable meter number and reading|Zählernummer und Stand lesbar)\)/, "")}
               </button>
             ))}
           </div>
