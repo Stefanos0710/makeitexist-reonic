@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="445" viewBox="0 0 390 445" role="img" aria-labelledby="title description">
+  <title id="title">Runtime boundaries and state ownership</title>
+  <desc id="description">React sends visit requests to the FastAPI process. Project routes manage in-memory projects and invoke the visit pipeline. Local uploads and caches stay on disk, and live provider calls cross the API process boundary.</desc>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif">
+    <rect x="1" y="1" width="388" height="443" rx="19" fill="#F8FAFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <rect x="15" y="15" width="360" height="57" rx="9" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="29" y="40" fill="#071B71" font-size="20" font-weight="700">Browser · React visit UI</text>
+    <text x="29" y="60" fill="#263B62" font-size="15" font-weight="500">View and capture state</text>
+    <path d="M195 76 L195 94" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M190 88 L195 94 L200 88" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="15" y="100" width="360" height="187" rx="10" fill="#F2F5FC" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="29" y="128" fill="#071B71" font-size="22" font-weight="700">FastAPI process</text>
+    <rect x="27" y="141" width="336" height="41" rx="8" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="38" y="167" fill="#071B71" font-size="18" font-weight="700">Project routes and serialization</text>
+    <path d="M195 185 V194 H108 M195 194 H279" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M108 194 L108 207" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M103 201 L108 207 L113 201" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M279 194 L279 207" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M274 201 L279 207 L284 201" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="27" y="213" width="162" height="58" rx="8" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="38" y="238" fill="#071B71" font-size="15" font-weight="700">PROJECTS (RAM)</text>
+    <text x="38" y="259" fill="#263B62" font-size="14" font-weight="500">Items and reviews</text>
+    <rect x="200" y="213" width="163" height="58" rx="8" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="211" y="238" fill="#071B71" font-size="17" font-weight="700">Visit pipeline</text>
+    <text x="211" y="259" fill="#263B62" font-size="14" font-weight="500">Agents and rules</text>
+    <path d="M103 293 L103 310" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M98 304 L103 310 L108 304" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M287 293 L287 310" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M282 304 L287 310 L292 304" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="15" y="317" width="175" height="111" rx="9" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="27" y="346" fill="#071B71" font-size="17" font-weight="700">Local filesystem</text>
+    <text x="27" y="372" fill="#263B62" font-size="15" font-weight="500">Uploaded media</text>
+    <text x="27" y="395" fill="#263B62" font-size="15" font-weight="500">Model and provider</text>
+    <text x="27" y="415" fill="#263B62" font-size="15" font-weight="500">caches</text>
+    <rect x="200" y="317" width="175" height="111" rx="9" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="212" y="346" fill="#071B71" font-size="17" font-weight="700">Provider APIs</text>
+    <text x="212" y="372" fill="#263B62" font-size="14" font-weight="500">OpenAI · ElevenLabs</text>
+    <text x="212" y="394" fill="#263B62" font-size="14" font-weight="500">Google · Bavarian data</text>
+    <text x="212" y="415" fill="#263B62" font-size="14" font-weight="500">Langfuse tracing</text>
+  </g>
+</svg>

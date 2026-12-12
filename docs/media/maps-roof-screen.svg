@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="425" viewBox="0 0 760 425" role="img" aria-labelledby="title description">
+  <title id="title">Normalized Solar roof-centre distance by public site</title>
+  <desc id="description">Log-scale dot plot for twelve public sites. The horizontal axis is the Solar roof-centre distance divided by each site’s reference radius. Eight points are within the threshold of one. BMW Museum, Jexhof, BMW Tower, and Allianz Arena are outside it.</desc>
+  <rect x="1" y="1" width="758" height="423" rx="12" fill="#ffffff" stroke="#c8d3eb"/>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif" fill="#172647">
+    <text x="22" y="32" font-weight="700" font-size="20">Solar roof selection · 12 public sites</text>
+    <rect x="560.6666666666666" y="66" width="170.33333333333337" height="291" fill="#fff7e0"/>
+    <text x="228" y="58" font-size="14" font-weight="600">Within radius · 8 sites</text>
+    <text x="571.6666666666666" y="58" font-size="14" font-weight="600" fill="#794b00">Outside radius · 4 sites</text>
+    <line x1="220" y1="66" x2="220" y2="357" stroke="#d9e1ee" stroke-width="1"/>
+    <text x="220" y="382" text-anchor="middle" font-size="14">0.01</text>
+    <line x1="301.2696537205825" y1="66" x2="301.2696537205825" y2="357" stroke="#d9e1ee" stroke-width="1"/>
+    <text x="301.2696537205825" y="382" text-anchor="middle" font-size="14">0.03</text>
+    <line x1="390.33333333333337" y1="66" x2="390.33333333333337" y2="357" stroke="#d9e1ee" stroke-width="1"/>
+    <text x="390.33333333333337" y="382" text-anchor="middle" font-size="14">0.1</text>
+    <line x1="471.60298705391585" y1="66" x2="471.60298705391585" y2="357" stroke="#d9e1ee" stroke-width="1"/>
+    <text x="471.60298705391585" y="382" text-anchor="middle" font-size="14">0.3</text>
+    <line x1="560.6666666666666" y1="66" x2="560.6666666666666" y2="357" stroke="#734b00" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <text x="560.6666666666666" y="382" text-anchor="middle" font-size="14">1</text>
+    <line x1="641.9363203872492" y1="66" x2="641.9363203872492" y2="357" stroke="#d9e1ee" stroke-width="1"/>
+    <text x="641.9363203872492" y="382" text-anchor="middle" font-size="14">3</text>
+    <line x1="731" y1="66" x2="731" y2="357" stroke="#d9e1ee" stroke-width="1"/>
+    <text x="731" y="382" text-anchor="middle" font-size="14">10</text>
+    <text x="208" y="81" text-anchor="end" font-size="14">Reichstag</text>
+    <circle cx="256.43086266397876" cy="76" r="5" fill="#13288a"/>
+    <text x="208" y="105.54545454545455" text-anchor="end" font-size="14">BMW Welt</text>
+    <circle cx="311.9650250733097" cy="100.54545454545455" r="5" fill="#13288a"/>
+    <text x="208" y="130.0909090909091" text-anchor="end" font-size="14">Schafhof</text>
+    <circle cx="321.21796936665964" cy="125.0909090909091" r="5" fill="#13288a"/>
+    <text x="208" y="154.63636363636363" text-anchor="end" font-size="14">Zusmarshausen Town Hall</text>
+    <circle cx="390.33333333333337" cy="149.63636363636363" r="5" fill="#13288a"/>
+    <text x="208" y="179.1818181818182" text-anchor="end" font-size="14">Pilatushaus</text>
+    <circle cx="427.24611839719194" cy="174.1818181818182" r="5" fill="#13288a"/>
+    <text x="208" y="203.72727272727275" text-anchor="end" font-size="14">Münter-Haus</text>
+    <circle cx="441.6087759280981" cy="198.72727272727275" r="5" fill="#13288a"/>
+    <text x="208" y="228.27272727272728" text-anchor="end" font-size="14">Lenbachhaus</text>
+    <circle cx="472.99877991138374" cy="223.27272727272728" r="5" fill="#13288a"/>
+    <text x="208" y="252.8181818181818" text-anchor="end" font-size="14">Freiburg City Hall</text>
+    <circle cx="498.42502981838163" cy="247.8181818181818" r="5" fill="#13288a"/>
+    <text x="208" y="277.3636363636364" text-anchor="end" font-size="14">BMW Museum</text>
+    <rect x="599.6480833692631" y="267.8636363636364" width="9" height="9" fill="#a45f00"/>
+    <text x="208" y="301.90909090909093" text-anchor="end" font-size="14">Jexhof</text>
+    <rect x="641.2410065211163" y="292.40909090909093" width="9" height="9" fill="#a45f00"/>
+    <text x="208" y="326.4545454545455" text-anchor="end" font-size="14">BMW Tower</text>
+    <rect x="684.265585611911" y="316.9545454545455" width="9" height="9" fill="#a45f00"/>
+    <text x="208" y="351" text-anchor="end" font-size="14">Allianz Arena</text>
+    <rect x="685.4170829166333" y="341.5" width="9" height="9" fill="#a45f00"/>
+    <line x1="220" y1="357" x2="731" y2="357" stroke="#637894"/>
+    <text x="475.5" y="409" text-anchor="middle" font-size="15" font-weight="600">Roof-centre distance ÷ site radius (log scale)</text>
+  </g>
+</svg>

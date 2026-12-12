@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="382" viewBox="0 0 900 382" role="img" aria-labelledby="title description">
+  <title id="title">Runtime boundaries and state ownership</title>
+  <desc id="description">React sends visit requests to the FastAPI process. Project routes manage in-memory projects and invoke the visit pipeline. Local uploads and caches stay on disk, and live provider calls cross the API process boundary.</desc>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif">
+    <rect x="1" y="1" width="898" height="380" rx="19" fill="#F8FAFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <rect x="20" y="83" width="188" height="134" rx="12" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="35" y="115" fill="#071B71" font-size="23" font-weight="700">Browser</text>
+    <text x="35" y="151" fill="#071B71" font-size="20" font-weight="600">React visit UI</text>
+    <text x="35" y="178" fill="#263B62" font-size="16" font-weight="500">View and capture state</text>
+    <path d="M217 105 L244 105" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M238 100 L244 105 L238 110" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="255" y="25" width="390" height="237" rx="13" fill="#F2F5FC" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="272" y="58" fill="#071B71" font-size="25" font-weight="700">FastAPI process</text>
+    <rect x="271" y="74" width="358" height="53" rx="9" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="285" y="106" fill="#071B71" font-size="21" font-weight="700">Project routes and serialization</text>
+    <path d="M450 130 V140 H352 M450 140 H542" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M352 140 L352 152" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M347 146 L352 152 L357 146" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M542 140 L542 152" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M537 146 L542 152 L547 146" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="271" y="158" width="169" height="87" rx="9" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="283" y="190" fill="#071B71" font-size="17" font-weight="700">PROJECTS (RAM)</text>
+    <text x="283" y="216" fill="#263B62" font-size="16" font-weight="500">Items, overrides</text>
+    <text x="283" y="235" fill="#263B62" font-size="16" font-weight="500">and review queue</text>
+    <rect x="451" y="158" width="178" height="87" rx="9" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="463" y="190" fill="#071B71" font-size="18" font-weight="700">Visit pipeline</text>
+    <text x="463" y="216" fill="#263B62" font-size="16" font-weight="500">Agents, merge</text>
+    <text x="463" y="235" fill="#263B62" font-size="16" font-weight="500">and review rules</text>
+    <path d="M654 179 L681 179" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M675 174 L681 179 L675 184" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="692" y="83" width="188" height="134" rx="12" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="707" y="115" fill="#071B71" font-size="22" font-weight="700">Provider APIs</text>
+    <text x="707" y="145" fill="#263B62" font-size="16" font-weight="500">OpenAI · ElevenLabs</text>
+    <text x="707" y="170" fill="#263B62" font-size="16" font-weight="500">Google · Bavarian data</text>
+    <text x="707" y="196" fill="#263B62" font-size="16" font-weight="500">Langfuse tracing</text>
+    <path d="M450 269 L450 283" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M445 277 L450 283 L455 277" fill="none" stroke="#5A72A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="255" y="290" width="390" height="72" rx="11" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="271" y="320" fill="#071B71" font-size="22" font-weight="700">Local filesystem</text>
+    <text x="271" y="346" fill="#263B62" font-size="17" font-weight="500">Uploaded media · Model and provider caches</text>
+  </g>
+</svg>

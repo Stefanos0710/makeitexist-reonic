@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="851" viewBox="0 0 400 851" role="img" aria-labelledby="title description">
+  <title id="title">Site Visit Copilot runtime architecture</title>
+  <desc id="description">React sends new evidence and review edits through the Vite proxy to the FastAPI Project API. The in-memory project holds accumulated evidence and overrides for VisitContext. The photo sorter runs first and labels photos for roof and electrical. Electrical, roof, site and Maps, and voice run in parallel. Its own candidates also go to cross-check. A 0.70 confidence gate precedes the returned project state and batch_delta. Versioned reviews update the same project. Local files and live providers sit outside the API process.</desc>
+  <g font-family="Inter, Segoe UI, Arial, sans-serif">
+    <rect x="1" y="1" width="398" height="849" rx="19" fill="#F8FAFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <rect x="13" y="12" width="374" height="63" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="27" y="37" fill="#071B71" font-size="20" font-weight="700">Site visit app · React + Vite</text>
+    <text x="27" y="58" fill="#263B62" font-size="14" font-weight="500">Capture · Checklist · Toast Stack · Review Sheet</text>
+    <rect x="13" y="118" width="374" height="616" rx="12" fill="#F2F5FC" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="27" y="144" fill="#071B71" font-size="20" font-weight="700">FastAPI · Visit project</text>
+    <text x="84" y="102" fill="#263B62" font-size="13" font-weight="600">Send evidence</text>
+    <text x="253" y="102" fill="#263B62" font-size="13" font-weight="600">Checklist + reviews</text>
+    <path d="M73 76 L73 117" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M68.50 108.00 L73 117 L77.50 108.00" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M242 76 L242 185 L252 185" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M243.00 189.50 L252 185 L243.00 180.50" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="27" y="155" width="203" height="66" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="37" y="180" fill="#071B71" font-size="17" font-weight="700">Add visit evidence</text>
+    <text x="37" y="201" fill="#263B62" font-size="12" font-weight="500">Photos · address · voice</text>
+    <text x="37" y="215" fill="#263B62" font-size="12" font-weight="500">Mia/Lena imports</text>
+    <rect x="253" y="155" width="109" height="66" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="262" y="180" fill="#071B71" font-size="11" font-weight="700">Review answers</text>
+    <text x="262" y="201" fill="#263B62" font-size="11" font-weight="500">Confirm or edit</text>
+    <text x="262" y="215" fill="#263B62" font-size="11" font-weight="500">Version check</text>
+    <path d="M117 221 L117 245" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M112.50 236.00 L117 245 L121.50 236.00" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M305 221 L305 245" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M300.50 236.00 L305 245 L309.50 236.00" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="27" y="246" width="203" height="72" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="37" y="271" fill="#071B71" font-size="17" font-weight="700">Assemble the visit</text>
+    <text x="37" y="292" fill="#263B62" font-size="13" font-weight="500">VisitContext: checklist,</text>
+    <text x="37" y="309" fill="#263B62" font-size="13" font-weight="500">evidence and human edits</text>
+    <rect x="253" y="246" width="109" height="72" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="262" y="271" fill="#071B71" font-size="13" font-weight="700">Active project</text>
+    <text x="262" y="292" fill="#263B62" font-size="11" font-weight="500">Evidence</text>
+    <text x="262" y="309" fill="#263B62" font-size="11" font-weight="500">Answers · edits</text>
+    <path d="M253 282 L231 282" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M240.00 277.50 L231 282 L240.00 286.50" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M117 318 L117 340" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M112.50 331.00 L117 340 L121.50 331.00" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="34" y="341" width="328" height="60" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="45" y="366" fill="#071B71" font-size="19" font-weight="700">Sort photos first</text>
+    <text x="45" y="387" fill="#263B62" font-size="14" font-weight="500">Route · attach · propose heating answers</text>
+    <path d="M193 401 L193 424" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M188.50 415.00 L193 424 L197.50 415.00" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="34" y="425" width="328" height="100" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="45" y="448" fill="#071B71" font-size="18" font-weight="700">Four specialists run in parallel</text>
+    <rect x="45" y="456" width="150" height="28" rx="6" fill="#F2F5FC"/>
+    <text x="55" y="476" fill="#071B71" font-size="15" font-weight="700">Electrical</text>
+    <rect x="201" y="456" width="150" height="28" rx="6" fill="#F2F5FC"/>
+    <text x="211" y="476" fill="#071B71" font-size="15" font-weight="700">Roof</text>
+    <rect x="45" y="487" width="150" height="28" rx="6" fill="#F2F5FC"/>
+    <text x="55" y="507" fill="#071B71" font-size="15" font-weight="700">Site and Maps</text>
+    <rect x="201" y="487" width="150" height="28" rx="6" fill="#F2F5FC"/>
+    <text x="211" y="507" fill="#071B71" font-size="15" font-weight="700">Voice</text>
+    <path d="M193 525 L193 548" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M188.50 539.00 L193 548 L197.50 539.00" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M34 372 L24 372 L24 578 L33 578" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+    <path d="M24.00 582.50 L33 578 L24.00 573.50" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="34" y="549" width="328" height="60" rx="10" fill="#FFF5DB" stroke="#AF7214" stroke-width="1.5"/>
+    <text x="45" y="574" fill="#071B71" font-size="18" font-weight="700">Combine answers and flag gaps</text>
+    <text x="45" y="595" fill="#263B62" font-size="14" font-weight="500">Review conflicts and estimates below 0.70</text>
+    <path d="M193 609 L193 632" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M188.50 623.00 L193 632 L197.50 623.00" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="34" y="633" width="328" height="79" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="45" y="658" fill="#071B71" font-size="19" font-weight="700">Refresh the checklist</text>
+    <text x="45" y="679" fill="#263B62" font-size="14" font-weight="500">Apply edits · return state and batch_delta</text>
+    <text x="45" y="696" fill="#263B62" font-size="14" font-weight="500">Toast Stack · Finish · JSON export</text>
+    <path d="M362 671 L371 671 L371 298 L363 298" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+    <path d="M372.00 293.50 L363 298 L372.00 302.50" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M362 694 L380 694 L380 76" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M384.50 85.00 L380 76 L375.50 85.00" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M193 734 L193 751" fill="none" stroke="#5A72A7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+    <rect x="13" y="751" width="374" height="87" rx="10" fill="#FFFFFF" stroke="#C8D3EB" stroke-width="1.5"/>
+    <text x="26" y="777" fill="#071B71" font-size="16" font-weight="700">Local files</text>
+    <text x="127" y="777" fill="#263B62" font-size="13" font-weight="500">Uploads, fixtures and caches</text>
+    <path d="M26 794 H373" fill="none" stroke="#C8D3EB" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="26" y="821" fill="#071B71" font-size="16" font-weight="700">Live providers</text>
+    <text x="151" y="821" fill="#263B62" font-size="12" font-weight="500">OpenAI · Maps services · ElevenLabs</text>
+  </g>
+</svg>
