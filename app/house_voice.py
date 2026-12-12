@@ -18,9 +18,9 @@ from pathlib import Path
 from pydantic import BaseModel
 
 ROOT = Path(__file__).resolve().parents[1]
-VOICE = os.getenv("ELEVENLABS_NARRATOR_VOICE_ID", "XrExE9yKIg1WjnnlVkGX")   # ElevenLabs premade "Matilda" (narrator)
+VOICE = os.getenv("ELEVENLABS_NARRATOR_VOICE_ID", "iP95p4xoKVk53GoZ742B")   # ElevenLabs premade "Chris" (natural, down-to-earth)
 TTS_MODEL = os.getenv("ELEVENLABS_NARRATOR_MODEL", "eleven_v4")
-SCRIPT_VERSION = "v3"
+SCRIPT_VERSION = "v5"
 
 
 class Lines(BaseModel):
@@ -34,7 +34,14 @@ def _plain(html: str) -> str:
 def _clean(t: str) -> str:
     """Speakable facts: 2.10 -> 2.1, 1.50 -> 1.5, symbols -> words."""
     t = re.sub(r"(\d+\.\d*?)0+\b", lambda m: m.group(1).rstrip("."), t)
-    return t.replace(" > ", " taller than ").replace("→", "so").replace("×", "by").replace("/", " or ")
+    t = t.replace(" > ", " is taller than the ").replace("→", "so we need a").replace("×", "by").replace("/", " or ")
+    t = re.sub(r"(\d)\s?cm\b", r"\1 centimetres", t)
+    t = re.sub(r"(\d)\s?m\b", r"\1 metres", t)
+    return re.sub(r"\bkWp\b", "kilowatt peak", t)
+
+
+def _chips(s: dict) -> list[dict]:
+    return [c for c in s.get("chips", []) if c.get("text") and "moments recorded" not in c["text"]]
 
 
 def _warnings(s: dict) -> list[str]:
@@ -49,12 +56,12 @@ def _warnings(s: dict) -> list[str]:
 
 def _shot_facts(s: dict) -> str:
     chips = "; ".join(_clean(c["text"]) + (" (WARNING)" if c.get("status") in ("warn", "conflict") else "")
-                      for c in s.get("chips", []) if c.get("text"))
+                      for c in _chips(s))
     return f"{_plain(s['title'])} — {chips or 'no callouts'}"
 
 
 def _template(s: dict) -> str:
-    chips = [_clean(c["text"]).replace(" — ", ", ") for c in s.get("chips", []) if c.get("text")]
+    chips = [_clean(c["text"]).replace(" — ", ", ") for c in _chips(s)]
     return _plain(s["title"]) + (" " + ". ".join(chips) + "." if chips else "")
 
 
@@ -82,25 +89,39 @@ def _script(shots: list[dict], cache: Path) -> list[str]:
                 response_format=Lines)
             got = (resp.choices[0].message.parsed or Lines(lines=[])).lines
             if len(got) == len(facts):
-                # keep the model's line only if every warning survived; otherwise read the callouts plainly
-                lines = [g.strip() if all(w in g.lower() for w in _warnings(sh)) else lines[i]
-                         for i, (g, sh) in enumerate(zip(got, shots))]
+                for i, (g, sh) in enumerate(zip(got, shots)):
+                    need = _warnings(sh)
+                    if all(w in g.lower() for w in need):
+                        lines[i] = g.strip()
+                        continue
+                    # one retry for this shot, naming the exact warning phrase it must keep
+                    fix = openai.OpenAI().chat.completions.parse(
+                        model=os.getenv("OPENAI_MODEL", "gpt-5.5"), response_format=Lines,
+                        messages=[{"role": "system", "content": system.replace(f"exactly {len(facts)} lines",
+                                                                                "exactly 1 line")},
+                                  {"role": "user", "content": f"1. {facts[i]}\nThe line MUST contain the words: "
+                                                              + "; ".join(f"'{w}'" for w in need)}])
+                    f1 = (fix.choices[0].message.parsed or Lines(lines=[])).lines
+                    if f1 and all(w in f1[0].lower() for w in need):
+                        lines[i] = f1[0].strip()
         except Exception:  # noqa: BLE001  keep the template lines
             pass
     f.write_text(json.dumps(lines, ensure_ascii=False, indent=1), encoding="utf-8")
     return lines
 
 
-def _tts(text: str, cache: Path) -> tuple[str, float] | None:
-    key = hashlib.sha1(f"{VOICE}|{TTS_MODEL}|{text}".encode()).hexdigest()[:16]
+def _tts(text: str, cache: Path, prev: str = "", nxt: str = "") -> tuple[str, float] | None:
+    key = hashlib.sha1(f"{VOICE}|{TTS_MODEL}|{prev}|{text}|{nxt}".encode()).hexdigest()[:16]
     f = cache / f"{key}.mp3"
     if not f.exists():
         import httpx
 
         r = httpx.post(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}?output_format=mp3_44100_128",
                        headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]}, timeout=120,
-                       json={"text": text, "model_id": TTS_MODEL,
-                             "voice_settings": {"stability": 0.5, "similarity_boost": 0.8, "speed": 0.95}})
+                       # previous/next text = request stitching: the clips sound like one continuous narration
+                       json={"text": text, "model_id": TTS_MODEL, "previous_text": prev or None, "next_text": nxt or None,
+                             "voice_settings": {"stability": 0.35, "similarity_boost": 0.8, "style": 0.15,
+                                                "use_speaker_boost": True, "speed": 1.0}})
         r.raise_for_status()
         f.write_bytes(r.content)
     return f.name, f.stat().st_size * 8 / 128_000      # CBR 128 kbps -> seconds
@@ -113,7 +134,8 @@ def narrate(story: dict) -> dict:
     cache.mkdir(parents=True, exist_ok=True)
     lines = _script(story["shots"], cache)
     with ThreadPoolExecutor(4) as ex:
-        audio = list(ex.map(lambda t: _tts(t, cache), lines))
+        audio = list(ex.map(lambda i: _tts(lines[i], cache, lines[i - 1] if i else "",
+                                           lines[i + 1] if i + 1 < len(lines) else ""), range(len(lines))))
     for s, line, a in zip(story["shots"], lines, audio):
         s["say"] = line
         if a:
