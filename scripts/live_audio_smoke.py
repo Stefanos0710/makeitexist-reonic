@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / '.env')
 API = 'https://api.elevenlabs.io/v1'
 OUT = ROOT / 'out/live-audio' / time.strftime('%Y%m%d-%H%M%S')
-VARIABLES = {'visit_name': 'synthetic audio acceptance test', 'n_open': 'two', 'context_notes': 'nothing yet', 'open_questions':
+VARIABLES = {'visit_name': 'synthetic audio acceptance test', 'n_open': 'two', 'context_notes': 'nothing yet', 'topics_overview': 'Customer wishes 1 · Building 1 · Electrical + meter 1', 'open_questions':
     '1. CONFLICT — we heard as soon as possible and in four to six months. Ask which is right: '
     'When should the project be carried out?\n'
     '2. Is the building listed (heritage protection)? (options: Yes, No)\n'

@@ -31,12 +31,16 @@ function page(startSession, search = '?agent=test-agent') {
   options.onConnect({conversationId: 'conversation-test'});
   options.onMessage({source: 'ai', message: 'When would you like to get started?'});
   options.onMessage({source: 'user', message: 'In four to six months.'});
+  options.onMessage({source: 'ai', message: "What's the meter number?"});
+  options.onMessage({source: 'user', message: "No idea, I don't know."});
   resolve({getId: () => 'conversation-test', endSession: async () => options.onDisconnect()});
   await first;
   assert.equal(p.get('status').textContent, 'Live');
   await p.get('end').onclick();
   assert.equal(p.get('done').style.display, 'flex');
   assert.match(p.get('notes').innerHTML, /four to six months/, '"What Mia noted" lists the answer');
+  assert.doesNotMatch(p.get('notes').innerHTML, /No idea/, '"don\'t know" is not listed as noted');
+  assert.match(p.get('cant').innerHTML, /meter number/, '"Couldn\'t answer" lists it');
   assert.match(p.get('add').href, /jump=call&pull=conversation-test/, 'Add to checklist pulls this conversation');
   assert.equal((p.get('doneText').textContent.match(/\(conversation /g) || []).length, 1);
   await p.get('orb').onclick();
