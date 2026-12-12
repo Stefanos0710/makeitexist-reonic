@@ -10,6 +10,7 @@ export interface ReviewSheetProps {
   onCompactToToast: () => void;
   onQuickCamera?: () => void;
   footer?: React.ReactNode;
+  compact?: boolean;
   children: React.ReactNode;
 }
 
@@ -26,6 +27,7 @@ export const ReviewSheet: React.FC<ReviewSheetProps> = ({
   onCompactToToast,
   onQuickCamera,
   footer,
+  compact = false,
   children,
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -58,8 +60,8 @@ export const ReviewSheet: React.FC<ReviewSheetProps> = ({
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none items-end justify-center overflow-hidden bg-transparent p-0 open:flex backdrop:bg-ink/50 sm:px-4"
     >
       <div className="flex max-h-[min(92dvh,100%)] min-w-0 w-full max-w-[var(--sheet-width)] flex-col overflow-hidden rounded-t-[24px] border border-b-0 border-line bg-paper shadow-float [@media(max-height:500px)]:max-h-full">
-        <div className="shrink-0 border-b border-line px-4 pt-2.5 pb-3.5 sm:px-6">
-          <div aria-hidden="true" className="mx-auto mb-4 h-1 w-9 rounded-full bg-line-strong" />
+        <div className={`shrink-0 border-b border-line ${compact ? "px-3 pt-1.5" : "px-4 pt-2.5 pb-3.5 sm:px-6"}`}>
+          <div aria-hidden="true" className={`mx-auto h-1 w-9 rounded-full bg-line-strong ${compact ? "mb-0.5" : "mb-4"}`} />
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               {eyebrow && (
@@ -68,7 +70,7 @@ export const ReviewSheet: React.FC<ReviewSheetProps> = ({
                 </p>
               )}
               <h2 ref={headingRef} id={titleId} tabIndex={-1}
-                className="text-xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-2xl">{title}</h2>
+                className={`leading-tight font-semibold tracking-tight wrap-anywhere ${compact ? "text-base" : "text-xl sm:text-2xl"}`}>{title}</h2>
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
@@ -98,7 +100,7 @@ export const ReviewSheet: React.FC<ReviewSheetProps> = ({
         </div>
 
         {/* Scrollable Body */}
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 wrap-anywhere sm:p-6">
+        <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain wrap-anywhere ${compact ? "space-y-2 px-3 py-2" : "space-y-3 p-4 sm:p-6"}`}>
           {subtitle && (
             <p className="text-sm leading-relaxed text-muted">{subtitle}</p>
           )}
@@ -107,7 +109,7 @@ export const ReviewSheet: React.FC<ReviewSheetProps> = ({
 
         {/* Sticky Footer */}
         {footer && (
-          <div className="shrink-0 border-t border-line bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <div className={`shrink-0 border-t border-line bg-paper ${compact ? "px-3 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]" : "px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"}`}>
             {footer}
           </div>
         )}

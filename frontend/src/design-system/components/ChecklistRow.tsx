@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import {
   Check,
   PencilSimple,
@@ -48,6 +48,9 @@ export interface ChecklistRowProps {
   onChangeSelection?: (nextValues: string[], version?: string) => boolean | Promise<boolean>;
   onResolveConflict?: (chosenValue: string) => void;
   className?: string;
+  compact?: boolean;
+  statusLabel?: string;
+  compactDetails?: React.ReactNode;
 }
 
 function sourceIcon(type: ConflictChoice["sourceType"]) {
@@ -91,8 +94,12 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
   onChangeSelection,
   onResolveConflict,
   className = "",
+  compact = false,
+  statusLabel,
+  compactDetails,
 }) => {
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailId = useId();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
   const [basis, setBasis] = useState(version);
@@ -132,8 +139,63 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
     }
   };
 
+  const hasDetails = Boolean(compactDetails || evidenceSummary || suggestion || (value && value.length > 38));
+  const compactDetailPanel = compact && hasDetails && detailsOpen && (
+    <div id={detailId} className="space-y-1 border-t border-line px-2.5 py-1.5">
+      {value && value.length > 38 && <p className="text-sm break-words whitespace-pre-line">{value}</p>}
+      {evidenceSummary && <p className="text-xs leading-snug text-subtle break-words whitespace-pre-line">{evidenceSummary}</p>}
+      {!value && suggestion && onChangeValue && (
+        <Button size="sm" variant="gold" onClick={() => onChangeValue(suggestion)}>Use AI guess · {suggestion}</Button>
+      )}
+      {compactDetails}
+    </div>
+  );
+  const compactToggle = (
+    <Button size="sm" variant="ghost" aria-label={`Details for ${label}`} aria-expanded={detailsOpen} aria-controls={detailId}
+      title="Item details" className="size-11 shrink-0 !px-0" onClick={() => setDetailsOpen(!detailsOpen)}>
+      <CaretDown size={15} className={detailsOpen ? "rotate-180" : ""} />
+    </Button>
+  );
+
+  if (compact && !editing && !(status === "conflict" && conflictChoices)) {
+    const summary = (
+      <span className="grid min-w-0 flex-1 text-left">
+        <span className="text-sm leading-tight font-semibold wrap-anywhere">{label}</span>
+        {value && <span className="truncate text-xs leading-tight text-muted">{value}</span>}
+      </span>
+    );
+    return (
+      <div className={`min-w-0 rounded-control border bg-paper ${rowBorder} ${className}`}>
+        <div className="flex min-h-[3rem] min-w-0 items-center gap-0.5 px-1">
+          {canDirectEdit || hasDetails ? (
+            <button type="button" aria-label={canDirectEdit ? `Edit ${label}` : `Open ${label}`}
+              aria-expanded={canDirectEdit ? undefined : detailsOpen} onClick={canDirectEdit ? startEdit : () => setDetailsOpen(!detailsOpen)}
+              className="reonic-interactive flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-1.5 hover:bg-well">
+              {summary}
+            </button>
+          ) : <div className="flex min-h-11 min-w-0 flex-1 items-center px-1.5 py-1.5">{summary}</div>}
+          <div className="flex shrink-0 items-center gap-0.5">
+            <StatusBadge status={status} compact label={statusLabel} />
+            {onConfirm && (status === "ai_preliminary" || status === "transcript_preliminary") && (
+              <Button size="sm" variant="success" aria-label={`Confirm ${label}`} title="Confirm" className="size-11 !px-0" onClick={onConfirm}>
+                <Check size={17} />
+              </Button>
+            )}
+            {hasDetails && compactToggle}
+            {onSnapPhoto && (
+              <Button size="sm" variant="secondary" aria-label={`Take photo for ${label}`} className="size-11 !px-0" onClick={onSnapPhoto}>
+                <Camera size={17} />
+              </Button>
+            )}
+          </div>
+        </div>
+        {compactDetailPanel}
+      </div>
+    );
+  }
+
   return (
-    <div className={`@container min-w-0 rounded-2xl border bg-paper p-3 sm:p-3.5 ${rowBorder} ${className}`}>
+    <div className={`@container min-w-0 rounded-2xl border bg-paper ${compact ? "p-2" : "p-3 sm:p-3.5"} ${rowBorder} ${className}`}>
       {/* PART 1: EXPLICIT FIELD HEADER (What is this field?) */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <div className="flex min-w-0 max-w-full flex-auto items-center gap-2 @min-[400px]:basis-[12rem]">
@@ -159,8 +221,9 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
         </div>
 
         <div className="flex max-w-full flex-wrap items-center gap-1">
-          <StatusBadge status={status} compact />
+          <StatusBadge status={status} compact label={statusLabel} />
           {typeof confidence === "number" && <ConfidenceChip confidence={confidence} />}
+          {compact && hasDetails && compactToggle}
           {onDismiss && (status === "ai_preliminary" || status === "transcript_preliminary") && (
             <Button
               size="sm"
@@ -450,7 +513,8 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
       </div>
 
       {/* Collapsible Evidence Details (hidden by default) */}
-      {evidenceSummary && (
+      {compactDetailPanel}
+      {!compact && evidenceSummary && (
         <div className="mt-0.5">
           <button
             type="button"

@@ -64,7 +64,7 @@ export function App() {
     <div className="min-h-dvh">
       {!inVisit && (
         <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-md">
-          <div className="mx-auto flex min-h-16 w-full max-w-[var(--app-width)] items-center justify-between gap-2 px-[var(--app-gutter)]">
+          <div className="mx-auto flex min-h-12 w-full max-w-[var(--app-width)] items-center justify-between gap-2 px-[var(--app-gutter)]">
             <div className="flex items-center gap-3">
               {inKit ? (
                 <Button size="sm" variant="ghost" aria-label="Back to app" className="size-11 !px-0" onClick={openProjects}>

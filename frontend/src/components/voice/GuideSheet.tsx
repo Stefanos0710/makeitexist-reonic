@@ -233,43 +233,43 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   }
 
   return (
-    <section aria-label="Lena visit guide" className="mx-auto mt-3 max-w-[58rem] px-[var(--app-gutter)]">
-      <div className="space-y-2.5 rounded-panel border border-blue-line bg-blue-soft p-3 sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 font-semibold text-link"><Sparkle size={19} weight="fill" /> Lena · Guide my visit</h2>
-          <div className="flex flex-wrap items-center gap-1">
-            {liveAvailable && !live && <Button size="sm" variant="secondary" disabled={connecting} onClick={() => void connect()}>
+    <section aria-label="Lena visit guide" className="mt-1.5">
+      <div className="space-y-1 rounded-control border border-blue-line bg-blue-soft px-2 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-1.5">
+          <h2 className="flex items-center gap-1 text-xs font-semibold text-link"><Sparkle size={15} weight="fill" /> Lena</h2>
+          <div className="flex flex-wrap items-center gap-0.5">
+            {liveAvailable && !live && <Button size="sm" variant="secondary" className="!px-2 !text-xs" disabled={connecting} onClick={() => void connect()}>
               {connecting ? "Connecting…" : "Start live voice"}
             </Button>}
-            {!live && canSpeak && <Button size="sm" variant="ghost" aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? "Voice on" : "Read aloud"}</Button>}
-            <Button size="sm" variant="ghost" onClick={() => setPaused(!paused)} aria-label={paused ? "Resume Lena" : "Pause Lena"}>
+            {!live && canSpeak && <Button size="sm" variant="ghost" className="!px-2 !text-xs" aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? "Voice on" : "Read aloud"}</Button>}
+            <Button size="sm" variant="ghost" className="size-11 !px-0" onClick={() => setPaused(!paused)} aria-label={paused ? "Resume Lena" : "Pause Lena"}>
               {paused ? <Play size={18} /> : <Pause size={18} />}
             </Button>
-            <Button size="sm" variant="ghost" aria-label="End Lena guidance" onClick={onClose}><X size={18} /></Button>
+            <Button size="sm" variant="ghost" className="size-11 !px-0" aria-label="End Lena guidance" onClick={onClose}><X size={18} /></Button>
           </div>
         </div>
         <div role="status" className="grid gap-1">
           <h3 className="text-sm font-semibold">{paused ? "Guidance paused" : step.title}</h3>
-          {!paused && <p className="text-sm text-subtle">{step.prompt}{hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
-          {!paused && values.map(({ key, label, value }) => <p key={key} className="rounded-control bg-paper px-2.5 py-1.5 text-sm">{label} · <strong>{value}</strong></p>)}
+          {!paused && <p className="text-xs leading-snug text-subtle">{step.prompt}{hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
+          {!paused && values.map(({ key, label, value }) => <p key={key} className="rounded-md bg-paper px-1.5 py-0.5 text-xs wrap-anywhere">{label} · <strong>{value}</strong></p>)}
         </div>
         {!paused && (
           <>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1">
               {step.kind === "photo" && <Button size="sm" leftIcon={<Camera size={17} />} disabled={!canOpenCamera || busy} onClick={onCamera}>Open camera</Button>}
               {step.kind === "review" && <Button size="sm" leftIcon={<Check size={17} />} disabled={busy} onClick={() => void send("Confirm all")}>Confirm shown answers</Button>}
               {step.section && <Button size="sm" variant="outline" disabled={busy} onClick={() => void send(step.kind === "complete" ? "Next" : "Follow up later")}
                 rightIcon={step.kind === "complete" ? <ArrowRight size={17} /> : undefined}>{step.kind === "complete" ? "Continue" : "Follow up later"}</Button>}
             </div>
-            <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void send(reply); }}>
+            <form className="flex gap-1" onSubmit={(event) => { event.preventDefault(); void send(reply); }}>
               <input aria-label="Reply to Lena" placeholder="Type a reply or correction" value={reply}
-                onChange={(event) => setReply(event.target.value)} className="min-h-11 min-w-32 flex-1 rounded-control border border-blue-line bg-paper px-3 text-sm" />
-              {!live && <Button size="sm" variant="outline" disabled={!canOpenCamera || busy}
+                onChange={(event) => setReply(event.target.value)} className="min-h-11 min-w-0 flex-1 rounded-control border border-blue-line bg-paper px-2 text-sm" />
+              {!live && <Button size="sm" variant="outline" className="size-11 shrink-0 !px-0" disabled={!canOpenCamera || busy}
                 aria-label={listening ? "Stop listening" : "Speak to Lena"}
                 onClick={() => listening ? recognition.current?.abort() : listen(true)}>
                 {listening ? <MicrophoneSlash size={18} /> : <Microphone size={18} />}
               </Button>}
-              <Button type="submit" size="sm" variant="secondary" disabled={!reply.trim() || busy}>Send</Button>
+              <Button type="submit" size="sm" variant="secondary" className="!px-2 !text-xs" disabled={!reply.trim() || busy}>Send</Button>
             </form>
             {live && <p className="text-xs font-medium text-link" role="status">{listening && !busy && canOpenCamera ? "Mic active · Listening" : "Live voice connected"}</p>}
             {uttered && <p className="text-xs text-subtle">You said “{uttered}”</p>}

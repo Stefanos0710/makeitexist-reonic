@@ -347,6 +347,7 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
 
   return (
     <ReviewSheet
+      compact
       open={open}
       eyebrow={liveFlow && live ? `Live call · ${mmss}` : undefined}
       title="Lena follow-up"

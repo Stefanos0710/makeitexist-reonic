@@ -55,28 +55,26 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
   };
 
   return (
-    <main className="mx-auto grid max-w-[var(--app-width)] gap-7 px-[var(--app-gutter)] pt-8 pb-12 sm:pt-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.35fr)] lg:gap-16 lg:pt-20">
+    <main className="mx-auto grid max-w-[var(--app-width)] gap-2.5 px-[var(--app-gutter)] py-2.5 sm:gap-4 sm:py-4 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.35fr)] lg:gap-16 lg:pt-20">
       <section aria-labelledby="projects-title" className="min-w-0">
-        <h1 id="projects-title" className="text-[clamp(2.5rem,5.1vw,4.5rem)] leading-[0.98] font-bold tracking-[-0.06em]">
+        <h1 id="projects-title" className="text-xl leading-tight font-bold tracking-tight lg:text-3xl">
           Customer<br className="hidden lg:block" /> site visits
         </h1>
-        <p className="mt-3 max-w-[32ch] text-base leading-relaxed text-muted sm:mt-4 sm:text-lg">
-          Capture photos, review findings, and prepare the engineer handoff.
-        </p>
+
 
         {!creating ? (
           <Button
-            size="lg"
-            leftIcon={<Plus size={21} />}
+            size="sm"
+            leftIcon={<Plus size={17} />}
             onClick={() => { setError(""); setCreating(true); }}
-            className="mt-5 sm:mt-7"
+            className="mt-1.5"
           >
             Create New Customer
           </Button>
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="mt-5 space-y-3 rounded-panel border border-line bg-paper p-4 sm:mt-7"
+            className="mt-2 space-y-2 rounded-panel border border-line bg-paper p-2.5"
             onKeyDown={(e) => {
               if (e.key === "Escape" && !busy) {
                 setCreating(false);
@@ -116,8 +114,8 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
       </section>
 
       <section aria-labelledby="project-list-title" className="min-w-0">
-        <div className="mb-3 flex items-baseline justify-between gap-3 sm:mb-4">
-          <h2 id="project-list-title" className="text-xl font-semibold tracking-tight sm:text-2xl">Projects</h2>
+        <div className="mb-1 flex items-baseline justify-between gap-2">
+          <h2 id="project-list-title" className="text-sm font-semibold tracking-tight sm:text-base">Projects</h2>
           {projects && projects.length > 0 && (
             <span className="text-sm tabular-nums text-muted">{projects.length} {projects.length === 1 ? "visit" : "visits"}</span>
           )}
@@ -145,9 +143,9 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
                     disabled={opening !== null}
                     aria-busy={opening === project.id}
                     onClick={() => void openVisit(project.id)}
-                    className="reonic-interactive grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3.5 text-left hover:bg-canvas focus-visible:-outline-offset-2 disabled:cursor-wait sm:gap-4 sm:px-4"
+                    className="reonic-interactive grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-2.5 py-1.5 text-left hover:bg-canvas focus-visible:-outline-offset-2 disabled:cursor-wait sm:gap-4 sm:px-4"
                   >
-                    <IconBadge tone={project.finished ? "confirmed" : "neutral"}>
+                    <IconBadge size="sm" tone={project.finished ? "confirmed" : "neutral"}>
                       {project.finished ? <CheckCircle size={21} /> : <House size={21} />}
                     </IconBadge>
                     <div className="min-w-0">

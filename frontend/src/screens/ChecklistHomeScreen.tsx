@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowRight, BellSimple, Camera, CaretLeft, CheckCircle, Clock, House, ImageSquare, ListChecks,
-  MapPin, Sparkle, UploadSimple,
+  ArrowRight, BellSimple, Camera, CaretDown, CaretLeft, CheckCircle, Clock, FileCode, House, ImageSquare, ListChecks,
+  MapPin, PhoneCall, SlidersHorizontal, Sparkle, UploadSimple,
 } from "@phosphor-icons/react";
-import { Button, CalloutBanner, CameraFab, ChecklistRow, ReviewSheet, StatusBadge } from "../design-system";
+import { Button, CalloutBanner, ChecklistRow, ReviewSheet } from "../design-system";
 import {
   copilotApi, extractSuggestion, isHumanVerified, parseConflictChoices, photoUrl, photosOf,
   toReviewStatus, valueText, visitTypeNames, type ApiFlag, type ApiItem, type BatchDelta, type DemoAddress,
@@ -49,6 +49,8 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [settings, setSettings] = useState(false);
+  const [headerExpanded, setHeaderExpanded] = useState(false);
+  const headerPanel = useId();
   const [lenaOpen, setLenaOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [liveGuide, setLiveGuide] = useState(false);
@@ -57,6 +59,8 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   const [addressDraft, setAddressDraft] = useState(initialProject.metadata.address);
   const [addressOptions, setAddressOptions] = useState<DemoAddress[] | null>(null);
   const [manualAddress, setManualAddress] = useState(false);
+  const [addressEditing, setAddressEditing] = useState(false);
+  const [roofVisual, setRoofVisual] = useState<RoofField | "tile_type" | null>(null);
   const [assignment, setAssignment] = useState<{ item: ApiItem; part: string } | null>(null);
   const [settingsDraft, setSettingsDraft] = useState(initialProject.metadata);
   const transcriptInput = useRef<HTMLInputElement>(null);
@@ -96,6 +100,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     setSectionId(section);
     if (section !== sectionId) {
       history.pushState(null, "", `#/visit/${project.id}${section ? "/" + section : ""}`);
+      setHeaderExpanded(false);
     }
     setRedirect(null);
     setError("");
@@ -111,6 +116,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   function startGuide() {
     setGuideOpen(true);
     if (!current) goTo(guideDestination(latest.current, null));
+    setHeaderExpanded(true);
   }
 
   async function runGuideCommand(text: string) {
@@ -229,6 +235,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     setManualAddress(!updated && !manual);
     if (updated) {
       setAddressDraft(updated.metadata.address);
+      setAddressEditing(false);
       setRecent(updated.batch_delta);
     }
     return updated;
@@ -284,7 +291,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     const retake = flag.code === "retake_photo";
     const file = flag.evidence.find((evidence) => evidence.file)?.file;
     return (
-      <div key={flag.key} className="space-y-2">
+      <div key={flag.key} className="space-y-1">
         <CalloutBanner tone={retake || flag.level !== "high" ? "gold" : "danger"}
           title={retake ? "Photo needs a retake" : flag.text}
           summary={retake ? flag.text : undefined} details={flag.explanation ?? undefined}
@@ -298,7 +305,10 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
           dismissLabel={project.follow_ups.includes(flag.key) ? "Reopen" : "Follow up later"}
           onDismiss={() => { void defer(flag.key); }} />
         {file && (retake || flag.evidence.some((evidence) => evidence.box)) && (
-          <PhotoWithBoxes file={file} evidence={flag.evidence} tone={retake ? "gold" : "red"} />
+          <details className="rounded-control border border-line bg-paper px-2">
+            <summary className="min-h-10 cursor-pointer py-2 text-xs font-medium">View flagged photo</summary>
+            <PhotoWithBoxes file={file} evidence={flag.evidence} tone={retake ? "gold" : "red"} />
+          </details>
         )}
       </div>
     );
@@ -319,45 +329,21 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     const onValue = (value: string | string[], version?: string) =>
       reviewItem({ action: "override", item_id: item.id, value }, version);
     const convert = (value: string) => item.type === "Checkbox" ? value.split(", ").filter(Boolean) : value;
-    return (
-      <div key={item.id} id={`item-${item.id}`} className="scroll-mt-24 space-y-2">
-        {item.added_by_lena && (
-          <div className="flex items-center gap-1.5 rounded-control bg-blue-soft px-3 py-2 text-sm font-semibold text-link">
-            <BellSimple size={16} weight="fill" /> Up for confirmation · Added by Lena
-          </div>
-        )}
-        {item.title === "Tile type" ? (
-          <Roof3DFieldCard cardId="tile_type" icon={<House size={18} />} label={item.title}
-            options={item.options} value={typeof item.value === "string" ? item.value : undefined}
-            status={status} confidence={item.confidence || undefined} evidenceSummary={evidence}
-            conflictChoices={parseConflictChoices(item)} onSelect={onValue}
-            onConfirm={() => { if (confirmable) void reviewItem({ action: "confirm", item_id: item.id }); }}
-            onResolveConflict={onValue} />
-        ) : (
-          <ChecklistRow icon={item.type === "Image" ? <ImageSquare size={18} /> : <ListChecks size={18} />}
-            label={item.title} value={valueText(item)} suggestion={suggestion} inputKind={kind}
-            status={verified ? "human_confirmed" : status} version={item.version}
-            options={item.options.length ? item.options : undefined} selectedValues={Array.isArray(item.value) ? item.value : undefined}
-            editableValue={item.type !== "Image"} evidenceSummary={evidence || undefined}
-            dateMax={kind === "date" ? new Date().toISOString().slice(0, 10) : undefined}
-            conflictChoices={parseConflictChoices(item)}
-            onChangeValue={(value, version) => onValue(convert(value), version)}
-            onChangeSelection={item.type === "Checkbox" ? onValue : undefined}
-            onResolveConflict={(value) => onValue(convert(value))}
-            onConfirm={confirmable ? () => reviewItem({ action: "confirm", item_id: item.id }) : undefined} />
-        )}
+    const details = (
+      <>
+        {item.added_by_lena && <p className="text-xs font-medium text-link">Up for confirmation · Added by Lena</p>}
         {item.type === "Image" && (
-          <div className="grid gap-1.5">
+          <div className="divide-y divide-line">
             {Object.entries(item.parts).map(([part, label]) => {
               const excluded = project.excluded_parts.includes(part);
               const files = fileParts(item)[part] ?? [];
               return (
-                <div key={part} className="flex flex-wrap items-center justify-between gap-1.5 rounded-control border border-line bg-paper px-3 py-1.5">
-                  <span className="text-sm">{label} <span className="ml-1 text-xs text-muted">{excluded ? "Not applicable" : files.length ? `${files.length} attached` : "No photo"}</span></span>
+                <div key={part} className="flex min-h-11 flex-wrap items-center justify-between gap-x-1.5 py-0.5">
+                  <span className="min-w-32 flex-1 text-xs">{label} <span className="text-muted">· {excluded ? "Not applicable" : files.length ? `${files.length} attached` : "No photo"}</span></span>
                   <div className="flex flex-wrap gap-1">
-                    {!excluded && <Button size="sm" variant="ghost" onClick={() => setAssignment({ item, part })}>Use visit photo</Button>}
+                    {!excluded && <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => setAssignment({ item, part })}>Use visit photo</Button>}
                     {photoCanBeExcluded(item, label, project) && !files.length && (
-                      <Button size="sm" variant="ghost" onClick={() => void perform("Updating photo requirement…",
+                      <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => void perform("Updating photo requirement…",
                         () => copilotApi.assignPhoto(project.id, item.id, part, undefined, !excluded))}>
                         {excluded ? "Restore requirement" : "Not applicable"}
                       </Button>
@@ -369,20 +355,35 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
           </div>
         )}
         {photos.length > 0 && (
-          <details className="rounded-control border border-line bg-paper p-2.5">
-            <summary className="cursor-pointer text-sm font-medium">View photo evidence</summary>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">{photos.map((file) =>
+          <details className="rounded-control border border-line p-2">
+            <summary className="cursor-pointer text-xs font-medium">View photo evidence</summary>
+            <div className="mt-1 grid gap-2 sm:grid-cols-2">{photos.map((file) =>
               <PhotoWithBoxes key={file} file={file} evidence={item.evidence} tone={verified ? "green" : "gold"} />)}</div>
           </details>
         )}
-        {!verified && (
-          <div className="flex flex-wrap items-center gap-2">
-            {deferred && <StatusBadge status="needs_review" label="Follow-up needed" compact />}
-            <Button size="sm" variant="ghost" leftIcon={<Clock size={15} />} onClick={() => void defer(item.id)}>
-              {deferred ? "Reopen item" : "Follow up later"}
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-0.5">
+          {item.title === "Tile type" && <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => setRoofVisual("tile_type")}>Visual tile options</Button>}
+          {!verified && <Button size="sm" variant="ghost" className="!px-2 !text-xs" leftIcon={<Clock size={15} />} onClick={() => void defer(item.id)}>
+            {deferred ? "Reopen item" : "Follow up later"}
+          </Button>}
+        </div>
+      </>
+    );
+    return (
+      <div key={item.id} id={`item-${item.id}`} className="scroll-mt-14">
+        <ChecklistRow compact icon={item.type === "Image" ? <ImageSquare size={18} /> : <ListChecks size={18} />}
+          label={item.title} value={valueText(item)} suggestion={suggestion} inputKind={kind}
+          status={verified ? "human_confirmed" : status} version={item.version}
+          statusLabel={item.added_by_lena ? "Lena · To review" : deferred && !verified ? "Follow-up needed" : undefined}
+          options={item.options.length ? item.options : undefined} selectedValues={Array.isArray(item.value) ? item.value : undefined}
+          editableValue={item.type !== "Image"} evidenceSummary={evidence || undefined}
+          compactDetails={!verified || item.type === "Image" || item.title === "Tile type" ? details : undefined}
+          dateMax={kind === "date" ? new Date().toISOString().slice(0, 10) : undefined}
+          conflictChoices={parseConflictChoices(item)}
+          onChangeValue={(value, version) => onValue(convert(value), version)}
+          onChangeSelection={item.type === "Checkbox" ? onValue : undefined}
+          onResolveConflict={(value) => onValue(convert(value))}
+          onConfirm={confirmable ? () => reviewItem({ action: "confirm", item_id: item.id }) : undefined} />
       </div>
     );
   }
@@ -391,26 +392,54 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     const insight = project.roof_insights[field];
     const verified = insight.review_state === "confirmed_by_user" || insight.review_state === "corrected_by_user";
     return (
-      <div key={field} className="space-y-2">
-        <Roof3DFieldCard cardId={field} icon={<House size={18} />} label={roofFieldNames[field]}
-          options={roofFieldOptions[field]} value={insight.value ?? undefined}
-          status={verified ? "human_confirmed" : insight.review_state === "ai_estimate" ? "ai_preliminary" : "needs_review"}
-          confidence={insight.confidence || undefined} evidenceSummary={insight.reason}
-          onSelect={(value) => reviewRoof(field, "override", value)}
-          onConfirm={() => { if (insight.review_state === "ai_estimate") void reviewRoof(field, "confirm"); }} />
-        {!verified && <Button size="sm" variant="ghost" onClick={() => void defer(field)}>
-          {project.follow_ups.includes(field) ? "Reopen observation" : "Follow up later"}
-        </Button>}
-      </div>
+      <ChecklistRow key={field} compact inputKind="select" icon={<House size={18} />} label={roofFieldNames[field]}
+        options={roofFieldOptions[field]} value={insight.value ?? undefined}
+        status={verified ? "human_confirmed" : insight.review_state === "ai_estimate" ? "ai_preliminary" : "needs_review"}
+        statusLabel={project.follow_ups.includes(field) && !verified ? "Follow-up needed" : undefined}
+        confidence={insight.confidence || undefined} evidenceSummary={insight.reason}
+        onChangeValue={(value) => reviewRoof(field, "override", value)}
+        onConfirm={insight.review_state === "ai_estimate" ? () => void reviewRoof(field, "confirm") : undefined}
+        compactDetails={<div className="flex flex-wrap gap-0.5">
+          <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => setRoofVisual(field)}>Visual options</Button>
+          {!verified && <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => void defer(field)}>
+            {project.follow_ups.includes(field) ? "Reopen observation" : "Follow up later"}
+          </Button>}
+        </div>} />
     );
   }
 
-  const coveredByGuide = new Set(guideOpen && guideStep.kind === "review" ? guideStep.items?.map((item) => item.id) : []);
+  function renderRoofVisual() {
+    if (!roofVisual) return null;
+    if (roofVisual === "tile_type") {
+      const tile = project.checklist.items.find((item) => item.title === "Tile type");
+      if (!tile) return null;
+      const save = async (value?: string) => {
+        if (await reviewItem({ action: value ? "override" : "confirm", item_id: tile.id, value })) setRoofVisual(null);
+      };
+      return <Roof3DFieldCard cardId="tile_type" icon={<House size={18} />} label={tile.title}
+        options={tile.options} value={typeof tile.value === "string" ? tile.value : undefined}
+        status={toReviewStatus(tile)} confidence={tile.confidence || undefined} conflictChoices={parseConflictChoices(tile)}
+        onSelect={(value) => void save(value)} onConfirm={() => void save()} onResolveConflict={(value) => void save(value)} />;
+    }
+    const field = roofVisual;
+    const insight = project.roof_insights[field];
+    const verified = insight.review_state === "confirmed_by_user" || insight.review_state === "corrected_by_user";
+    const save = async (value?: string) => {
+      if (await reviewRoof(field, value ? "override" : "confirm", value)) setRoofVisual(null);
+    };
+    return <Roof3DFieldCard cardId={field} icon={<House size={18} />} label={roofFieldNames[field]}
+      options={roofFieldOptions[field]} value={insight.value ?? undefined}
+      status={verified ? "human_confirmed" : insight.review_state === "ai_estimate" ? "ai_preliminary" : "needs_review"}
+      confidence={insight.confidence || undefined} evidenceSummary={insight.reason}
+      onSelect={(value) => void save(value)} onConfirm={() => { if (insight.review_state === "ai_estimate") void save(); }} />;
+  }
+
+  const coveredByGuide = new Set(guideOpen && headerExpanded && guideStep.kind === "review" ? guideStep.items?.map((item) => item.id) : []);
   const batches = current ? project.review_batches.map((batch) => {
     const items = current.items.filter((item) => batch.affected_item_ids.includes(item.id) && !completeItem(item) && !project.follow_ups.includes(item.id) && !coveredByGuide.has(item.id));
     const flags = current.flags.filter((flag) => batch.new_flags.some((entry) => entry.key === flag.key));
     const roof = current.id === "roof" && batch.review_roof ? roofFields.filter((field) => project.roof_insights[field].review_state === "ai_estimate"
-      && !project.follow_ups.includes(field) && !(guideOpen && guideStep.roof?.includes(field))) : [];
+      && !project.follow_ups.includes(field) && !(guideOpen && headerExpanded && guideStep.roof?.includes(field))) : [];
     return { batch, items, flags, roof };
   }).filter(({ items, flags, roof }) => items.length || flags.length || roof.length) : [];
   const queuedFlags = new Set(batches.flatMap(({ flags }) => flags.map((flag) => flag.key)));
@@ -420,73 +449,129 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-md">
-        <div className="mx-auto grid min-h-16 max-w-[var(--app-width)] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-[var(--app-gutter)]">
-          <Button size="sm" variant="ghost" leftIcon={<CaretLeft size={17} />} onClick={current ? () => goTo(null) : onBackToProjects}>
-            {current ? "Home" : "Projects"}
+      {headerExpanded && <div className="fixed inset-0 z-30 bg-ink/15" onClick={() => setHeaderExpanded(false)} aria-hidden="true" />}
+      <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur-md"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && headerExpanded) {
+            event.preventDefault();
+            setHeaderExpanded(false);
+            document.getElementById(`${headerPanel}-toggle`)?.focus();
+          }
+        }}>
+        <div className="relative mx-auto flex min-h-12 max-w-[var(--app-width)] items-center gap-0.5 px-2 sm:gap-1 sm:px-[var(--app-gutter)]">
+          <Button size="sm" variant="ghost" aria-label={current ? "Home" : "Projects"} title={current ? "Home" : "Projects"}
+            className="size-11 shrink-0 !px-0" onClick={current ? () => goTo(null) : onBackToProjects}>
+            <CaretLeft size={18} />
           </Button>
-          <div className="min-w-0 text-center">
-            <p className="text-xs text-muted wrap-anywhere">{current ? project.metadata.name : "Site Visit Copilot"}</p>
-            {current && <h1 className="text-sm leading-tight font-semibold wrap-anywhere sm:text-base">{currentIndex + 1}. {current.id === "address" ? "Address Details" : current.title}</h1>}
+          <h1 className="min-w-0 flex-1">
+            <button type="button" id={`${headerPanel}-toggle`} aria-expanded={headerExpanded} aria-controls={headerPanel}
+              aria-label={`${current ? `${currentIndex + 1}. ${current.title}` : project.metadata.name}, visit controls`}
+              onClick={() => setHeaderExpanded(!headerExpanded)}
+              className="reonic-interactive flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-control px-1 text-left hover:bg-well sm:px-2">
+              <span className="min-w-0 truncate text-sm font-semibold">
+                {current ? `${currentIndex + 1}. ${current.id === "address" ? "Address Details" : current.title}` : project.metadata.name}
+              </span>
+              <CaretDown size={13} className={`shrink-0 text-muted ${headerExpanded ? "rotate-180" : ""}`} />
+              {current && <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] max-[365px]:hidden font-medium tabular-nums ${current.complete ? "bg-green-soft text-green-deep" : "bg-well text-muted"}`}
+                aria-label={`${current.done} of ${current.total} complete`}>{current.done}/{current.total}</span>}
+            </button>
+          </h1>
+          {project.lena_pending.length > 0 && !current && (
+            <Button size="sm" variant="ghost" aria-label="Review Lena answers" title="Review Lena answers" className="size-11 shrink-0 !px-0"
+              onClick={() => goTo(sections.find((section) => section.lena)?.id ?? null)}>
+              <span className="relative text-link"><BellSimple size={19} /><span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-action" /></span>
+            </Button>
+          )}
+          <Button size="sm" variant={guideOpen || !current ? "secondary" : "ghost"}
+            className={current ? "size-11 shrink-0 !px-0" : "shrink-0 !px-2.5 !text-xs"}
+            leftIcon={<Sparkle size={18} />} aria-label={current ? "Ask Lena" : "Guide my visit"} title="AI Assistant"
+            onClick={() => guideOpen ? setHeaderExpanded(!headerExpanded) : startGuide()}>{!current && "Lena"}</Button>
+          {current && <>
+            <Button size="sm" aria-label="Take photo" title="Take photo" className="size-11 shrink-0 !px-0"
+              disabled={Boolean(busy)} onClick={() => { setHeaderExpanded(false); setCapture({}); }}>
+              <Camera size={19} />
+            </Button>
+            <Button size="sm" variant="ghost" aria-label="Next Step" title="Next Step" className="size-11 shrink-0 !px-0"
+              onClick={() => goTo(next?.id ?? null)}><ArrowRight size={19} /></Button>
+          </>}
+          <div id={headerPanel} hidden={!headerExpanded}
+            className="absolute inset-x-2 top-[calc(100%+0.25rem)] max-h-[min(70dvh,34rem)] overflow-y-auto overscroll-contain rounded-panel border border-line bg-paper p-2.5 shadow-float sm:inset-x-auto sm:right-[var(--app-gutter)] sm:w-[min(38rem,95vw)]">
+            <div className="px-1">
+              <p className="text-sm font-semibold wrap-anywhere">{current ? `${project.metadata.name} · ${current.title}` : visitTypeNames[project.metadata.visit_type]}</p>
+              <p className="text-xs text-muted wrap-anywhere">{current ? sectionPrompts[current.id] : project.metadata.address || "Address pending"}</p>
+              <p className="mt-0.5 text-xs text-muted">{current
+                ? `${current.done} of ${current.total} complete${current.deferred ? ` · ${current.deferred} for follow-up` : ""}`
+                : `${sections.filter((section) => section.complete).length} of ${sections.length} sections complete`}
+                {project.submitted_at && ` · ${project.finished ? "Submitted and complete" : "Submitted with open items"}`}</p>
+            </div>
+            {guideOpen && <GuideSheet project={project} step={guideStep} liveAvailable={liveGuide}
+              canOpenCamera={!capture && !redirect && !lenaOpen && !exportOpen && !settings && !assignment && !roofVisual} busy={Boolean(busy)}
+              onClose={() => setGuideOpen(false)} onCamera={() => { setHeaderExpanded(false); setCapture({ retakeOf: guideStep.retakeOf }); }}
+              onCommand={runGuideCommand} />}
+            <div className="mt-1 flex flex-wrap gap-1 text-xs">
+              {current?.id === "customer" && <Button size="sm" variant="ghost" leftIcon={<UploadSimple size={15} />}
+                onClick={() => { setHeaderExpanded(false); transcriptInput.current?.click(); }}>Upload transcript</Button>}
+              <Button size="sm" variant="ghost" leftIcon={<PhoneCall size={15} />}
+                onClick={() => { setHeaderExpanded(false); setLenaOpen(true); }}>Follow up with the customer</Button>
+              <Button size="sm" variant="ghost" leftIcon={<SlidersHorizontal size={15} />}
+                onClick={() => { setHeaderExpanded(false); setSettingsDraft(project.metadata); setSettings(true); }}>Visit settings</Button>
+              <Button size="sm" variant="ghost" leftIcon={<FileCode size={15} />}
+                onClick={() => { setHeaderExpanded(false); setExportOpen(true); }}>Export JSON</Button>
+              <Button size="sm" variant="ghost" disabled={Boolean(busy)} onClick={() => { setHeaderExpanded(false); void submit(); }}>
+                {project.submitted_at ? "Submit updated visit" : "Submit visit"}
+              </Button>
+            </div>
           </div>
-          {current ? <Button size="sm" variant={current.complete ? "primary" : "outline"} rightIcon={<ArrowRight size={17} />}
-            onClick={() => goTo(next?.id ?? null)}>Next Step</Button> : <span className="w-16" />}
         </div>
       </header>
-
       {(error || busy) && (
-        <div className="mx-auto grid max-w-[var(--app-width)] gap-2 px-[var(--app-gutter)] pt-3">
-          {busy && <p role="status" className="rounded-control border border-blue-line bg-blue-soft p-3 text-sm text-link">{busy}</p>}
-          {error && <p role="alert" className="rounded-control border border-red-line bg-red-soft p-3 text-sm text-red-deep wrap-anywhere">{error}</p>}
+        <div className="mx-auto grid max-w-[var(--app-width)] gap-1 px-[var(--app-gutter)] pt-1.5">
+          {busy && <p role="status" className="rounded-control border border-blue-line bg-blue-soft px-2.5 py-1 text-xs text-link">{busy}</p>}
+          {error && <p role="alert" className="rounded-control border border-red-line bg-red-soft px-2.5 py-1 text-xs text-red-deep wrap-anywhere">{error}</p>}
         </div>
       )}
 
-      {guideOpen && <GuideSheet project={project} step={guideStep} liveAvailable={liveGuide}
-        canOpenCamera={!capture && !redirect && !lenaOpen && !exportOpen && !settings && !assignment} busy={Boolean(busy)}
-        onClose={() => setGuideOpen(false)} onCamera={() => setCapture({ retakeOf: guideStep.retakeOf })}
-        onCommand={runGuideCommand} />}
-
       {current ? (
-        <main className="mx-auto max-w-[58rem] space-y-4 px-[var(--app-gutter)] pt-5 pb-28">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge status={current.complete ? "human_confirmed" : "needs_review"} label={current.complete ? "Section complete" : `${current.done} of ${current.total} complete`} />
-                {current.deferred > 0 && <span className="text-xs font-medium text-amber">{current.deferred} marked for follow-up</span>}
-              </div>
-              <p className="mt-2 text-sm text-muted">{sectionPrompts[current.id]}</p>
-            </div>
-            {!guideOpen && <Button size="sm" variant="secondary" leftIcon={<Sparkle size={17} />} onClick={startGuide}>Ask Lena</Button>}
-          </div>
-
+        <main className="mx-auto max-w-[58rem] space-y-2 px-[var(--app-gutter)] pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {batches.map(({ batch, items, flags, roof }) => {
             const confirmable = items.filter((item) => item.status === "filled" && valueText(item) && !isHumanVerified(item));
+            const canConfirm = confirmable.length + roof.length > 0;
             return (
-              <section key={batch.batch_id} aria-label="Review new findings" className="space-y-2 rounded-panel border border-blue-line bg-blue-soft p-3 sm:p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="flex items-center gap-2 text-sm font-semibold text-link"><BellSimple size={18} />
-                    {batch.source === "lena" ? "Lena’s answers are ready to review" : batch.source === "address" ? "Address lookup findings" : "Review new findings"}
-                  </h2>
-                  {(confirmable.length > 0 || roof.length > 0) && <Button size="sm" variant="secondary" leftIcon={<CheckCircle size={17} />}
-                    disabled={Boolean(busy)} onClick={() => void confirmFindings(confirmable, roof)}>Confirm shown answers</Button>}
-                  {(confirmable.length > 0 || roof.length > 0) && <Button size="sm" variant="ghost" disabled={Boolean(busy)}
-                    onClick={() => void perform("Keeping estimates for review…", async () => {
-                      let updated = latest.current;
-                      for (const key of [...confirmable.map((item) => item.id), ...roof]) {
-                        updated = await copilotApi.followUp(project.id, key, true);
-                        apply(updated);
-                      }
-                      return updated;
-                    })}>Review later</Button>}
-                </div>
-                <div className="grid gap-1">
-                  {items.map((item) => <a key={item.id} href={`#item-${item.id}`} onClick={(event) => {
-                    event.preventDefault(); document.getElementById(`item-${item.id}`)?.scrollIntoView();
-                  }} className="flex flex-wrap justify-between gap-1 rounded-control bg-paper px-3 py-2 text-sm hover:underline">
-                    <span>{item.title}</span><span className="font-semibold">{valueText(item) || (item.status === "conflict" ? "Sources disagree" : "Needs a check")}</span>
-                  </a>)}
-                  {roof.map((field) => <p key={field} className="rounded-control bg-paper px-3 py-2 text-sm">{roofFieldNames[field]} · {project.roof_insights[field].value}</p>)}
-                </div>
+              <section key={batch.batch_id} aria-label="Review new findings" className="space-y-1">
+                {(items.length > 0 || roof.length > 0) && (
+                  <div className="relative min-h-11 rounded-control border border-blue-line bg-blue-soft">
+                    <details>
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-link [&::-webkit-details-marker]:hidden">
+                        <BellSimple size={15} className="shrink-0" />
+                        <span className="min-w-0 flex-1 wrap-anywhere">
+                          {batch.source === "lena" ? "Lena’s answers to review" : batch.source === "address" ? "Address lookup findings" : "Review new findings"} · {items.length + roof.length}
+                        </span>
+                        <CaretDown size={13} className="shrink-0" />
+                      </summary>
+                      <div className="grid gap-0.5 border-t border-blue-line px-2 py-1">
+                        {items.map((item) => <a key={item.id} href={`#item-${item.id}`} onClick={(event) => {
+                          event.preventDefault(); document.getElementById(`item-${item.id}`)?.scrollIntoView();
+                        }} className="flex min-h-10 flex-wrap items-center justify-between gap-x-2 rounded-lg bg-paper px-2 py-1 text-xs hover:underline">
+                          <span>{item.title}</span><span className="font-semibold">{valueText(item) || (item.status === "conflict" ? "Sources disagree" : "Needs a check")}</span>
+                        </a>)}
+                        {roof.map((field) => <p key={field} className="rounded-lg bg-paper px-2 py-1.5 text-xs">{roofFieldNames[field]} · {project.roof_insights[field].value}</p>)}
+                        {canConfirm && <div className="flex flex-wrap gap-0.5">
+                          <Button size="sm" variant="success" leftIcon={<CheckCircle size={16} />} className="!px-2 !text-xs"
+                            disabled={Boolean(busy)} onClick={() => void confirmFindings(confirmable, roof)}>Confirm shown answers</Button>
+                          <Button size="sm" variant="ghost" disabled={Boolean(busy)} className="!px-2 !text-xs"
+                            onClick={() => void perform("Keeping estimates for review…", async () => {
+                              let updated = latest.current;
+                              for (const key of [...confirmable.map((item) => item.id), ...roof]) {
+                                updated = await copilotApi.followUp(project.id, key, true);
+                                apply(updated);
+                              }
+                              return updated;
+                            })}>Review later</Button>
+                        </div>}
+                      </div>
+                    </details>
+                  </div>
+                )}
                 {flags.map(renderFlag)}
               </section>
             );
@@ -496,43 +581,54 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
           {current.flags.filter((flag) => !queuedFlags.has(flag.key)).map(renderFlag)}
 
           {current.id === "address" && (
-            <section className="grid gap-3 rounded-panel border border-line bg-paper p-4" aria-label="Property address">
-              <form className="grid gap-2" onSubmit={addressExample}>
-                <label htmlFor="visit-address" className="text-sm font-semibold">Property address</label>
-                <input id="visit-address" autoComplete="street-address" value={addressDraft}
-                  onChange={(event) => { setAddressDraft(event.target.value); setManualAddress(false); }}
-                  placeholder="Street, number, postcode, city" className="min-h-12 rounded-control border border-line bg-well px-3" />
-                <div className="flex flex-wrap gap-2">
-                  <Button type="submit" size="sm" leftIcon={<MapPin size={17} />} disabled={Boolean(busy) || addressDraft.trim().length < 3}>Pin & analyze</Button>
-                  {project.metadata.mode === "offline" && <Button size="sm" variant="outline" onClick={() => {
-                    if (addressOptions) setAddressOptions(null);
-                    else void copilotApi.demoAddresses().then(setAddressOptions).catch(() => setError("Could not load demo addresses."));
-                  }}>Demo addresses</Button>}
-                  {manualAddress && <Button size="sm" variant="outline" onClick={() => void saveAddress(addressDraft.trim(), true)}>Use address as entered</Button>}
-                  {!project.metadata.address && <Button size="sm" variant="ghost" onClick={() => void defer("address")}>
-                    {project.follow_ups.includes("address") ? "Reopen address" : "Follow up later"}
-                  </Button>}
+            <section className="rounded-control border border-line bg-paper px-2.5 py-1" aria-label="Property address">
+              {project.metadata.address && !addressEditing ? (
+                <div className="flex min-h-11 items-center gap-2">
+                  <MapPin size={17} className="shrink-0 text-link" />
+                  <p className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{project.metadata.address}</p>
+                  <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => setAddressEditing(true)}>Edit address</Button>
                 </div>
-              </form>
-              {addressOptions && <div className="flex flex-wrap gap-2">{addressOptions.filter((option) => option.fixture).map((option) => (
-                <Button key={option.address} size="sm" variant="secondary" onClick={() => { setAddressDraft(option.address); setAddressOptions(null); }}>{option.address}</Button>
+              ) : (
+                <form className="grid gap-1.5 py-1" onSubmit={addressExample}>
+                  <label htmlFor="visit-address" className="sr-only">Property address</label>
+                  <div className="flex flex-wrap gap-1">
+                    <input id="visit-address" autoComplete="street-address" value={addressDraft}
+                      onChange={(event) => { setAddressDraft(event.target.value); setManualAddress(false); }}
+                      placeholder="Street, number, postcode, city" className="min-h-11 min-w-32 flex-1 rounded-control border border-line bg-well px-2 text-sm" />
+                    <Button type="submit" size="sm" disabled={Boolean(busy) || addressDraft.trim().length < 3}>Pin & analyze</Button>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {project.metadata.mode === "offline" && <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => {
+                      if (addressOptions) setAddressOptions(null);
+                      else void copilotApi.demoAddresses().then(setAddressOptions).catch(() => setError("Could not load demo addresses."));
+                    }}>Demo addresses</Button>}
+                    {manualAddress && <Button size="sm" variant="outline" className="!px-2 !text-xs" onClick={() => void saveAddress(addressDraft.trim(), true)}>Use address as entered</Button>}
+                    {project.metadata.address ? <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => {
+                      setAddressDraft(project.metadata.address); setAddressEditing(false); setAddressOptions(null); setManualAddress(false);
+                    }}>Cancel</Button>
+                      : <Button size="sm" variant="ghost" className="!px-2 !text-xs" onClick={() => void defer("address")}>
+                        {project.follow_ups.includes("address") ? "Reopen address" : "Follow up later"}
+                      </Button>}
+                  </div>
+                </form>
+              )}
+              {addressOptions && <div className="flex flex-wrap gap-1 pb-1">{addressOptions.filter((option) => option.fixture).map((option) => (
+                <Button key={option.address} size="sm" variant="secondary" className="!text-xs"
+                  onClick={() => { setAddressDraft(option.address); setAddressOptions(null); }}>{option.address}</Button>
               ))}</div>}
-              {project.metadata.address && <StatusBadge status="human_confirmed" label={project.site_dossier?.mode === "manual" ? "Address entered manually" : "Address saved"} />}
-              {project.site_dossier && project.site_dossier.mode !== "manual" && (
-                <SiteRoof3DCard projectId={project.id} dossier={project.site_dossier} hideIframe onExpand={() => setLod2Open(true)} />
+              {project.site_dossier && project.site_dossier.mode !== "manual" && !addressEditing && (
+                <details className="border-t border-line">
+                  <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-link">Property measurements and 3D model</summary>
+                  <SiteRoof3DCard projectId={project.id} dossier={project.site_dossier} hideIframe onExpand={() => setLod2Open(true)} />
+                </details>
               )}
             </section>
           )}
-          {current.id === "customer" && (
-            <div>
-              <input ref={transcriptInput} type="file" accept=".json,application/json" hidden onChange={(event) => {
-                const file = event.target.files?.[0]; event.target.value = "";
-                if (file) void capturePhoto({ files: [file] });
-              }} />
-              <Button size="sm" variant="outline" leftIcon={<UploadSimple size={17} />} onClick={() => transcriptInput.current?.click()}>Upload transcript</Button>
-            </div>
-          )}
-          <section aria-label={`${current.title} checklist`} className="space-y-3">
+          <input ref={transcriptInput} type="file" accept=".json,application/json" hidden onChange={(event) => {
+            const file = event.target.files?.[0]; event.target.value = "";
+            if (file) void capturePhoto({ files: [file] });
+          }} />
+          <section aria-label={`${current.title} checklist`} className="space-y-1.5">
             {roofObservations.filter((field) => project.roof_insights[field].review_state === "ai_estimate" || project.roof_insights[field].review_state === "needs_human").map(renderRoofField)}
             {[...current.items].sort((a, b) => Number(completeItem(a)) - Number(completeItem(b))
               || Number(priority.has(b.id)) - Number(priority.has(a.id))).map(renderRow)}
@@ -540,18 +636,12 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
           </section>
         </main>
       ) : (
-        <VisitHub project={project} sections={sections} submitting={Boolean(busy)} onOpenSection={goTo}
-          onGuide={startGuide} onLena={() => setLenaOpen(true)}
-          onReviewLena={() => goTo(sections.find((section) => section.lena)?.id ?? null)}
-          onSettings={() => { setSettingsDraft(project.metadata); setSettings(true); }}
-          onSubmit={() => void submit()} onExport={() => setExportOpen(true)} />
+        <VisitHub sections={sections} onOpenSection={goTo} />
       )}
 
-      {current && <CameraFab className="!fixed right-[var(--app-gutter)] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40"
-        disabled={Boolean(busy)} onClick={() => setCapture({})} />}
       <CaptureScreen open={Boolean(capture)} retakeOf={capture?.retakeOf} onClose={() => setCapture(null)} onShot={(payload) => void capturePhoto(payload)} />
 
-      <ReviewSheet open={Boolean(redirect)} title="This photo belongs in another section"
+      <ReviewSheet compact open={Boolean(redirect)} title="This photo belongs in another section"
         onCompactToToast={() => setRedirect(null)}
         footer={redirect && <div className="flex flex-wrap justify-end gap-2">
           <Button size="sm" variant="outline" onClick={() => setRedirect(null)}>Stay here</Button>
@@ -560,7 +650,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
         <p className="text-sm text-subtle">This looks like a photo for {sections.find((section) => section.id === redirect)?.title}. It’s saved there for review.</p>
       </ReviewSheet>
 
-      <ReviewSheet open={settings} title="Visit settings" onCompactToToast={() => setSettings(false)} footer={
+      <ReviewSheet compact open={settings} title="Visit settings" onCompactToToast={() => setSettings(false)} footer={
         <Button size="sm" disabled={Boolean(busy) || !settingsDraft.name.trim()} onClick={async () => {
           const updated = await perform("Saving visit settings…", () => copilotApi.updateMetadata(project.id, {
             name: settingsDraft.name.trim(), phone: settingsDraft.phone, visit_type: settingsDraft.visit_type,
@@ -584,7 +674,11 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
         {error && <p role="alert" className="text-sm text-red">{error}</p>}
       </ReviewSheet>
 
-      <ReviewSheet open={Boolean(assignment)} title={assignment ? assignment.item.parts[assignment.part] : "Choose a photo"}
+      <ReviewSheet compact open={Boolean(roofVisual)} title="Visual roof options" onCompactToToast={() => setRoofVisual(null)}>
+        {renderRoofVisual()}
+      </ReviewSheet>
+
+      <ReviewSheet compact open={Boolean(assignment)} title={assignment ? assignment.item.parts[assignment.part] : "Choose a photo"}
         onCompactToToast={() => setAssignment(null)}>
         {error && <p role="alert" className="text-sm text-red">{error}</p>}
         {project.photos.length === 0

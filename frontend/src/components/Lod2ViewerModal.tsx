@@ -27,6 +27,7 @@ export const Lod2ViewerModal: React.FC<Lod2ViewerModalProps> = ({
 
   return (
     <ReviewSheet
+      compact
       open={open}
       title="Roof measurements"
       subtitle={dossier?.formatted || dossier?.address}

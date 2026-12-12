@@ -51,6 +51,7 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
 
   return (
     <ReviewSheet
+      compact
       open={open}
       title="Engineer handoff"
       subtitle={project.metadata.name}
