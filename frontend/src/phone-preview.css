@@ -36,11 +36,14 @@
     #fff;
 }
 
-.phone-pair-trigger {
+.phone-preview-actions {
   position: absolute;
   z-index: 2;
   top: var(--preview-padding);
   right: var(--preview-padding);
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .phone-pair-icon {
@@ -62,12 +65,12 @@
   box-shadow: var(--shadow-float);
 }
 
-@media (max-aspect-ratio: 1/1) {
+@media (max-width: 40rem), (max-aspect-ratio: 1/1) {
   .phone-preview {
     --preview-bottom: 64px;
   }
 
-  .phone-pair-trigger {
+  .phone-preview-actions {
     top: auto;
     bottom: max(8px, var(--preview-padding));
     right: max(8px, var(--preview-padding));

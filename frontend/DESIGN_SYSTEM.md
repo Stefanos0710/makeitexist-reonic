@@ -1,6 +1,6 @@
 # Site Visit Copilot design system
 
-The current visual baseline is documented in [Reference analysis](REFERENCE_ANALYSIS.md). Shared CSS tokens live in [tokens.css](src/design-system/tokens.css). The UI Kit on the Projects screen previews the tokens and components.
+The current visual baseline is documented in [Reference analysis](REFERENCE_ANALYSIS.md). Shared CSS tokens live in [tokens.css](src/design-system/tokens.css). The UI Kit beside the phone pairing control in the desktop preview shows the tokens and components.
 
 ## Visual rules
 

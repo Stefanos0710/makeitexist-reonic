@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
-import { CaretLeft } from "@phosphor-icons/react";
-import { Button } from "./design-system";
-import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
 import { copilotApi, ProjectVersionError, type ProjectState, type VisitType } from "./api/copilotApi";
 import { ProjectsScreen } from "./screens/ProjectsScreen";
 import { ChecklistHomeScreen } from "./screens/ChecklistHomeScreen";
 import { visitWindow } from "./visitWindow";
 
-type AppView = "projects" | "visit" | "design_system";
+type AppView = "projects" | "visit";
 
 export function App() {
   const [restoring, setRestoring] = useState(() => /^#\/visit\/[a-f0-9]+(?:\/[a-z_]+)?$/.test(visitWindow.location.hash));
@@ -53,7 +50,6 @@ export function App() {
   }, [view, activeProject?.id]);
 
   const inVisit = view === "visit" && activeProject;
-  const inKit = view === "design_system";
 
   const openProjects = () => {
     setListVersion((v) => v + 1);
@@ -66,44 +62,31 @@ export function App() {
     <div className="min-h-dvh">
       {!inVisit && (
         <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-md">
-          <div className="mx-auto flex min-h-12 w-full max-w-[var(--app-width)] items-center justify-between gap-2 px-[var(--app-gutter)]">
-            <div className="flex items-center gap-3">
-              {inKit ? (
-                <Button size="sm" variant="ghost" aria-label="Back to app" className="size-11 !px-0" onClick={openProjects}>
-                  <CaretLeft size={22} />
-                </Button>
-              ) : (
-                <img src="/reonic-favicon.svg" alt="Reonic" className="size-9 rounded-[11px]" />
-              )}
-              <span className="text-sm font-semibold tracking-tight sm:text-base">Site Visit Copilot</span>
-            </div>
-            {!inKit && <Button size="sm" variant="ghost" onClick={() => setView("design_system")}>UI Kit</Button>}
+          <div className="mx-auto flex min-h-12 w-full max-w-[var(--app-width)] items-center gap-3 px-[var(--app-gutter)]">
+            <img src="/reonic-favicon.svg" alt="Reonic" className="size-9 rounded-[11px]" />
+            <span className="text-sm font-semibold tracking-tight sm:text-base">Site Visit Copilot</span>
           </div>
         </header>
       )}
 
-      {inKit ? <DesignSystemShowcase /> : (
-        <>
-          {restoreError && <p role="alert" className="mx-auto max-w-[var(--app-width)] px-[var(--app-gutter)] py-4 text-sm text-red-deep">{restoreError}</p>}
-          {restoring ? (
-            <p role="status" className="mx-auto max-w-[var(--app-width)] px-[var(--app-gutter)] py-4 text-sm text-muted">Reopening visit…</p>
-          ) : view === "projects" || !activeProject ? (
-            <ProjectsScreen
-              key={listVersion}
-              onCreateCustomer={handleCreateCustomer}
-              onSelectVisit={handleSelectVisit}
-            />
-          ) : (
-            <ChecklistHomeScreen
-              key={activeProject.id}
-              initialProject={activeProject}
-              onBackToProjects={openProjects}
-              onProjectUpdate={(next) => setActiveProject((current) =>
-                current?.id === next.id && current.revision <= next.revision ? next : current
-              )}
-            />
+      {restoreError && <p role="alert" className="mx-auto max-w-[var(--app-width)] px-[var(--app-gutter)] py-4 text-sm text-red-deep">{restoreError}</p>}
+      {restoring ? (
+        <p role="status" className="mx-auto max-w-[var(--app-width)] px-[var(--app-gutter)] py-4 text-sm text-muted">Reopening visit…</p>
+      ) : view === "projects" || !activeProject ? (
+        <ProjectsScreen
+          key={listVersion}
+          onCreateCustomer={handleCreateCustomer}
+          onSelectVisit={handleSelectVisit}
+        />
+      ) : (
+        <ChecklistHomeScreen
+          key={activeProject.id}
+          initialProject={activeProject}
+          onBackToProjects={openProjects}
+          onProjectUpdate={(next) => setActiveProject((current) =>
+            current?.id === next.id && current.revision <= next.revision ? next : current
           )}
-        </>
+        />
       )}
     </div>
   );
