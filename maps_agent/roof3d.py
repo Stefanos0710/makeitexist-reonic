@@ -298,6 +298,54 @@ def edge_overhang(e, mask, hts_lod, px, SX, SZ, W, H, reach=1.5):
     return round(float(np.clip(np.percentile(ds, 40), 0, 1.0)) / 0.05) * 0.05
 
 
+def overhangs(faces, mask, hts_lod, px, SX, SZ, W, H):
+    """Roof overhang strips. Real houses have one consistent eave overhang and one verge overhang, so each is the median of the
+    edges where it is measurable (trees hide the rest); an edge measured with none (roof meets a higher wall) keeps none.
+    Adjacent strips are mitred: their outer corners are the intersection of the two offset edges, so hips run straight to the tip."""
+    by_si = {f["si"]: f for f in faces}
+    E = [e for e in outer_edges(faces) if by_si[e["si"]]["az"] is not None]   # flat roofs: parapets, no overhang
+    for e in E:
+        e["m"] = edge_overhang(e, mask, hts_lod, px, SX, SZ, W, H)
+    def typical(kind, default, lo, hi):
+        v = [e["m"] for e in E if e["eave"] == kind and e["m"] is not None and e["m"] >= 0.1]
+        return (float(np.clip(np.median(v), lo, hi)), True) if v else (default, False)
+    (de, me), (dv, mv) = typical(True, 0.45, 0.2, 0.9), typical(False, 0.3, 0.1, 0.6)
+    def wall_behind(e):                                        # a higher part of the building right past the edge: the roof meets a wall there
+        hs = []
+        for t in (0.25, 0.5, 0.75):
+            x, z = e["a"][0] + (e["b"][0] - e["a"][0]) * t + e["n"][0] * 0.5, e["a"][2] + (e["b"][2] - e["a"][2]) * t + e["n"][1] * 0.5
+            i, j = int(round((x + SX) / px + (W - 1) / 2)), int(round((z + SZ) / px + (H - 1) / 2))
+            if 0 <= i < W and 0 <= j < H and mask[j, i]:
+                hs.append(hts_lod[j, i] - max(e["a"][1], e["b"][1]))
+        return len(hs) >= 2 and np.median(hs) > 1.0
+    for e in E:
+        e["d"] = 0.0 if wall_behind(e) else (de if e["eave"] else dv)
+    E = [e for e in E if e["d"] > 0]
+    ends = {}
+    for e in E:
+        for end in ("a", "b"):
+            ends.setdefault((round(e[end][0], 1), round(e[end][2], 1)), []).append((e, end))
+
+    def corner(e, end):
+        p = e[end]
+        q = p[[0, 2]] + e["n"] * e["d"]
+        others = [o for o, _ in ends[(round(p[0], 1), round(p[2], 1))] if o is not e]
+        if len(others) == 1:                                   # mitre with the neighbouring strip: intersect the two offset lines
+            o = others[0]
+            u, v = e["b"][[0, 2]] - e["a"][[0, 2]], o["b"][[0, 2]] - o["a"][[0, 2]]
+            den = u[0] * v[1] - u[1] * v[0]
+            if abs(den) > 1e-3 * np.linalg.norm(u) * np.linalg.norm(v):
+                p1, p2 = e["a"][[0, 2]] + e["n"] * e["d"], o["a"][[0, 2]] + o["n"] * o["d"]
+                t = ((p2[0] - p1[0]) * v[1] - (p2[1] - p1[1]) * v[0]) / den
+                m = p1 + u * t
+                if np.linalg.norm(m - p[[0, 2]]) < 3 * max(e["d"], o["d"]):
+                    q = m
+        A, B, C = e["plane"]
+        return [round(float(q[0]), 3), round(float(A * q[0] + B * q[1] + C), 3), round(float(q[1]), 3)]
+    return [{"si": e["si"], "a": e["a"].round(3).tolist(), "b": e["b"].round(3).tolist(), "a2": corner(e, "a"), "b2": corner(e, "b"),
+             "n": e["n"].round(3).tolist(), "d": round(e["d"], 2), "measured": me if e["eave"] else mv, "eave": e["eave"]} for e in E]
+
+
 def _lab(a):
     """sRGB 0..255 (h, w, 3) -> CIE Lab (D65)."""
     c = a / 255.0
@@ -435,21 +483,7 @@ def build(m, L):
     rgb = Image.open(io.BytesIO(base64.b64decode(m["rgb"].split(",", 1)[1]))).convert("RGB")
     obst += flush(rgb, faces, ew, eh, SX, SZ, [o["corners"] for o in obst], res, (gx, gz))
     dm, foot = dims(tb, faces, center, L)
-    faces_by_si = {f["si"]: f for f in faces}
-    ohs = []                                                  # roof overhang per outer edge: measured where the eave is visible, else typical
-    for e in outer_edges(faces):
-        d = edge_overhang(e, mask, hts_lod, px, SX, SZ, W, H)
-        measured = d is not None
-        flat = faces_by_si[e["si"]]["az"] is None
-        if flat and (not measured or d > 0.5):             # flat roofs: no overhang unless measured, never more than a parapet lip
-            d = min(d or 0.0, 0.5) if measured else 0.0
-        d = d if measured or flat else (0.4 if e["eave"] else 0.25)
-        if d < 0.05:
-            continue
-        A, B, C = e["plane"]
-        off = lambda p: [round(p[0] + e["n"][0] * d, 3), round(A * (p[0] + e["n"][0] * d) + B * (p[2] + e["n"][1] * d) + C, 3), round(p[2] + e["n"][1] * d, 3)]
-        ohs.append({"si": e["si"], "a": e["a"].round(3).tolist(), "b": e["b"].round(3).tolist(), "a2": off(e["a"]), "b2": off(e["b"]),
-                    "n": e["n"].round(3).tolist(), "d": round(d, 2), "measured": measured, "eave": e["eave"]})
+    ohs = overhangs(faces, mask, hts_lod, px, SX, SZ, W, H)
     pv = panels(faces, obst + opens)
     return {"shift": [round(SX, 2), round(SZ, 2)], "bias": round(bias, 2), "obstacles": obst, "openings": opens,
             "trees": trees(hts_lod, mask, gx, gz, SX, SZ, foot, px), "panels": pv, "dims": dm, "overhangs": ohs,

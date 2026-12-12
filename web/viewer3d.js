@@ -91,6 +91,7 @@ window.show3d = async (d, azRGB) => {
   let nbMesh = null; if (M.nbGeo) { nbMesh = new THREE.Mesh(M.nbGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })); nbMesh.castShadow = nbMesh.receiveShadow = true; scene.add(nbMesh); }
   if (M.shift) ground.position.set(-M.shift[0], 0, -M.shift[1]);   // the aerial photo is displaced against LoD2: move it into the LoD2 frame
   const rg = M.roofGeo, roofMesh = new THREE.Mesh(rg, roofPhoto); roofMesh.castShadow = roofMesh.receiveShadow = true; scene.add(roofMesh);
+  for (const [geo, col] of [[M.fasciaGeo, 0xf1ede5], [M.soffitGeo, 0xcfc8bc]]) if (geo) { const me = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, side: THREE.DoubleSide })); me.castShadow = me.receiveShadow = true; scene.add(me); }
   const storey = Math.min(3.4, Math.max(2.6, (bld.eave_m || bld.height_m || 6) / Math.max(1, bld.floors || 2)));
   const wallMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
   wallMat.customProgramCacheKey = () => "walls";
@@ -271,15 +272,18 @@ function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol, img }) {
     }
   }
   const nbGeo = neighbourRoofs(nbRoofs, img, ew, eh);
-  if (R) {   // measured roof overhang per outer edge (the LoD2 roof ends at the wall line), plus the wedge where two overhangs meet at a corner
-    const fidOf = Object.fromEntries(faces.map(f => [f.si, f.id])), ends = new Map(), push3 = (pts, fid) => { const F = faces.find(f => f.id === fid), cf = F ? faceCol(F) : [0.6, 0.6, 0.63], cs = F && F.sun_kwh_kw ? sunColor(F.sun_kwh_kw) : [0.6, 0.6, 0.63];
+  const trim = [], soff = [];
+  if (R) {   // roof overhang (the LoD2 roof ends at the wall line): one measured eave and verge depth per house
+    const fidOf = Object.fromEntries(faces.map(f => [f.si, f.id])), push3 = (pts, fid) => { const F = faces.find(f => f.id === fid), cf = F ? faceCol(F) : [0.6, 0.6, 0.63], cs = F && F.sun_kwh_kw ? sunColor(F.sun_kwh_kw) : [0.6, 0.6, 0.63];
       for (const q of pts) { rp.push(q[0], q[1], q[2]); ruv.push(q[0] / ew + 0.5, 0.5 - q[2] / eh); rid.push(fid); rcF.push(...cf); rcS.push(...cs); } };
-    for (const e of R.overhangs) {
-      const fid = fidOf[e.si] || 0; push3([e.a, e.b, e.b2, e.a, e.b2, e.a2], fid);
+    for (const e of R.overhangs) {   // mitred strips continuing the roof plane; fascia board along the outer edge, soffit underneath back to the wall
+      const fid = fidOf[e.si] || 0, T = 0.2, dn = p => [p[0], p[1] - T, p[2]];
+      push3([e.a, e.b, e.b2, e.a, e.b2, e.a2], fid);
       if (e.eave) eaves.push({ A: e.a2, B: e.b2, out: e.n, fid });
-      for (const [p, q] of [[e.a, e.a2], [e.b, e.b2]]) { const k = p[0].toFixed(1) + "," + p[2].toFixed(1); (ends.get(k) || ends.set(k, []).get(k)).push({ p, q, fid }); }
+      const ia = e.eave ? [e.a[0], e.a2[1] - T, e.a[2]] : dn(e.a), ib = e.eave ? [e.b[0], e.b2[1] - T, e.b[2]] : dn(e.b);
+      trim.push(e.a2, e.b2, dn(e.b2), e.a2, dn(e.b2), dn(e.a2));
+      soff.push(dn(e.a2), dn(e.b2), ib, dn(e.a2), ib, ia);
     }
-    for (const L of ends.values()) if (L.length === 2) push3([L[0].p, L[0].q, L[1].q], L[0].fid);
   }
   const SH = R ? R.shift : [0, 0];
   const objs = R ? R.obstacles : [], opens = R ? R.openings : [];
@@ -297,7 +301,8 @@ function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol, img }) {
   const edgeGeo = new THREE.BufferGeometry(); edgeGeo.setAttribute("position", new THREE.Float32BufferAttribute(ed, 3));
   const cx = acc.n ? acc.x / acc.n : 0, cz = acc.n ? acc.z / acc.n : 0, span = Math.max(acc.maxx - acc.minx, acc.maxz - acc.minz, 8);
   const marks = objs.map(o => { const c = o.corners.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); return { o, x: c[0], z: c[1], y: o.top ?? Math.max(...o.base) }; });
-  return { R, shift: SH, roofGeo, wallGeo, edgeGeo, nbGeo, cols: { faces: new Float32Array(rcF), sun: new Float32Array(rcS) }, faces, labelAt, source: "LoD2", marks,
+  const trimGeo = (pts) => { if (!pts.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts.flat(), 3)); g.computeVertexNormals(); return g; };
+  return { R, shift: SH, roofGeo, fasciaGeo: trimGeo(trim), soffitGeo: trimGeo(soff), wallGeo, edgeGeo, nbGeo, cols: { faces: new Float32Array(rcF), sun: new Float32Array(rcS) }, faces, labelAt, source: "LoD2", marks,
     tWalls, eaves, ridges: [...redge.values()].filter(e => e.n >= 2), byFid: Object.fromEntries(faces.map(f => [f.id, f])),
     ctr: new THREE.Vector3(cx, acc.top * 0.45, cz), reach: Math.max(26, span * 2.2),
     note: "Exact roof and wall polygons from the LoD2 building model (LDBV), each face matched to a Google Solar segment for the sun yield. Chimneys, dormers and vents are measured in the Google surface model (half-maximum footprint), skylights and existing panels in the 10 cm aerial image; sizes are in the roof plane." };
@@ -429,11 +434,11 @@ function buildModel(M, bld, eaveY) {
   }
   const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); rg.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2)); rg.setAttribute("color", new THREE.Float32BufferAttribute(COL, 3)); rg.computeVertexNormals();
   const roof = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ map: tile, vertexColors: true, roughness: 0.78, flatShading: true, side: THREE.DoubleSide })); roof.castShadow = roof.receiveShadow = true; g.add(roof);
-  const ridgeM = std(0x3b2b26, { roughness: 0.7 }), gutterM = std(0xb7bcc2, { metalness: 0.7, roughness: 0.3 }), fasciaM = std(0xf4f1ea);
+  const ridgeM = std(0x3b2b26, { roughness: 0.7 }), gutterM = std(0xb7bcc2, { metalness: 0.7, roughness: 0.3 });
   for (const e of M.ridges) { const c = tint(M.byFid[e.fid]); g.add(beam(e.A, e.B, 0.09, std(new THREE.Color(c[0] * 0.75, c[1] * 0.75, c[2] * 0.75), { roughness: 0.7 }))); }
-  for (const e of M.eaves) {   // fascia board under the overhang and a round gutter in front of it
+  for (const e of M.eaves) {   // round gutter in front of the fascia board
     const [ox, oz] = e.out, F = (p, dy, k) => [p[0] + ox * k, p[1] + dy, p[2] + oz * k];
-    g.add(meshOf([[F(e.A, 0, 0.01), F(e.B, 0, 0.01), F(e.B, -0.2, 0.01), F(e.A, -0.2, 0.01)]], fasciaM), beam(F(e.A, -0.08, 0.1), F(e.B, -0.08, 0.1), 0.07, gutterM));
+    g.add(beam(F(e.A, -0.1, 0.09), F(e.B, -0.1, 0.09), 0.075, gutterM));
   }
   // windows: a grid per storey on every target wall, only where the whole window fits inside the wall polygon (gables get attic windows)
   const floors = Math.max(1, bld.floors || Math.round(eaveY / 2.9)), st = Math.min(3.4, Math.max(2.5, eaveY / floors));
