@@ -25,12 +25,44 @@ export const miaLink = (visit = VOICE_VISIT_DEFAULT) =>
   fetch(`/api/voice/mia?visit=${encodeURIComponent(visit)}&back=${encodeURIComponent(location.origin + location.pathname)}`)
     .then((r) => j<{ url: string; open_questions?: string }>(r));
 
-export const pullAgentCall = (visit = VOICE_VISIT_DEFAULT, conversationId?: string) =>
-  fetch("/api/voice/pull", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ visit, conversation_id: conversationId ?? null }),
-  }).then((r) => j<{ conversation_id: string; items: ChecklistItemData[]; unanswered: string[]; turns: number }>(r));
+export interface PullResult {
+  conversation_id: string;
+  items: ChecklistItemData[];
+  unanswered: string[];
+  turns: number;
+}
+
+export class VoiceApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+/** Pull a finished call in. ElevenLabs needs a few seconds after hang-up (HTTP 202): retry until it's ready. */
+export async function pullAgentCall(visit = VOICE_VISIT_DEFAULT, conversationId?: string): Promise<PullResult> {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const r = await fetch("/api/voice/pull", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visit, conversation_id: conversationId ?? null }),
+    });
+    if (r.status === 202) {
+      await new Promise((ok) => setTimeout(ok, 3000));
+      continue;
+    }
+    if (!r.ok) {
+      let detail = r.statusText;
+      try {
+        detail = (await r.json()).detail ?? detail;
+      } catch {
+        /* keep statusText */
+      }
+      throw new VoiceApiError(r.status, String(detail));
+    }
+    return r.json() as Promise<PullResult>;
+  }
+  throw new VoiceApiError(504, "The call is still being processed — try “Pull in last call” in a moment.");
+}
 
 export interface HouseLinks {
   video: string;

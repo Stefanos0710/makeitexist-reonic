@@ -41,6 +41,14 @@ export const VoiceCallSheet: React.FC<VoiceCallSheetProps> = ({ open, visitKey, 
   const convId = useRef<string | null>(null);
   const orb = useRef<HTMLDivElement | null>(null);
   const finished = useRef(false);
+  const starting = useRef(false);
+
+  // leaving the visit unmounts the sheet: end the call so the microphone and WebSocket never stay open
+  useEffect(() => () => {
+    finished.current = true;
+    void conv.current?.endSession();
+    conv.current = null;
+  }, []);
 
   useEffect(() => {
     if (!open || state !== "idle") return;
@@ -73,20 +81,30 @@ export const VoiceCallSheet: React.FC<VoiceCallSheetProps> = ({ open, visitKey, 
     };
   }, [state]);
 
+  const [endNote, setEndNote] = useState<string | null>(null);
   const finish = () => {
     if (finished.current) return;
     finished.current = true;
     conv.current = null;
     setState("ended");
     onLiveChange(false);
-    if (convId.current) onFinished(convId.current);
+    if (convId.current) {
+      setEndNote(null);
+      onFinished(convId.current);
+    } else {
+      setEndNote("The call ended before it connected — nothing to add.");
+    }
   };
 
   const start = async () => {
-    if (state === "connecting" || state === "live") return;
+    if (starting.current || conv.current) return;   // ref, not state: two fast taps can't open two calls
+    starting.current = true;
     setError(null);
+    setEndNote(null);
     setLines([]);
     setSeconds(0);
+    setMuted(false);
+    convId.current = null;
     finished.current = false;
     setState("connecting");
     try {
@@ -108,12 +126,19 @@ export const VoiceCallSheet: React.FC<VoiceCallSheetProps> = ({ open, visitKey, 
         onMessage: ({ message, source }) =>
           setLines((prev): Line[] => [...prev, { who: (source === "ai" ? "agent" : "user") as Line["who"], text: message }].slice(-6)),
       } as Parameters<typeof VoiceConversation.startSession>[0]);
+      if (finished.current) {                // disconnected (or unmounted) while connecting
+        await conv.current?.endSession();
+        conv.current = null;
+        return;
+      }
       convId.current = conv.current.getId?.() ?? convId.current;
     } catch (e) {
       const denied = ["NotAllowedError", "PermissionDeniedError"].includes((e as { name?: string })?.name ?? "");
       setError(denied ? "Allow the microphone for this page and tap again." : "Could not connect to the voice agent.");
       setState("error");
       conv.current = null;
+    } finally {
+      starting.current = false;
     }
   };
 
@@ -134,7 +159,7 @@ export const VoiceCallSheet: React.FC<VoiceCallSheetProps> = ({ open, visitKey, 
   const live = state === "live";
   const mmss = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const statusText =
-    state === "connecting" ? "Connecting…" : live ? (speaking ? `${name} is speaking` : "Listening…") : state === "ended" ? "Call ended — answers are being added" : "Ready";
+    state === "connecting" ? "Connecting…" : live ? (speaking ? `${name} is speaking` : "Listening…") : state === "ended" ? (endNote ?? "Call ended — answers are being added") : "Ready";
 
   return (
     <ReviewSheet
@@ -205,7 +230,7 @@ export const VoiceCallSheet: React.FC<VoiceCallSheetProps> = ({ open, visitKey, 
               className={`max-w-[88%] rounded-2xl border-2 px-3 py-2 text-sm font-bold ${
                 l.who === "agent"
                   ? "border-[#C7D4F5] bg-white text-[#071B71]"
-                  : "ml-auto border-[#FFC043] bg-[#FFF6DD] text-[#071B71]"
+                  : "ml-auto border-[#FFC043] bg-[#FFF6DC] text-[#071B71]"
               }`}
             >
               <span className="mb-0.5 block text-[10px] font-extrabold tracking-wide text-[#586A9C] uppercase">

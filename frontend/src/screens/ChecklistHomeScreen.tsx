@@ -41,7 +41,7 @@ import { EngineerExportModal } from "../components/EngineerExportModal";
 import { Roof3DFieldCard } from "../components/roof/Roof3DFieldCard";
 import type { CardId } from "../components/roof/roofTypes";
 import { analyzeRoofLive } from "../api/roofApi";
-import { analyzeTranscript, pullAgentCall, VOICE_VISIT_DEFAULT } from "../api/voiceApi";
+import { analyzeTranscript, pullAgentCall, VoiceApiError, VOICE_VISIT_DEFAULT } from "../api/voiceApi";
 import { VoiceAgentCard } from "../components/voice/VoiceAgentCard";
 import { VoiceCallSheet } from "../components/voice/VoiceCallSheet";
 import { HouseViewCard } from "../components/voice/HouseViewCard";
@@ -106,10 +106,19 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   };
 
   // Voice agent rows: patch the matching Reonic field, or add it to Section 05 if the demo visit doesn't have it yet.
+  // Human answers are never overwritten (team rule): a confirmed row is skipped. Null/empty fields from the API
+  // never erase what the row already has (e.g. the frontend's own options / input kind).
   const upsertItems = (rows: ChecklistItemData[]) => {
     onUpdateVisit((prev) => {
-      const byId = new Map(rows.map((r) => [r.id, r]));
-      const items = prev.items.map((item) => (byId.has(item.id) ? { ...item, ...byId.get(item.id)!, sectionId: item.sectionId } : item));
+      const clean = (r: ChecklistItemData) =>
+        Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== undefined)) as Partial<ChecklistItemData>;
+      const byId = new Map(rows.map((r) => [r.id, clean(r)]));
+      const items = prev.items.map((item) => {
+        const row = byId.get(item.id);
+        if (!row || item.status === "human_confirmed") return item;
+        return { ...item, ...row, sectionId: item.sectionId, options: row.options ?? item.options,
+                 inputKind: item.options && !row.options ? item.inputKind : row.inputKind ?? item.inputKind };
+      });
       const known = new Set(prev.items.map((i) => i.id));
       const added = rows.filter((r) => !known.has(r.id));
       return { ...prev, updatedAt: "Just now", items: [...items, ...added] };
@@ -122,6 +131,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   const AGENT = "Lena";
   const [callOpen, setCallOpen] = useState(false);
   const [callLive, setCallLive] = useState(false);
+  const [callNote, setCallNote] = useState<string | null>(null);   // inline status under the voice card (not a toast)
 
   const reviewJobFor = (jobId: string, rows: ChecklistItemData[], eyebrow: string) => {
     const conflicts = rows.filter((r) => r.status === "conflict");
@@ -149,10 +159,22 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     try {
       const res = await pullAgentCall(voiceVisit, conversationId);
       upsertItems(res.items);
-      reviewJobFor(jobId, res.items, `${AGENT}'s call · caller's own words`);
-    } catch {
-      supersedeAndResolveJob(jobId, { kind: "warning", eyebrow: `${AGENT} · voice agent`, title: "No call to pull in yet",
-                                      subtitle: `Talk to ${AGENT} first · Tap to dismiss`, affectedItemIds: [] });
+      if (res.items.length) {
+        reviewJobFor(jobId, res.items, `${AGENT}'s call · caller's own words`);
+      } else {
+        // nothing new to review: drop the progress toast; the open questions stay visible in Section 05
+        setToastStack((prev) => prev.filter((j) => j.id !== jobId));
+        setCallNote(res.unanswered.length
+          ? `${AGENT}'s call added no new answers · ${res.unanswered.length} question(s) still open`
+          : `${AGENT}'s call added no new answers`);
+      }
+    } catch (e) {
+      setToastStack((prev) => prev.filter((j) => j.id !== jobId));
+      const status = e instanceof VoiceApiError ? e.status : 0;
+      setCallNote(status === 404 ? `No call found yet — talk to ${AGENT} first.`
+        : status === 503 ? "The voice agent isn't configured (ElevenLabs key / agent id)."
+        : status === 0 || status >= 500 ? `Couldn't reach the voice API — is it running on port 8001? ${e instanceof Error ? e.message : ""}`
+        : (e as Error).message);
     } finally {
       setCallBusy(false);
     }
@@ -1079,7 +1101,8 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             openCount={itemsBySection.voice_heating.filter((i) => i.status !== "ai_preliminary" && i.status !== "human_confirmed").length}
             busy={callBusy}
             onTalk={() => { setExpandedToastId(null); setCallOpen(true); }}
-            onPull={() => void pullCall()}
+            onPull={() => { setCallNote(null); void pullCall(); }}
+            note={callNote}
           />
           {itemsBySection.voice_heating.map(renderRow)}
         </div>

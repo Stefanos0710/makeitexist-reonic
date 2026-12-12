@@ -159,8 +159,11 @@ function finish() {
   // back into the app: it pulls this conversation from ElevenLabs and re-runs the extraction (their words = evidence)
   // back into the app that opened Mia: the team's mobile app passes ?back=<its url> (pulls ?mia=<id>);
   // the Streamlit demo app uses ?jump=call&pull=<id>
-  $('add').href = q.get('back')
-    ? `${q.get('back')}?mia=${encodeURIComponent(id || 'latest')}`
+  // only same-origin http(s) return links (no javascript: URLs, no open redirect)
+  let back = null;
+  try { const u = new URL(q.get('back') || '', location.href); if (u.origin === location.origin && /^https?:$/.test(u.protocol)) back = u.origin + u.pathname; } catch (e) {}
+  $('add').href = back
+    ? `${back}?mia=${encodeURIComponent(id || 'latest')}`
     : `/?visit=${encodeURIComponent(q.get('visit') || 'transcript-1')}&jump=call&pull=${encodeURIComponent(id || 'latest')}`;
 }
 $('orb').onclick = start;

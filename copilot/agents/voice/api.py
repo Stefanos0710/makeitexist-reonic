@@ -23,6 +23,7 @@ from urllib.parse import urlencode
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -114,6 +115,15 @@ def _rows(visit: str, out: ChecklistOutput) -> list[dict]:
     return rows
 
 
+CID = re.compile(r"[A-Za-z0-9_-]{8,80}")
+
+
+def _need_env(*names: str) -> None:
+    missing = [n for n in names if not os.getenv(n)]
+    if missing:
+        raise HTTPException(503, f"voice agent not configured: {', '.join(missing)} missing")
+
+
 class VisitIn(BaseModel):
     visit: str = "transcript-1"
 
@@ -144,9 +154,8 @@ def _variables(visit: str) -> dict:
 @app.get("/api/voice/session")
 def session(visit: str = "transcript-1"):
     """Everything the mobile app needs to run the call in-app (@elevenlabs/client): agent + this visit's questions."""
-    agent_id = os.getenv("ELEVENLABS_AGENT_ID")
-    if not agent_id:
-        raise HTTPException(503, "ELEVENLABS_AGENT_ID not set")
+    _need_env("ELEVENLABS_AGENT_ID")
+    agent_id = os.environ["ELEVENLABS_AGENT_ID"]
     v = _variables(visit)
     return {"agent_id": agent_id, "name": AGENT_NAME, "variables": {k: str(x) for k, x in v.items()},
             "open": v.get("n_open")}
@@ -168,11 +177,19 @@ def mia(visit: str = "transcript-1", back: str = ""):
 
 @app.post("/api/voice/pull")
 def pull(body: PullIn):
-    cid = body.conversation_id if body.conversation_id not in (None, "", "latest") else assistant.latest_conversation_id()
+    _transcript(body.visit)                   # unknown visit -> 404 before any network call
+    _need_env("ELEVENLABS_API_KEY", "ELEVENLABS_AGENT_ID")
+    given = body.conversation_id not in (None, "", "latest")
+    if given and not CID.fullmatch(body.conversation_id):
+        raise HTTPException(400, "invalid conversation id")
+    # without an id: this agent's most recent call (demo convenience; the in-app call always passes its own id)
+    cid = body.conversation_id if given else assistant.latest_conversation_id()
     if not cid:
         raise HTTPException(404, f"no call found yet — talk to {AGENT_NAME} first")
     if (body.visit, cid) in _PULLED:          # same call again (reload, second tap): same answers, no double import
         return _PULLED[(body.visit, cid)]
+    if not assistant.conversation_done(cid):  # ElevenLabs still processing -> client retries; nothing cached
+        return JSONResponse({"pending": True, "conversation_id": cid}, status_code=202)
     turns = assistant.fetch_turns(cid)
     before = _analyse(body.visit, tuple(_NOTES.get(body.visit, [])))
     from copilot.agents.voice import simulate
@@ -193,8 +210,18 @@ def pull(body: PullIn):
     return result
 
 
+_HOUSE: dict[tuple[str, int], dict] = {}   # (visit, number of call notes) -> links; built once, not per card mount
+
+
 @app.get("/api/voice/house")
 def house(visit: str = "transcript-1"):
+    key = (visit, len(_NOTES.get(visit, [])))
+    if key not in _HOUSE:
+        _HOUSE[key] = _build_house(visit)
+    return _HOUSE[key]
+
+
+def _build_house(visit: str) -> dict:
     from app import building3d, house_story
     tr = _transcript(visit)
     out = _analyse(visit, tuple(_NOTES.get(visit, [])))
