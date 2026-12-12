@@ -20,3 +20,4 @@ app/static/calls/
 app/static/house/clips/
 app/static/house/reonic/
 app/static/visits/*/vo/
+app/static/visits/*/house.json
