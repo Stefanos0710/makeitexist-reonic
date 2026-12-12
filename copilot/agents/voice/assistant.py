@@ -19,7 +19,7 @@ from copilot.schema import ChecklistOutput
 from copilot.tracing import observe
 
 API = "https://api.elevenlabs.io/v1"
-MAX_QUESTIONS = 8
+MAX_QUESTIONS = None   # no cap: Mia goes topic by topic and the person can skip a part
 
 
 # follow-up item -> (parent title, parent value that makes the follow-up pointless)
@@ -29,38 +29,55 @@ SKIP_IF = {"Details of the existing system (kWp, inverter type, year installed)"
 
 
 def _q(item: FlatItem, status: str, note: str | None) -> str:
+    from copilot.agents.voice.questions import question
+
     if item.type == "Image":
         q = f"Please take a photo: {item.title}."
-    elif item.type in ("Radio", "Checkbox"):
-        q = f"{item.title} (options: {', '.join(o for o in item.options if o)})"
     else:
-        q = item.title
+        ask = question(item).en
+        q = item.title + (f' — ask like: "{ask}"' if status != "conflict" and ask.rstrip("?") != item.title.rstrip("?") else "")
+        if item.type in ("Radio", "Checkbox"):
+            q += f" (options: {', '.join(o for o in item.options if o)})"
     if status == "conflict" and note:
         heard = re.findall(r"says (.+?)(?=; \w+ says |$)", note)
         q = f"CONFLICT — we heard {' and '.join(heard) if heard else note}. Ask which is right: {q}"
     return q
 
 
-def open_questions(output: ChecklistOutput, items: list[FlatItem], limit: int = MAX_QUESTIONS) -> list[str]:
-    """Conflicts first, then required gaps, then other gaps. Signatures never appear (not in FlatItems)."""
+def open_by_topic(output: ChecklistOutput, items: list[FlatItem]) -> list[tuple[str, list[str]]]:
+    """What Mia should ask, grouped: [('Two answers to settle', [...]), ('Customer wishes', [...]), ...].
+    Only spoken items (no photos / signatures / photo tick lists); hidden conditional items never appear (crosscheck only
+    marks VISIBLE items missing) and SKIP_IF follow-ups are dropped; one question per title; within a topic required
+    items come first."""
+    from copilot.agents.voice.questions import TOPICS, question, spoken
+
     by_id = {i.id: i for i in items}
     value_by_title = {by_id[k].title: r.value for k, r in output.items.items() if k in by_id}
     rank = {"conflict": 0, "needs_human": 1, "missing": 2}
     open_ = [(rank[r.status], not by_id[k].required, k, r) for k, r in output.items.items()
-             if r.status in rank and k in by_id
+             if r.status in rank and k in by_id and spoken(by_id[k])
              and not (by_id[k].title in SKIP_IF
                       and value_by_title.get(SKIP_IF[by_id[k].title][0]) == SKIP_IF[by_id[k].title][1])]
-    seen, out = set(), []
-    for _, _, k, r in sorted(open_, key=lambda t: t[:2]):
-        q = _q(by_id[k], r.status, r.note)
-        if q not in seen:  # repeated titles (e.g. date of birth twice) -> ask once
-            seen.add(q)
-            out.append(q)
-    return out[:limit]
+    groups: dict[str, list[str]] = {"Two answers to settle": [], **{t: [] for t in TOPICS}}
+    seen = set()
+    for st, _, k, r in sorted(open_, key=lambda t: t[:2]):
+        it = by_id[k]
+        if it.title in seen:          # repeated titles (date of birth, meter number in two blocks) -> ask once
+            continue
+        seen.add(it.title)
+        groups["Two answers to settle" if st == 0 else question(it).topic].append(_q(it, r.status, r.note))
+    return [(t, qs) for t, qs in groups.items() if qs]
+
+
+def open_questions(output: ChecklistOutput, items: list[FlatItem], limit: int | None = MAX_QUESTIONS) -> list[str]:
+    """Flat list in speaking order: conflicts first, then topic by topic (required first)."""
+    out = [q for _, qs in open_by_topic(output, items) for q in qs]
+    return out[:limit] if limit else out
 
 
 def dynamic_variables(output: ChecklistOutput, items: list[FlatItem], visit_name: str = "site visit") -> dict:
-    qs = open_questions(output, items)
+    groups = open_by_topic(output, items)
+    qs = [q for _, g in groups for q in g]
     by_id = {i.id: i for i in items}
     noted, seen = [], set()
     for k, r in output.items.items():   # what is already known, so the agent can refer to it ("you mentioned …")
@@ -70,7 +87,14 @@ def dynamic_variables(output: ChecklistOutput, items: list[FlatItem], visit_name
             val = ", ".join(r.value) if isinstance(r.value, list) else str(r.value)
             short = val if len(val) <= 80 else val[:80].rsplit(" ", 1)[0] + "…"   # cut at a word, not mid-word
             noted.append(f"{it.title.rstrip('?')}: {short}")
-    return {"open_questions": "\n".join(f"{n}. {q}" for n, q in enumerate(qs, 1)) or "Nothing open.",
+    lines, n = [], 0
+    for topic, g in groups:
+        lines.append(f"## {topic} ({len(g)})")
+        for q in g:
+            n += 1
+            lines.append(f"{n}. {q}")
+    return {"open_questions": "\n".join(lines) or "Nothing open.",
+            "topics_overview": " · ".join(f"{t} {len(g)}" for t, g in groups) or "nothing open",
             "visit_name": visit_name, "n_open": str(len(qs)) if qs else "no",
             "context_notes": "; ".join(noted[:6]) or "nothing yet"}
 

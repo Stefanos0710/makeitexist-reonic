@@ -22,6 +22,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:
 nav.solid{background:rgba(236,234,229,.88);backdrop-filter:blur(12px);color:var(--ink)}
 nav.solid a.cta{border-color:var(--ink)}
 nav b{font:20px Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+nav .links{display:flex;align-items:center;gap:18px}nav .links a:not(.cta){font-weight:600;font-size:14px;text-decoration:none;opacity:.85}nav .links a:not(.cta):hover{opacity:1;text-decoration:underline}
+@media (max-width:760px){nav .links a:not(.cta){display:none}}
 nav a.cta{font-weight:700;font-size:14px;text-decoration:none;border:1px solid #fff;border-radius:999px;padding:10px 18px;min-height:44px;display:inline-flex;align-items:center}
 /* hero */
 .hero{position:relative;height:100svh;min-height:620px;overflow:hidden;color:#fff;background:#151515}
@@ -115,7 +117,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}
   .hero h1 .row span{transform:none}.slab{opacity:1;transform:none}html{scroll-behavior:auto}}
 </style></head><body>
-<nav><b>Before you leave.</b><a class="cta" href="/">Try the app →</a></nav>
+<nav><b>Before you leave.</b><div class="links"><a href="/?visit=transcript-1&amp;jump=checklist">Checklist</a><a href="/?visit=transcript-1&amp;jump=call">Call Mia</a><a href="/?visit=transcript-1&amp;jump=house">The house</a><a href="/app/static/house/index.html?data=/app/static/visits/transcript-1/house.json&amp;fs=1">House video ⛶</a><a class="cta" href="/">Open the app →</a></div></nav>
 
 <header class="hero">
   <img class="poster" src="/app/static/visits/transcript-1/before.jpg" alt="">

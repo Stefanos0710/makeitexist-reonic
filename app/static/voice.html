@@ -55,6 +55,8 @@
   .notes li{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid #d6d2c9;animation:capIn .5s var(--ease) both}
   .notes li span{font-size:12px;color:#67645d}.notes li b{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:20px;grid-column:1}
   .notes li i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.08em;background:var(--mint);padding:5px 9px;border-radius:999px}
+  .notes li.skip i{background:#e7e2d8;color:#67645d}
+  .cant{font-size:13px;color:#67645d;margin:0}.cant b{color:#111}
   .actions{display:flex;gap:10px;flex-wrap:wrap}
   .actions a{min-height:48px;display:inline-flex;align-items:center;padding:0 22px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px}
   .actions .pri{background:#111;color:var(--mint)}.actions .sec{border:1px solid #111;color:#111}
@@ -72,6 +74,7 @@
 <div class="bar"><button id="mute" hidden aria-label="Mute">🎙</button><button id="end" class="end" hidden aria-label="End call">✕</button></div>
 <div class="done" id="done"><div class="micro">Call ended</div><h2 id="doneH">What Mia <em>noted.</em></h2>
   <ul class="notes" id="notes"></ul>
+  <p class="cant" id="cant"></p>
   <p id="doneText">Your answers are saved with your own words as evidence.</p>
   <div class="actions"><a class="pri" id="add" href="#">Add to checklist →</a><a class="sec" href="javascript:window.close()" id="back">Close</a></div></div>
 <script type="module">
@@ -92,7 +95,8 @@ const $ = id => document.getElementById(id);
 const n = (vars.open_questions || '').split('\n').filter(Boolean).length;
 let conv = null, muted = false, raf = 0, connecting = false, finished = false;
 let conversationId = null, t0 = 0, tick = 0, lastAsk = '';
-const noted = [];   // {q: what Mia asked, a: what they answered} -> "What Mia noted"
+const noted = [];
+const DONTKNOW = /\b(don'?t know|not sure|no idea|later|skip|weiß (ich )?nicht|keine ahnung|später|überspringen)\b/i;   // {q: what Mia asked, a: what they answered} -> "What Mia noted"
 function applyLang() {
   document.querySelectorAll('#lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
   $('hint').textContent = T[lang].hint; $('role').textContent = T[lang].role; $('doneH').innerHTML = T[lang].done;
@@ -120,7 +124,7 @@ async function start() {
       onModeChange: ({mode}) => { $('orb').classList.toggle('agent', mode === 'speaking'); $('status').textContent = mode === 'speaking' ? 'Mia speaking' : 'Listening'; },
       onMessage: ({message, source}) => {
         if (source === 'ai') { caption('capA', message); $('capU').textContent = ''; if (/\?\s*$/.test(message)) lastAsk = message; }
-        else { caption('capU', '“' + message + '”'); if (lastAsk) { noted.push({q: lastAsk, a: message}); lastAsk = ''; } }
+        else { caption('capU', '“' + message + '”'); if (lastAsk) { noted.push({q: lastAsk, a: message, skip: DONTKNOW.test(message)}); lastAsk = ''; } }
       },
     });
     conversationId = conv.getId?.() || conversationId;
@@ -147,7 +151,9 @@ function finish() {
   const id = conv?.getId?.() || conversationId;
   conv = null; $('done').style.display = 'flex';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  $('notes').innerHTML = noted.map(x => `<li><span>${esc(x.q)}</span><b>“${esc(x.a)}”</b><i>NOTED</i></li>`).join('');
+  const got = noted.filter(x => !x.skip), cant = noted.filter(x => x.skip);
+  $('notes').innerHTML = got.map(x => `<li><span>${esc(x.q)}</span><b>“${esc(x.a)}”</b><i>✓ NOTED</i></li>`).join('');
+  $('cant').innerHTML = cant.length ? `<b>Couldn't answer (${cant.length}):</b> ` + cant.map(x => esc(x.q)).join(' · ') + ' — stays open for the planner.' : '';
   if (!noted.length) $('doneText').textContent = T[lang].none;
   if (id) $('doneText').textContent += ` (conversation ${id.slice(0, 14)}…)`;
   // back into the app: it pulls this conversation from ElevenLabs and re-runs the extraction (their words = evidence)
