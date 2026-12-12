@@ -25,7 +25,7 @@ export const miaLink = (visit = VOICE_VISIT_DEFAULT) =>
   fetch(`/api/voice/mia?visit=${encodeURIComponent(visit)}&back=${encodeURIComponent(location.origin + location.pathname)}`)
     .then((r) => j<{ url: string; open_questions?: string }>(r));
 
-export const pullMiaCall = (visit = VOICE_VISIT_DEFAULT, conversationId?: string) =>
+export const pullAgentCall = (visit = VOICE_VISIT_DEFAULT, conversationId?: string) =>
   fetch("/api/voice/pull", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -41,3 +41,13 @@ export interface HouseLinks {
 
 export const houseLinks = (visit = VOICE_VISIT_DEFAULT) =>
   fetch(`/api/voice/house?visit=${encodeURIComponent(visit)}`).then((r) => j<HouseLinks>(r));
+
+export interface VoiceSession {
+  agent_id: string;
+  name: string;
+  variables: Record<string, string>;
+  open?: string;
+}
+
+export const voiceSession = (visit = VOICE_VISIT_DEFAULT) =>
+  fetch(`/api/voice/session?visit=${encodeURIComponent(visit)}`).then((r) => j<VoiceSession>(r));

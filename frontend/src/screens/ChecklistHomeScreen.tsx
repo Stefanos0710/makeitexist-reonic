@@ -41,8 +41,9 @@ import { EngineerExportModal } from "../components/EngineerExportModal";
 import { Roof3DFieldCard } from "../components/roof/Roof3DFieldCard";
 import type { CardId } from "../components/roof/roofTypes";
 import { analyzeRoofLive } from "../api/roofApi";
-import { analyzeTranscript, pullMiaCall, VOICE_VISIT_DEFAULT } from "../api/voiceApi";
-import { MiaCard } from "../components/voice/MiaCard";
+import { analyzeTranscript, pullAgentCall, VOICE_VISIT_DEFAULT } from "../api/voiceApi";
+import { VoiceAgentCard } from "../components/voice/VoiceAgentCard";
+import { VoiceCallSheet } from "../components/voice/VoiceCallSheet";
 import { HouseViewCard } from "../components/voice/HouseViewCard";
 import type {
   CalloutFlag,
@@ -117,7 +118,10 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
 
   // Which demo transcript belongs to this visit (Reonic's three sample visits; default the first).
   const voiceVisit = VOICE_VISIT_DEFAULT;
-  const [miaBusy, setMiaBusy] = useState(false);
+  const [callBusy, setCallBusy] = useState(false);
+  const AGENT = "Lena";
+  const [callOpen, setCallOpen] = useState(false);
+  const [callLive, setCallLive] = useState(false);
 
   const reviewJobFor = (jobId: string, rows: ChecklistItemData[], eyebrow: string) => {
     const conflicts = rows.filter((r) => r.status === "conflict");
@@ -137,31 +141,31 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     });
   };
 
-  const pullMia = async (conversationId?: string) => {
+  const pullCall = async (conversationId?: string) => {
     const jobId = `mia-${Date.now()}`;
-    setMiaBusy(true);
-    pushOrReplaceJob({ id: jobId, kind: "analyzing", eyebrow: "Mia · voice agent", title: "Pulling in Mia's call…",
+    setCallBusy(true);
+    pushOrReplaceJob({ id: jobId, kind: "analyzing", eyebrow: `${AGENT} · voice agent`, title: `Adding ${AGENT}'s answers…`,
                        subtitle: "Matching every answer to its checklist field", affectedItemIds: [] });
     try {
-      const res = await pullMiaCall(voiceVisit, conversationId);
+      const res = await pullAgentCall(voiceVisit, conversationId);
       upsertItems(res.items);
-      reviewJobFor(jobId, res.items, "Mia's call · caller's own words");
+      reviewJobFor(jobId, res.items, `${AGENT}'s call · caller's own words`);
     } catch {
-      supersedeAndResolveJob(jobId, { kind: "warning", eyebrow: "Mia · voice agent", title: "No call to pull in yet",
-                                      subtitle: "Talk to Mia first · Tap to dismiss", affectedItemIds: [] });
+      supersedeAndResolveJob(jobId, { kind: "warning", eyebrow: `${AGENT} · voice agent`, title: "No call to pull in yet",
+                                      subtitle: `Talk to ${AGENT} first · Tap to dismiss`, affectedItemIds: [] });
     } finally {
-      setMiaBusy(false);
+      setCallBusy(false);
     }
   };
 
-  // Back from Mia's call page ("Add to checklist" -> ?mia=<conversation id>): pull it in once.
+  // Back from the separate voice page (legacy) ("Add to checklist" -> ?mia=<conversation id>): pull it in once.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const cid = params.get("mia");
     if (cid) {
       params.delete("mia");
       window.history.replaceState(null, "", window.location.pathname + (params.toString() ? `?${params}` : ""));
-      void pullMia(cid);
+      void pullCall(cid);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1070,11 +1074,12 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         collapsible
       >
         <div className="space-y-2.5">
-          <MiaCard
-            visitKey={voiceVisit}
+          <VoiceAgentCard
+            name={AGENT}
             openCount={itemsBySection.voice_heating.filter((i) => i.status !== "ai_preliminary" && i.status !== "human_confirmed").length}
-            busy={miaBusy}
-            onPull={() => void pullMia()}
+            busy={callBusy}
+            onTalk={() => { setExpandedToastId(null); setCallOpen(true); }}
+            onPull={() => void pullCall()}
           />
           {itemsBySection.voice_heating.map(renderRow)}
         </div>
@@ -1090,10 +1095,29 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           }
         }}
         onDismissToast={dismissJob}
+        onVoiceClick={() => {
+          // like the camera: compact any open review dialog first, then open the in-app call
+          setExpandedToastId(null);
+          setCallOpen(true);
+        }}
+        voiceActive={callLive}
+        voiceLabel={callLive ? `Back to the call with ${AGENT}` : `Talk to ${AGENT}`}
         onCameraClick={() => {
           // Golden Rule: compact any open dialog safely back into toast stack before opening camera!
           setExpandedToastId(null);
           setCameraOpen(true);
+        }}
+      />
+
+      {/* IN-APP VOICE AGENT CALL (stays mounted so a compacted call keeps running) */}
+      <VoiceCallSheet
+        open={callOpen}
+        visitKey={voiceVisit}
+        onCompact={() => setCallOpen(false)}
+        onLiveChange={setCallLive}
+        onFinished={(cid) => {
+          setCallOpen(false);
+          void pullCall(cid);
         }}
       />
 

@@ -1,4 +1,4 @@
-"""Voice API for the team's mobile app (frontend/): real transcript analysis, Mia's call, the house video + 3D.
+"""Voice API for the team's mobile app (frontend/): real transcript analysis, the voice agent's call (Lena), the house video + 3D.
 
   .venv\\Scripts\\uvicorn copilot.agents.voice.api:app --port 8001     (frontend/vite.config.ts proxies /api/voice
                                                                        and /app/static here)
@@ -6,8 +6,9 @@
 Endpoints (all JSON; items come back in the frontend's ChecklistItemData shape, section "voice_heating"):
   GET  /api/voice/visits                    demo visits with a transcript
   POST /api/voice/analyze   {visit}         voice agent on the transcript -> checklist items with quote evidence
-  GET  /api/voice/mia?visit=&back=          link to Mia's live voice page (mic needs a top-level page)
-  POST /api/voice/pull      {visit, conversation_id?}   Mia's call -> answers on checklist items (caller's words)
+  GET  /api/voice/session?visit=          agent id + this visit's questions for the in-app call (@elevenlabs/client)
+  GET  /api/voice/mia?visit=&back=          (legacy) link to the separate voice page
+  POST /api/voice/pull      {visit, conversation_id?}   the call -> answers on checklist items (caller's words)
   GET  /api/voice/house?visit=              house video (narrated), before/after, 3D model links
 Never guesses: statuses map filled -> ai_preliminary, needs_human -> needs_review, conflict -> conflict, missing.
 """
@@ -36,7 +37,8 @@ from copilot.checklist import flatten, load_checklist  # noqa: E402
 from copilot.crosscheck import merge  # noqa: E402
 from copilot.schema import ChecklistOutput, ItemResult  # noqa: E402
 
-app = FastAPI(title="Voice agent API (Mia + house view)")
+AGENT_NAME = os.getenv("VOICE_AGENT_NAME", "Lena")
+app = FastAPI(title="Voice agent API (Lena + house view)")
 app.mount("/app/static", StaticFiles(directory=ROOT / "app/static"), name="static")
 
 CHECKLIST = flatten(load_checklist(ROOT / "data/checklist.example.en.json"))
@@ -46,7 +48,7 @@ STATUS = {"filled": "ai_preliminary", "needs_human": "needs_review", "conflict":
 # frontend demo rows that are the same Reonic fields (so we fill them instead of adding duplicates)
 FRONTEND_IDS = {"Ownership": "ownership", "How is hot water supplied?": "hot_water_system",
                 "When should the project be carried out?": "project_timeline"}
-_NOTES: dict[str, list[str]] = {}          # visit -> voice notes from Mia's calls (demo: in memory)
+_NOTES: dict[str, list[str]] = {}          # visit -> voice notes from the agent's calls (demo: in memory)
 _PULLED: dict[tuple[str, str], dict] = {}   # (visit, conversation id) -> pull result: one call is imported once
 
 
@@ -74,7 +76,7 @@ def _meta(visit: str, ev) -> str:
     if ev.type == "transcript" and ev.segment is not None and ev.segment < len(segs):
         t = int(segs[ev.segment].get("timeSeconds") or 0)
         return f"Transcript {t // 60:02d}:{t % 60:02d}"
-    return {"voice_note": "Mia's call", "user": "Corrected on site"}.get(ev.type, ev.type)
+    return {"voice_note": f"{AGENT_NAME}'s call", "user": "Corrected on site"}.get(ev.type, ev.type)
 
 
 def _choices(visit: str, r: ItemResult):
@@ -95,7 +97,8 @@ def _row(visit: str, item, r: ItemResult) -> dict:
            "inputKind": "select" if item.type in ("Radio", "Checkbox") and item.options else "text",
            "options": [o for o in (item.options or []) if o] or None, "editableValue": True,
            "required": bool(item.required), "value": val,
-           "evidenceSummary": (f"{_meta(visit, ev)}: “{ev.quote}”" if ev and ev.quote else (r.note or None))}
+           "evidenceSummary": (f"{_meta(visit, ev)}: “{re.sub(r'^(?:Q|A):\s*', '', ev.quote)}”"
+                               if ev and ev.quote else (r.note or None))}
     if r.status == "conflict":
         row["value"] = None
         row["conflictChoices"] = _choices(visit, r)
@@ -132,6 +135,23 @@ def analyze(body: VisitIn):
             "flags": [{"level": f.level, "text": f.text} for f in out.flags]}
 
 
+def _variables(visit: str) -> dict:
+    out = _analyse(visit, tuple(_NOTES.get(visit, [])))
+    return assistant.dynamic_variables(out, [i for i in CHECKLIST if i.title in VOICE_TITLES],
+                                       _transcript(visit).get("meetingName", visit))
+
+
+@app.get("/api/voice/session")
+def session(visit: str = "transcript-1"):
+    """Everything the mobile app needs to run the call in-app (@elevenlabs/client): agent + this visit's questions."""
+    agent_id = os.getenv("ELEVENLABS_AGENT_ID")
+    if not agent_id:
+        raise HTTPException(503, "ELEVENLABS_AGENT_ID not set")
+    v = _variables(visit)
+    return {"agent_id": agent_id, "name": AGENT_NAME, "variables": {k: str(x) for k, x in v.items()},
+            "open": v.get("n_open")}
+
+
 @app.get("/api/voice/mia")
 def mia(visit: str = "transcript-1", back: str = ""):
     agent_id = os.getenv("ELEVENLABS_AGENT_ID")
@@ -150,7 +170,7 @@ def mia(visit: str = "transcript-1", back: str = ""):
 def pull(body: PullIn):
     cid = body.conversation_id if body.conversation_id not in (None, "", "latest") else assistant.latest_conversation_id()
     if not cid:
-        raise HTTPException(404, "no call found yet — talk to Mia first")
+        raise HTTPException(404, f"no call found yet — talk to {AGENT_NAME} first")
     if (body.visit, cid) in _PULLED:          # same call again (reload, second tap): same answers, no double import
         return _PULLED[(body.visit, cid)]
     turns = assistant.fetch_turns(cid)

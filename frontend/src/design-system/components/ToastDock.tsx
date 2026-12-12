@@ -10,7 +10,7 @@ import {
   Stack,
   X,
 } from "@phosphor-icons/react";
-import { CameraFab } from "./Button";
+import { CameraFab, VoiceFab } from "./Button";
 
 export type ToastKind = "analyzing" | "ready" | "warning" | "conflict" | "angle_360";
 
@@ -31,6 +31,10 @@ interface ToastDockProps {
   onExpandToast?: (toast: ToastItem) => void;
   onDismissToast?: (toastId: string) => void;
   onCameraClick?: () => void;
+  /** Optional in-app voice agent button, stacked above the camera */
+  onVoiceClick?: () => void;
+  voiceActive?: boolean;
+  voiceLabel?: string;
   inlinePreview?: boolean;
   className?: string;
 }
@@ -89,6 +93,9 @@ export const ToastDock: React.FC<ToastDockProps> = ({
   onExpandToast,
   onDismissToast,
   onCameraClick,
+  onVoiceClick,
+  voiceActive,
+  voiceLabel,
   inlinePreview = false,
   className = "",
 }) => {
@@ -247,7 +254,10 @@ export const ToastDock: React.FC<ToastDockProps> = ({
             <div className="flex-1" />
           )}
 
-          <CameraFab onClick={onCameraClick} />
+          <div className="flex flex-col items-center gap-2">
+            {onVoiceClick && <VoiceFab onClick={onVoiceClick} active={voiceActive} label={voiceLabel} />}
+            <CameraFab onClick={onCameraClick} />
+          </div>
         </div>
       </div>
     </div>

@@ -1,0 +1,36 @@
+import React from "react";
+import { DownloadSimple, PhoneCall, Microphone } from "@phosphor-icons/react";
+import { Button } from "../../design-system";
+
+interface VoiceAgentCardProps {
+  name: string;
+  openCount: number;
+  busy: boolean;
+  onTalk: () => void;
+  onPull: () => void;
+}
+
+/** Section 05 entry point for the in-app voice agent (same call as the microphone button next to the camera). */
+export const VoiceAgentCard: React.FC<VoiceAgentCardProps> = ({ name, openCount, busy, onTalk, onPull }) => (
+  <div className="space-y-2.5 rounded-2xl border-2 border-[#C7D4F5] bg-[#F2F5FC] p-3">
+    <div className="flex items-center gap-2 text-[#071B71]">
+      <Microphone size={20} weight="bold" />
+      <span className="text-sm font-extrabold">{name} · voice agent</span>
+      <span className="ml-auto text-xs font-extrabold text-[#586A9C]">
+        {openCount > 0 ? `${openCount} open` : "nothing open"} · EN / DE
+      </span>
+    </div>
+    <p className="text-xs font-bold text-[#586A9C]">
+      Before you leave, {name} asks only what is still open — conflicts first. Answers come back with the caller's own
+      words as evidence.
+    </p>
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" variant="primary" leftIcon={<PhoneCall size={16} weight="bold" />} onClick={onTalk}>
+        Talk to {name}
+      </Button>
+      <Button size="sm" variant="outline" leftIcon={<DownloadSimple size={16} weight="bold" />} onClick={onPull} disabled={busy}>
+        {busy ? "Adding answers…" : "Pull in last call"}
+      </Button>
+    </div>
+  </div>
+);

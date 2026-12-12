@@ -1,5 +1,5 @@
 import React from "react";
-import { Camera } from "@phosphor-icons/react";
+import { Microphone, Camera } from "@phosphor-icons/react";
 
 export type ButtonVariant =
   | "primary"
@@ -106,3 +106,30 @@ export const CameraFab: React.FC<CameraFabProps> = ({
     </button>
   );
 };
+
+
+interface VoiceFabProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  label?: string;
+  /** true while a voice call is live: pulsing gold ring, tap reopens the call sheet */
+  active?: boolean;
+}
+
+/**
+ * VOICE FAB: sibling of the CameraFab (same tactile anatomy, Navy surface). Starts / reopens the in-app voice
+ * agent call — a capture action like the camera, so it lives next to it in the ToastDock.
+ */
+export const VoiceFab: React.FC<VoiceFabProps> = ({ label = "Talk to the voice agent", active = false, className = "", ...rest }) => (
+  <button
+    type="button"
+    aria-label={label}
+    className={`reonic-tactile relative inline-flex h-15 w-15 cursor-pointer items-center justify-center rounded-2xl border-2 border-[#04104A] border-b-[5px] bg-[#13288A] text-white shadow-[0_8px_20px_rgba(7,27,113,0.28)] hover:bg-[#1C36AD] active:border-b-2 ${active ? "ring-4 ring-[#FFC043] animate-pulse" : ""} ${className}`}
+    {...rest}
+  >
+    <Microphone size={28} weight="bold" />
+    {active && (
+      <span className="absolute -top-2 -right-2 inline-flex h-6 items-center justify-center rounded-full border-2 border-white bg-[#16A34A] px-1.5 text-[10px] font-extrabold text-white">
+        LIVE
+      </span>
+    )}
+  </button>
+);

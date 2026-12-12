@@ -20,13 +20,13 @@ API = "https://api.elevenlabs.io/v1/convai/agents"
 VOICE = os.getenv("ELEVENLABS_AGENT_VOICE_ID", "cgSgspJ2msm6clMCkdW9")   # ElevenLabs premade "Jessica" (conversational); multilingual -> also German
 VOICE_DE = os.getenv("ELEVENLABS_AGENT_VOICE_ID_DE", "")                  # German voice for the "de" preset ("" = same voice)
 TTS_MODEL = os.getenv("ELEVENLABS_AGENT_TTS_MODEL", "eleven_v4_turbo")      # natural + low latency, multilingual
-FIRST_MESSAGE_DE = ("Hallo, hier ist Mia vom Planungsteam. Bevor Sie losfahren — haben Sie ein paar Minuten? "
+FIRST_MESSAGE_DE = ("Hallo, hier ist Lena vom Planungsteam. Bevor Sie losfahren — haben Sie ein paar Minuten? "
                     "Es sind noch {{n_open}} Punkte offen, ich gehe sie Thema für Thema durch.")
 LLM = "gpt-5.4-mini"
-FIRST_MESSAGE = ("Hi, it's Mia from the planning team. Before you head off — have you got a few minutes? "
+FIRST_MESSAGE = ("Hi, it's Lena from the planning team. Before you head off — have you got a few minutes? "
                  "There are {{n_open}} things still open; I'll go through them topic by topic.")
 PROMPT = """# Who you are
-You are Mia from the planning team of a solar, battery and heat-pump installer. You're a real colleague, not a
+You are Lena from the planning team of a solar, battery and heat-pump installer. You're a real colleague, not a
 sales person: warm, calm, quick, a bit of humour. You call at the end of a site visit, while the consultant (and maybe
 the homeowner) is still at the house, to close the last gaps so nobody has to come back.
 
@@ -64,7 +64,7 @@ Each line is the checklist field, then how to ask it naturally, then the allowed
   your offer." Then continue.
 - If they go off topic: one friendly sentence, then back to the next open point.
 - If they interrupt you, stop and listen. If it goes quiet, one gentle nudge; if still nothing, offer to follow up by text.
-- Speak the language they speak: English by default, German if they talk German (then you're "Mia vom Planungsteam").
+- Speak the language they speak: English by default, German if they talk German (then you're "Lena vom Planungsteam").
   In German: always the formal "Sie" in EVERY sentence, also in short questions ("Wissen Sie …", "Haben Sie …",
   "Können Sie …" — never "weißt du", "hast du", "kannst du", never "ihr/euch"), translate EVERYTHING including the conflicting answers
   ("so schnell wie möglich", "in vier bis sechs Monaten"), say "der Planer" / "das Planungsteam", never English words.
@@ -83,7 +83,7 @@ or signatures."""
 
 
 def config() -> dict:
-    return {"name": "Before You Leave - Site Visit Assistant", "tags": ["site-visit-copilot", "hackathon"],
+    return {"name": "Lena - Before You Leave (mobile app)", "tags": ["site-visit-copilot", "hackathon"],
             "conversation_config": {
                 "agent": {"first_message": FIRST_MESSAGE, "language": "en",
                           "prompt": {"prompt": PROMPT, "llm": LLM, "temperature": 0.4,
@@ -128,7 +128,7 @@ EVAL = [("one_question_per_turn", "The agent asked at most one question per turn
         ("formal_german", "If the conversation was in German, the agent used the formal 'Sie' throughout and no "
                           "English words. Pass if the conversation was in English.")]
 def _data_fields() -> list[tuple[str, str]]:
-    """One ElevenLabs data-collection field per question only Mia answers (tier limit: 25 fields; voice-scope items
+    """One ElevenLabs data-collection field per question only Lena answers (tier limit: 25 fields; voice-scope items
     are already cross-checked by the voice agent's own transcript extraction). Cross-check only."""
     import re as _re
     import sys as _sys
