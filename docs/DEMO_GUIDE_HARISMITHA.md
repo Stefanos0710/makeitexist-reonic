@@ -42,7 +42,7 @@ Change `transcript-1` to `transcript-2` or `transcript-3` for the other visits.
 
 ## Known limits (honest list)
 
-- Mia currently asks only about the open items of the voice-agent scope (a handful of questions) — being extended.
+- Mia: the branch code covers all 33 talkable checklist questions topic by topic (questions.py, call_answers.py); the live agent still runs last night's shorter config until `create_assistant_agent.py --update` is run.
 - "Pull in my conversation" takes the most recent call (one visit at a time).
 - Stock clips, Reonic photos, transcripts and generated voice files are git-ignored: run the two scripts above.
 - `main` still has the voice-agent stub; this branch merges cleanly (2 trivial conflicts) — merge after team review.
