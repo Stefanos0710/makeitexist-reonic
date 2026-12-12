@@ -104,6 +104,7 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
       {!hideIframe && (
         <div className="overflow-hidden rounded-2xl border-2 border-[#1C36AD] bg-white">
           <iframe
+            key={dossier.address}
             title="3D Roof & Solar Model"
             src={embedSrc}
             className="h-[370px] w-full"

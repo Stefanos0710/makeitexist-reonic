@@ -7,6 +7,7 @@ interface SettingsAddressSheetProps {
   customerName: string;
   phone: string;
   address: string;
+  live: boolean;
   onClose: () => void;
   onSaveMetadata: (next: { name: string; phone: string }) => void;
   onPinAddress: (address: string) => void;
@@ -17,6 +18,7 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
   customerName,
   phone,
   address,
+  live,
   onClose,
   onSaveMetadata,
   onPinAddress,
@@ -101,6 +103,18 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
           placeholder="Street name & number, postcode city…"
           className="h-11 w-full rounded-xl border-2 border-[#071B71] bg-white px-3 text-sm font-extrabold text-[#071B71] outline-none"
         />
+
+        {live && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-2"
+            onClick={() => setAddrDraft("Preysingstra\u00dfe 64, 81667 M\u00fcnchen")}
+          >
+            Use demo: Preysingstra&szlig;e 64
+          </Button>
+        )}
 
         {/* Map Pin Visual */}
         <div className="relative mt-3 h-32 overflow-hidden rounded-2xl border-2 border-[#C7D4F5] bg-[#DCE7FF]">

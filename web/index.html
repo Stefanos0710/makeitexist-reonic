@@ -84,9 +84,22 @@
     <button id="go">Create dossier</button>
   </form>
   <p class="demo">Examples:
+    <a data-a="Preysingstraße 64, 81667 München">Preysingstraße 64 (clear facade + second side)</a>
     <a data-a="Cuvilliésstraße 24, 81679 München">Cuvilliésstraße 24</a>
     <a data-a="Possartstraße 23, 81679 München">Possartstraße 23</a>
     <a data-a="Wallnerstraße 5, 80939 München">Wallnerstraße 5</a></p>
+  <details class="card" id="roomCard" style="margin-top:18px">
+    <summary style="cursor:pointer"><h2 style="display:inline">Room or floor plan from photos</h2></summary>
+    <p class="note" style="margin-top:10px">Upload 1 to 4 photos of one room and get a 3D room with its furniture, or one floor plan (Bauplan, Grundriss) and get its rooms, doors and windows. An AI model estimates sizes from scale cues, so check them on site. Building plans of existing houses are not public: the owner gets them from the building authority (Lokalbaukommission) and can upload them here.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input type="file" id="roomFiles" accept="image/*" multiple style="flex:1;min-width:220px">
+      <select id="roomKind" style="padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit"><option value="room">Room photos</option><option value="plan">Floor plan</option></select>
+      <button id="roomGo" type="button">Build 3D room</button>
+    </div>
+    <div id="roomMsg" class="note" style="margin-top:8px"></div>
+    <div id="room3d" style="height:460px;display:none;border-radius:10px;overflow:hidden;margin-top:12px;background:#e9eef4"></div>
+    <div class="legend" id="roomLeg" style="margin-top:10px"></div>
+  </details>
   <div id="out"></div>
 </main>
 <script>
@@ -172,7 +185,8 @@ function viewCard(d) {
     `<span style="flex:1"></span><button id="v3dTop">Top view</button><button id="v3dReset">Reset view</button></div>` +
     `<div id="v3d"><div id="v3dtip"></div><span class="v3dnote">Drag to rotate · scroll to zoom · right-drag to pan · hover a roof face</span></div>` +
     `<div class="legend" id="v3dleg" style="margin-top:10px"></div><div id="v3dfaces"></div>` +
-    `<div class="cap">${d.raw.lod2_3d ? "Exact LoD2 building model (LDBV, CC BY 4.0) with the Google Solar aerial image on the roofs. " : "Approximate Solar elevation grid (no exact LoD2 3D data imported for this area). "}${d.raw.roof3d ? "Roof objects and trees measured in the Google surface model and aerial image; check them on site. " : ""}Windows and wall colour are generic, not the real facade. Shadows show the sun at 14:00 solar time on 21 June.</div></div>`;
+    (d.raw.roof3d ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="note" style="flex:1;min-width:220px">Dress the 3D model from your own photo of the front of the house:</span><input type="file" id="facFile" accept="image/*" style="max-width:240px"><button id="facGo" type="button" style="padding:7px 12px">Use photo</button><span id="facMsg" class="note"></span></div>` : "") +
+    `<div class="cap">${d.raw.lod2_3d ? "Exact LoD2 building model (LDBV, CC BY 4.0) with the Google Solar aerial image on the roofs. " : "Approximate Solar elevation grid (no exact LoD2 3D data imported for this area). "}${d.raw.roof3d ? "Roof objects and trees measured in the Google surface model and aerial image; check them on site. " : ""}${d.raw.facade ? "Facade colours, windows and door are read from a photo by an AI model: an estimate, not surveyed. " : "Windows and wall colour are generic, not the real facade. "}Shadows show the sun at 14:00 solar time on 21 June.</div></div>`;
 }
 
 // ---------- roof: compass ----------
@@ -250,9 +264,48 @@ function render(d) {
   if (errs.length) h += `<details open><summary>Notes on data sources</summary><ul>${errs.map(([, e]) => `<li class="err">${esc(e)}</li>`).join("")}</ul></details>`;
   h += `<details><summary>Licences</summary><ul>${d.licenses.map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>`;
   h += `<details><summary>Raw data (JSON)</summary><pre>${esc(JSON.stringify(d, null, 2))}</pre></details>`;
-  $("#out").innerHTML = h;
+  $("#out").innerHTML = h; window.__d = d;
   if ((d.raw.model3d || d.raw.lod2_3d) && window.show3d) window.show3d(d, azRGB).catch(e => { $("#v3d").innerHTML = `<p class="err" style="padding:14px">3D view failed: ${esc(e.message)} (needs internet for three.js)</p>`; });
 }
+
+document.addEventListener("click", async e => {   // own photo of the front -> facade look for the 3D model (works without Street View)
+  if (e.target.id !== "facGo") return;
+  const f = $("#facFile").files[0], d = window.__d, msg = $("#facMsg");
+  if (!f || !d) { msg.textContent = "Choose a photo first."; return; }
+  e.target.disabled = true; msg.textContent = "Reading the photo … about 30 seconds.";
+  try {
+    const r = await fetch("/maps/facade-photo", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({images: [await shrink(f)]})});
+    const j = await r.json(); if (!r.ok) throw new Error(j.detail || "HTTP " + r.status);
+    msg.textContent = ""; d.raw.facade = j; await window.show3d(d, azRGB); document.querySelector('.modes button[data-mode="model"]').click();
+  } catch (err) { msg.innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  e.target.disabled = false;
+});
+
+async function shrink(file, max = 1280) {   // JPEG data URL with the longest side <= max: keeps the upload small
+  const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.85);
+}
+function roomLegend(j) {
+  const a = j.answer, st = a.stats;
+  return `<span>${j.kind === "plan" ? "Floor plan read" : "Room estimated from the photos"} by an AI model (${esc(j.model)}): sizes ${a.scale === "printed" ? "from printed dimensions" : "from scale cues (doors 2 m, ceilings 2.5 m), approximate"} · confidence ${Math.round(a.confidence * 100)} % · ` +
+    (j.kind === "room" ? `${st.agreed} of ${st.items} items seen by both looks, the others are drawn as ghosts` : `${st.rooms} rooms`) + `</span>` + (a.unseen ? `<span>Not visible: ${esc(a.unseen)}</span>` : "") + `<span>${esc(j.license)}</span>`;
+}
+function showRoomResult(j) {
+  const host = $("#room3d"); host.style.display = "block"; $("#roomLeg").innerHTML = roomLegend(j);
+  const go = () => window.showRoom ? window.showRoom(host, j) : setTimeout(go, 50); go();
+}
+$("#roomGo").addEventListener("click", async () => {
+  const files = [...$("#roomFiles").files].slice(0, 4), msg = $("#roomMsg");
+  if (!files.length) { msg.textContent = "Choose 1 to 4 images first."; return; }
+  $("#roomGo").disabled = true; msg.textContent = "Reading the images … about 30 to 60 seconds.";
+  try {
+    const images = await Promise.all(files.map(f => shrink(f)));
+    const r = await fetch("/maps/room", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({images, kind: $("#roomKind").value})});
+    const j = await r.json(); if (!r.ok) throw new Error(j.detail || "HTTP " + r.status);
+    msg.textContent = ""; showRoomResult(j);
+  } catch (e) { msg.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  $("#roomGo").disabled = false;
+});
 
 async function run(address) {
   $("#go").disabled = true; $("#out").innerHTML = '<p class="note">Running …</p>';

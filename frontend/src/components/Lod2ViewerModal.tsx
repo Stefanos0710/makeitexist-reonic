@@ -41,6 +41,7 @@ export const Lod2ViewerModal: React.FC<Lod2ViewerModalProps> = ({
     >
       <div className="overflow-hidden rounded-2xl border-2 border-[#1C36AD] bg-white">
         <iframe
+          key={dossier?.address}
           title="3D Building Solar Viewer"
           src={embedSrc}
           className="h-[540px] w-full"

@@ -1294,6 +1294,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         customerName={project.metadata.name}
         phone={project.metadata.phone}
         address={project.metadata.address}
+        live={project.metadata.mode === "live"}
         onClose={() => setSettingsOpen(false)}
         onSaveMetadata={async ({ name, phone }) => {
           const next = await copilotApi.updateMetadata(project.id, { name, phone });

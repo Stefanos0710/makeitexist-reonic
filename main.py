@@ -8,8 +8,10 @@ from pydantic import BaseModel, Field
 
 from maps_agent.contract import ROOT, fid
 from maps_agent.dossier import build_dossier
+from maps_agent.room_api import router as room_router
 
 app = FastAPI(title="Maps-Agent (Pre-Visit-Dossier)")
+app.include_router(room_router)
 
 # The checklist items the Maps agent pre-fills (order = display order)
 ITEM_ORDER = ("95a7efc3", "c492d8da", "a2aa5384", "bd6aa2b7", "f2e029d6", "e38f2040", "faf31360",

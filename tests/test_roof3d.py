@@ -79,3 +79,30 @@ def test_roof3d_measures_objects_aligns_and_lays_out_panels():
     south_eave = [e for e in out["overhangs"] if e["eave"] and e["n"][1] > 0.9]
     assert len(south_eave) == 1 and south_eave[0]["measured"] and abs(south_eave[0]["d"] - 0.5) <= 0.15
     assert any(math.hypot(t["x"] + 6.5, t["z"] - 5.5) < 2 for t in out["trees"]) or not out["trees"]
+
+
+def test_overhang_strips_never_lie_on_other_roof_parts():
+    from shapely.ops import unary_union
+    # two faces side by side whose shared edge is not exactly shared (0.2 m gap): the strip of one must not cover the other
+    A = Polygon([(0, 0), (6, 0), (6, 5), (0, 5)])
+    Bp = Polygon([(6.2, 0), (12, 0), (12, 5), (6.2, 5)])
+    plane = (0.0, 0.0, 6.0)
+    def face(si, poly):
+        r = np.array([[x, 6.0, z] for x, z in list(poly.exterior.coords)])
+        return {"si": si, "ring": r, "poly": poly, "plane": plane, "az": 180.0}
+    faces = [face(0, A), face(1, Bp)]
+    mask = np.ones((60, 130), bool)
+    hts = np.full((60, 130), 6.0)
+    ov = roof3d.overhangs(faces, mask, hts, 0.1, 0.0, 0.0, 130, 60)
+    roofs = unary_union([f["poly"] for f in faces])
+    for e in ov:
+        q = Polygon([(e["a"][0], e["a"][2]), (e["b"][0], e["b"][2]), (e["b2"][0], e["b2"][2]), (e["a2"][0], e["a2"][2])])
+        assert q.intersection(roofs).area <= 0.06 * q.area + 1e-6, e
+
+
+def test_ground_and_tree_looks_come_from_the_aerial_image():
+    out = roof3d.build(_model3d(), _lod2())
+    g = out["ground"]
+    assert g["png"].startswith("data:image/png;base64,") and len(g["paved"]) == 3 and len(g["soil"]) == 3
+    assert out["trees"] and all(isinstance(t["conifer"], bool) for t in out["trees"])        # tree crown (60,110,50) over a 7 m high, wide crown is a broadleaf
+    assert all(t["tone"] is None or t["tone"][1] >= t["tone"][0] for t in out["trees"])     # tone is the green crown, not the red roof

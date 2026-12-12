@@ -11,7 +11,7 @@ import re
 import httpx
 from shapely.geometry import Polygon
 
-from . import buildings, config, geocode, grid_operator, heritage, lod2_3d, model3d, priors, roof3d, solar, vision
+from . import buildings, config, facade, geocode, grid_operator, heritage, lod2_3d, model3d, parcel, priors, roof3d, solar, vision
 from .contract import GOOD, HIGH, LOW, MEDIUM, ROOT, NoData, derived, fid, freetext, item, maps, missing, radio_opt, settle
 
 MODULES = {"solar": solar, "buildings": buildings, "grid_operator": grid_operator,
@@ -235,6 +235,7 @@ async def build_dossier(address):
             geo = dataclasses.replace(geo, hint=box) if box else geo
             m3d_task = None if config.mock() else asyncio.create_task(_call("model3d", model3d, client, (geo, solar_res[0]), address))  # extra for the 3D view, not an item
             lod_task = None if config.mock() else asyncio.create_task(_call("lod2_3d", lod2_3d, client, (geo, solar_res[0]), address))
+            fac_task = asyncio.create_task(_call("facade", facade, client, geo, address)) if facade.enabled() else None  # on by default (mock mode reads the fixture)
             rest = await asyncio.gather(*(_module(n, m, client, geo, address) for n, m in MODULES.items() if n != "solar"))
             results = [solar_res, *rest]
             if lod_task:
@@ -251,6 +252,20 @@ async def build_dossier(address):
                     errors["model3d"] = m3d_err
                 if m3d:
                     lic.append(model3d.LICENSE)
+            if fac_task:
+                fac, fac_err = await fac_task
+                raw["facade"] = fac
+                if fac_err:
+                    errors["facade"] = fac_err
+                if fac:
+                    lic.append(facade.LICENSE)
+            if raw.get("model3d"):     # lot outline for the 3D view (open data WMS, no key)
+                par, par_err = await _call("parcel", parcel, client, tuple(raw["model3d"]["center"]), address)
+                raw["parcel"] = par
+                if par_err:
+                    errors["parcel"] = par_err
+                if par:
+                    lic.append(parcel.LICENSE)
             if raw.get("model3d") and raw.get("lod2_3d"):     # roof objects, trees, PV layout, dimensions for the 3D view
                 try:
                     raw["roof3d"] = roof3d.build(raw["model3d"], raw["lod2_3d"])
@@ -275,6 +290,11 @@ async def build_dossier(address):
     _crosscheck(items, raw)
     if geo:
         _resolve_pv(items, raw, geo)
+    if geo and geo.precise and raw.get("facade"):  # only a precise geocode, else Street View may show the neighbour's house
+        try:
+            facade.apply(items, raw)
+        except Exception as e:  # noqa: BLE001 - the street-side extras never cost the dossier
+            errors["facade_items"] = f"facade: evaluation failed ({type(e).__name__}: {redact(str(e))})"
     _derive(items, raw, bool(geo and geo.precise))
     if geo and geo.precise:
         _build_year(items, raw, geo)

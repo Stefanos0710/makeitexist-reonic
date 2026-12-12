@@ -318,30 +318,41 @@ def overhangs(faces, mask, hts_lod, px, SX, SZ, W, H):
             if 0 <= i < W and 0 <= j < H and mask[j, i]:
                 hs.append(hts_lod[j, i] - max(e["a"][1], e["b"][1]))
         return len(hs) >= 2 and np.median(hs) > 1.0
+    roofs = unary_union([f["poly"] for f in faces])
+    def clear_depth(e, d):                                     # largest depth (<= d) at which the strip does not lie on another roof part
+        a, b, n = e["a"][[0, 2]], e["b"][[0, 2]], e["n"]
+        for k in (1.0, 0.75, 0.5, 0.3):
+            q = Polygon([a, b, b + n * d * k, a + n * d * k])
+            if q.area > 1e-6 and q.intersection(roofs).area < 0.06 * q.area:
+                return d * k
+        return 0.0                                             # edge really abuts another roof part: no overhang there
     for e in E:
-        e["d"] = 0.0 if wall_behind(e) else (de if e["eave"] else dv)
-    E = [e for e in E if e["d"] > 0]
-    ends = {}
-    for e in E:
-        for end in ("a", "b"):
-            ends.setdefault((round(e[end][0], 1), round(e[end][2], 1)), []).append((e, end))
+        e["d"] = 0.0 if wall_behind(e) else clear_depth(e, de if e["eave"] else dv)
+    E = [e for e in E if e["d"] > 0.05]
+    ends = [(e, end) for e in E for end in ("a", "b")]
 
     def corner(e, end):
         p = e[end]
         q = p[[0, 2]] + e["n"] * e["d"]
-        others = [o for o, _ in ends[(round(p[0], 1), round(p[2], 1))] if o is not e]
+        # LoD2 leaves small gaps between roof edges that meet in reality: join strip ends within 0.5 m (nearest neighbour only)
+        near = sorted(((float(np.hypot(*(o[oe][[0, 2]] - p[[0, 2]]))), id(o), o) for o, oe in ends if o is not e and abs(o[oe][1] - p[1]) < 1.0), key=lambda t: t[:2])
+        others = [t[2] for t in near[:1] if t[0] < 0.5]
         if len(others) == 1:                                   # mitre with the neighbouring strip: intersect the two offset lines
             o = others[0]
             u, v = e["b"][[0, 2]] - e["a"][[0, 2]], o["b"][[0, 2]] - o["a"][[0, 2]]
             den = u[0] * v[1] - u[1] * v[0]
-            if abs(den) > 1e-3 * np.linalg.norm(u) * np.linalg.norm(v):
+            if abs(den) > 0.3 * np.linalg.norm(u) * np.linalg.norm(v):   # near-parallel strips (a gable apex): no mitre, the intersection is unstable
                 p1, p2 = e["a"][[0, 2]] + e["n"] * e["d"], o["a"][[0, 2]] + o["n"] * o["d"]
                 t = ((p2[0] - p1[0]) * v[1] - (p2[1] - p1[1]) * v[0]) / den
                 m = p1 + u * t
                 if np.linalg.norm(m - p[[0, 2]]) < 3 * max(e["d"], o["d"]):
                     q = m
         A, B, C = e["plane"]
-        return [round(float(q[0]), 3), round(float(A * q[0] + B * q[1] + C), 3), round(float(q[1]), 3)]
+        y = A * q[0] + B * q[1] + C
+        if len(others) == 1:                                   # joined strips share one tip height: planes that differ by a few cm would step the fascia
+            Ao, Bo, Co = others[0]["plane"]
+            y = (y + Ao * q[0] + Bo * q[1] + Co) / 2 if abs(y - (Ao * q[0] + Bo * q[1] + Co)) < 0.5 else y
+        return [round(float(q[0]), 3), round(float(y), 3), round(float(q[1]), 3)]
     return [{"si": e["si"], "a": e["a"].round(3).tolist(), "b": e["b"].round(3).tolist(), "a2": corner(e, "a"), "b2": corner(e, "b"),
              "n": e["n"].round(3).tolist(), "d": round(e["d"], 2), "measured": me if e["eave"] else mv, "eave": e["eave"]} for e in E]
 
@@ -460,6 +471,48 @@ def dims(tb, faces, center, L):
     return {"edges": edges, "eave_y": round(float(eave_y), 2), "ridge_y": round(float(ys.max()), 2), "faces": per}, foot
 
 
+def landcover(rgb, hts, mask, px, W, H):
+    """What the ground looks like around the house, for the clean 3D model: smooth weights of paved / soil+gravel / water (lawn = the rest) from the aerial
+    colours, plus the median colour of paving and soil (measured palette, stylised surface; lawn stays a clean green, the aerial image is blue in shade).
+    Tree crowns count as lawn: the trees are drawn as objects. -> {"w", "h", "png" (RGBA = paved, soil, water weights, 255 opaque), "paved": [r,g,b], "soil": ..}."""
+    a = np.asarray(rgb.resize((W, H), Image.BOX), dtype=np.float32)
+    lab = _lab(a)
+    L, A, B = lab[..., 0], lab[..., 1], lab[..., 2]
+    chroma = np.hypot(A, B)
+    veg = (A < -5) | ((a[..., 1] > a[..., 0] * 1.04) & (a[..., 1] > a[..., 2] * 1.12))      # green
+    canopy = (mask == 0) & (hts > 2.0)
+    water = (B < -18) & (chroma > 20) & (L > 45) & ~veg                                     # pools and ponds are bright cyan, shaded asphalt is only dull blue
+    paved = ~veg & ~water & (chroma < 9) & (L > 30)                                         # grey: asphalt, concrete, paving
+    soil = ~veg & ~water & ~paved & (B > 8) & (L > 25)                                      # brown / beige: gravel, soil, sand
+    ok = (mask == 0) & ~canopy                                                              # only open ground tells the palette
+    cls = np.zeros(L.shape, np.uint8)
+    cls[paved], cls[soil], cls[water] = 1, 2, 3
+    cls[canopy | (mask > 0)] = 0
+    cls = ndimage.median_filter(cls, size=3)
+    w = [ndimage.gaussian_filter((cls == k).astype(np.float32), 0.9) for k in (1, 2, 3)]
+    def pal(m, default):
+        m = m & ok & (L > 22)
+        return [int(v) for v in np.median(a[m], axis=0)] if m.sum() >= 25 else default
+    rgba = np.dstack([*(np.clip(c * 255, 0, 255) for c in w), np.full(L.shape, 255.0)]).astype(np.uint8)
+    buf = io.BytesIO()
+    Image.fromarray(rgba, "RGBA").save(buf, "PNG", optimize=True)
+    return {"w": W, "h": H, "png": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(),
+            "paved": pal(cls == 1, [165, 163, 158]), "soil": pal(cls == 2, [150, 130, 100])}
+
+
+def tree_tones(T, rgb, px, SX, SZ, W, H):
+    """Per tree: crown colour from the aerial image (median around the peak) and conifer / broadleaf from crown shape and colour."""
+    a = np.asarray(rgb.resize((W, H), Image.BOX))
+    for t in T:
+        i, j = (t["x"] + SX) / px + (W - 1) / 2, (t["z"] + SZ) / px + (H - 1) / 2
+        r = max(1, int(round(t["r"] * 0.5 / px)))
+        sl = a[max(0, int(j) - r):int(j) + r + 1, max(0, int(i) - r):int(i) + r + 1].reshape(-1, 3)
+        t["tone"] = [int(v) for v in np.median(sl, axis=0)] if len(sl) >= 4 else None
+        g = t["tone"]                                          # narrow, tall and green-dominant: spruce / fir; a purple or red crown is a broadleaf
+        t["conifer"] = bool(g and t["h"] > 8 and t["r"] < 0.2 * t["h"] and g[1] > g[0] and g[1] >= g[2] - 6)
+    return T
+
+
 def build(m, L):
     """raw model3d + lod2_3d -> everything the viewer draws beyond the LoD2 shell (see module doc)."""
     center = m["center"]
@@ -485,9 +538,13 @@ def build(m, L):
     dm, foot = dims(tb, faces, center, L)
     ohs = overhangs(faces, mask, hts_lod, px, SX, SZ, W, H)
     pv = panels(faces, obst + opens)
+    try:                                                          # looks only: a failure here never costs the measured roof objects
+        ground = landcover(rgb, hts_lod, mask, px, W, H)
+    except Exception:  # noqa: BLE001
+        ground = None
     return {"shift": [round(SX, 2), round(SZ, 2)], "bias": round(bias, 2), "obstacles": obst, "openings": opens,
-            "trees": trees(hts_lod, mask, gx, gz, SX, SZ, foot, px), "panels": pv, "dims": dm, "overhangs": ohs,
-            "faces": {f["si"]: {"color": _face_color(rgb, f, ew, eh, SX, SZ)} for f in faces}}
+            "trees": tree_tones(trees(hts_lod, mask, gx, gz, SX, SZ, foot, px), rgb, px, SX, SZ, W, H), "panels": pv, "dims": dm, "overhangs": ohs,
+            "ground": ground, "faces": {f["si"]: {"color": _face_color(rgb, f, ew, eh, SX, SZ)} for f in faces}}
 
 
 def _face_color(rgb, f, ew, eh, SX, SZ):

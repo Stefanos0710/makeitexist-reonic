@@ -79,18 +79,31 @@ def test_bulk_upload_of_demo_photos_keeps_their_labels():
     assert any(i["value"] for i in _items(r.json(), "How is hot water supplied?"))
 
 
-def test_unified_address_roof3d_and_mia_flow():
+def test_unified_address_roof3d_and_mia_flow(monkeypatch):
     """End-to-end check for Maps address pin, Roof 3D insights, voice notes, Mia Q/A, and project list."""
     pid = c.post("/api/projects", json={"name": "Unified Demo", "mode": "offline"}).json()["id"]
     assert any(p["id"] == pid for p in c.get("/api/projects").json())
 
     # 1. Address pin triggers Maps/site_geo agent + dossier summary
+    from maps_agent import dossier
+
+    original = dossier.build_dossier
+    calls = []
+
+    async def count_fetch(address):
+        calls.append(address)
+        return await original(address)
+
+    monkeypatch.setattr(dossier, "build_dossier", count_fetch)
     addr = c.post(f"/api/projects/{pid}/address", json={"address": "Prinzregentenstraße 60, 81675 München"})
     assert addr.status_code == 200, addr.text
     aj = addr.json()
     assert aj["batch_delta"]["source"] == "address"
     assert aj["batch_delta"]["affected_item_ids"]
     assert aj["site_dossier"]["roof_form"] == "Hip roof"
+    assert c.get(f"/api/projects/{pid}/dossier").status_code == 200
+    assert c.get(f"/api/projects/{pid}/view3d?mode=model").status_code == 200
+    assert calls == ["Prinzregentenstraße 60, 81675 München"]
     # No "Missing photo:" medium noise before photos are taken
     assert not any("Missing photo:" in f["text"] for f in aj["checklist"]["flags"])
     # Overriding listed_building to "No" automatically resolves the listed_building alert

@@ -662,8 +662,7 @@ def set_address(pid: str, req: AddressRequest):
     if len(addr) < 3:
         raise HTTPException(400, "address must be at least 3 characters")
     p.address = addr
-    with _mode(p.mode):
-        p.site_dossier = fetch_dossier_sync(addr)
+    p.site_dossier = None  # The address agent fetches it during the pipeline; do not run live vision twice.
     return _run_with_delta(p, source="address")
 
 
@@ -727,7 +726,6 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
   <div id="v3d"><div id="v3dtip"></div><span class="v3dnote">Drag to orbit · Scroll to zoom · Hover roof face</span></div>
   <div class="legend" id="v3dleg"></div>
   <div id="v3dfaces"></div>
-  <script type="module" src="/viewer3d.js"></script>
   <script type="module">
     const STOPS = [[22,132,74],[232,160,20],[86,112,150]];
     function azRGB(az){{
@@ -735,10 +733,6 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
       const [a,b,u] = t < 0.5 ? [STOPS[0],STOPS[1],t/0.5] : [STOPS[1],STOPS[2],(t-0.5)/0.5];
       return a.map((v,i)=>Math.round(v+(b[i]-v)*u));
     }}
-    const waitViewer = () => new Promise((res) => {{
-      const tick = () => window.show3d ? res() : setTimeout(tick, 30);
-      tick();
-    }});
     (async () => {{
       const r = await fetch("/api/projects/{pid}/dossier");
       if (!r.ok) {{ document.querySelector("#v3d").innerHTML = '<p class="msg">Pin an address first.</p>'; return; }}
@@ -750,12 +744,14 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
       if (d.raw?.roof3d) {{
         document.querySelectorAll(".modes .r3d").forEach((el) => {{ el.style.display = ""; }});
       }}
-      await waitViewer();
+      await import("/viewer3d.js");
       await window.show3d(d, azRGB);
       const want = {json.dumps(safe_mode)};
       const btn = document.querySelector('.modes button[data-mode="' + want + '"]');
       if (btn && btn.style.display !== "none") btn.click();
-    }})();
+    }})().catch(() => {{
+      document.querySelector("#v3d").innerHTML = '<p class="msg">Could not load the 3D viewer. Check your connection and reopen the viewer.</p>';
+    }});
   </script>
 </body>
 </html>"""
@@ -1179,6 +1175,10 @@ def map3d_html():
     if not p.is_file():
         raise HTTPException(404, "map3d.html not found")
     return FileResponse(p)
+
+
+from maps_agent.room_api import router as _room_router  # noqa: E402  POST /maps/room (photo -> 3D room)
+app.include_router(_room_router)
 
 
 @app.post("/maps/dossier")
