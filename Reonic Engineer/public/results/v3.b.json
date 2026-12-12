@@ -1,0 +1,672 @@
+{
+  "visitId": "v3",
+  "model": "openai:gpt-4.1-mini",
+  "pipeline": "pipeline:v1-separate-steps",
+  "ranAt": "2026-12-12T00:36:00.909Z",
+  "totalMs": 21328,
+  "traceId": "87c7a83869adf35d34d3a9b5f16a1b58",
+  "gens": [
+    {
+      "name": "extract_chunk_1",
+      "from": 4.4,
+      "to": 652.904,
+      "model": "openai:gpt-4.1-mini",
+      "inputTokens": 3317,
+      "outputTokens": 142,
+      "ms": 3216,
+      "facts": 2
+    },
+    {
+      "name": "extract_chunk_2",
+      "from": 656.441,
+      "to": 1366.569,
+      "model": "openai:gpt-4.1-mini",
+      "inputTokens": 3098,
+      "outputTokens": 634,
+      "ms": 9098,
+      "facts": 8
+    },
+    {
+      "name": "extract_chunk_3",
+      "from": 1370.372,
+      "to": 1775.255,
+      "model": "openai:gpt-4.1-mini",
+      "inputTokens": 2532,
+      "outputTokens": 318,
+      "ms": 4694,
+      "facts": 4
+    },
+    {
+      "name": "judge_call",
+      "from": 0,
+      "to": 0,
+      "model": "openai:gpt-4.1-mini",
+      "inputTokens": 444,
+      "outputTokens": 285,
+      "ms": 0,
+      "facts": 11
+    }
+  ],
+  "decisions": {
+    "ownership": {
+      "result": "Owner and primary residence",
+      "rule": "Several statements: the latest clear statement wins.",
+      "candidates": [
+        {
+          "value": "Owner and primary residence",
+          "speaker": "Speaker 2",
+          "t": 6.367,
+          "certainty": "stated"
+        },
+        {
+          "value": "Owner and primary residence",
+          "speaker": "Speaker 2",
+          "t": 1340.421,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "existing_pv": {
+      "result": "Yes",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "Yes",
+          "speaker": "Speaker 2",
+          "t": 182.617,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "cabinet_replacement": {
+      "result": "Decided later",
+      "rule": "Someone else decides later, so this is not an answer.",
+      "candidates": [
+        {
+          "value": "Not sure",
+          "speaker": "Speaker 1",
+          "t": 707.32,
+          "certainty": "deferred"
+        }
+      ]
+    },
+    "meter_number": {
+      "result": "1ITR0057214869",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "1ITR0057214869",
+          "speaker": "Speaker 1",
+          "t": 752.605,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "reading_1_8_0": {
+      "result": "48213",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "48213",
+          "speaker": "Speaker 1",
+          "t": 752.605,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "active_meters": {
+      "result": "1",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "1",
+          "speaker": "Speaker 2",
+          "t": 770.414,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "tile": {
+      "result": "Pantile",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "Pantile",
+          "speaker": "Speaker 2",
+          "t": 1195.36,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "pitch_deg": {
+      "result": "35",
+      "rule": "Several statements: the latest clear statement wins.",
+      "candidates": [
+        {
+          "value": "40",
+          "speaker": "Speaker 2",
+          "t": 1189.136,
+          "certainty": "hedged"
+        },
+        {
+          "value": "35",
+          "speaker": "Speaker 2",
+          "t": 1750.61,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "scaffolding_possible": {
+      "result": "Yes",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "Yes",
+          "speaker": "Speaker 2",
+          "t": 1201.936,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "module_14a": {
+      "result": "Module 1",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "Module 1",
+          "speaker": "Speaker 1",
+          "t": 1570.654,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "control_box": {
+      "result": "EEBUS",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "EEBUS",
+          "speaker": "Speaker 1",
+          "t": 1600.274,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "power_of_attorney": {
+      "result": "No",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "No",
+          "speaker": "Speaker 2",
+          "t": 1619.042,
+          "certainty": "stated"
+        }
+      ]
+    }
+  },
+  "rawFacts": [
+    {
+      "field": "ownership",
+      "value": "Owner and primary residence",
+      "speaker": "Speaker 2",
+      "timeSeconds": 6.367,
+      "quote": "Yes, that's me.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 confirms identity as Mr. Hoffmann, implying ownership and primary residence.",
+      "confidence": 0.9,
+      "obsId": "f4bc9c7b06b7da9e",
+      "chunk": "extract_chunk_1"
+    },
+    {
+      "field": "existing_pv",
+      "value": "Yes",
+      "speaker": "Speaker 2",
+      "timeSeconds": 182.617,
+      "quote": "And at the same time I had flat collectors put up. And those work brilliantly.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 states flat collectors were installed last year and work well, indicating existing PV system.",
+      "confidence": 0.9,
+      "obsId": "f4bc9c7b06b7da9e",
+      "chunk": "extract_chunk_1"
+    },
+    {
+      "field": "cabinet_replacement",
+      "value": "Not sure",
+      "speaker": "Speaker 1",
+      "timeSeconds": 707.32,
+      "quote": "Whether it has to be replaced, I honestly can't say. The electrician has to look at that. With the heat pump it might.",
+      "certainty": "deferred",
+      "reasoning": "Speaker 1 says they can't say if the meter cabinet has to be replaced and that the electrician has to look at it later, so the decision is deferred.",
+      "confidence": 0.5,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "meter_number",
+      "value": "1ITR0057214869",
+      "speaker": "Speaker 1",
+      "timeSeconds": 752.605,
+      "quote": "The meter number is one, I, T, R, zero zero five seven, two one four eight, six nine.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 reads out the meter number exactly as '1ITR0057214869'.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "reading_1_8_0",
+      "value": "48213",
+      "speaker": "Speaker 1",
+      "timeSeconds": 752.605,
+      "quote": "And the reading is forty-eight thousand two hundred thirteen.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states the meter reading as 48213.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "active_meters",
+      "value": "1",
+      "speaker": "Speaker 2",
+      "timeSeconds": 770.414,
+      "quote": "No, just the one.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 confirms there is only one meter at the house.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "tile",
+      "value": "Pantile",
+      "speaker": "Speaker 2",
+      "timeSeconds": 1195.36,
+      "quote": "Clay. Pantiles, the red ones.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 states the roof tiles are clay pantiles, red in color.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "pitch_deg",
+      "value": "40",
+      "speaker": "Speaker 2",
+      "timeSeconds": 1189.136,
+      "quote": "The roofer said forty degrees, I think. Roughly.",
+      "certainty": "hedged",
+      "reasoning": "Speaker 2 reports the roofer said the pitch is about 40 degrees, but hedges with 'I think' and 'roughly'.",
+      "confidence": 0.6,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "scaffolding_possible",
+      "value": "Yes",
+      "speaker": "Speaker 2",
+      "timeSeconds": 1201.936,
+      "quote": "Front and back. Front garden and here on the patio. No problem at all.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 states scaffolding was placed in front garden and patio with no problem, indicating scaffolding is possible.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "ownership",
+      "value": "Owner and primary residence",
+      "speaker": "Speaker 2",
+      "timeSeconds": 1340.421,
+      "quote": "Built around 1980. We moved in when it was built. And I did a lot myself.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 says they moved in when the house was built and did a lot of work themselves, indicating ownership and primary residence.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "pitch_deg",
+      "value": "35",
+      "speaker": "Speaker 2",
+      "timeSeconds": 1750.61,
+      "quote": "Here. Thirty-five degrees. Not forty.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 explicitly states the roof pitch is thirty-five degrees, correcting the previous assumption of forty degrees.",
+      "confidence": 0.9,
+      "obsId": "15657402c6c6a9c4",
+      "chunk": "extract_chunk_3"
+    },
+    {
+      "field": "module_14a",
+      "value": "Module 1",
+      "speaker": "Speaker 1",
+      "timeSeconds": 1570.654,
+      "quote": "Module 1 is a flat discount per year. Module 2 is a discount per kilowatt hour, but only with a separate meter for the heat pump.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 explains the difference between Module 1 and Module 2, indicating the choice of module depends on meter setup.",
+      "confidence": 0.9,
+      "obsId": "15657402c6c6a9c4",
+      "chunk": "extract_chunk_3"
+    },
+    {
+      "field": "control_box",
+      "value": "EEBUS",
+      "speaker": "Speaker 1",
+      "timeSeconds": 1600.274,
+      "quote": "And the control box, the heat pump talks to it digitally, via EEBUS. No relay.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states the control box type as EEBUS and explicitly excludes relay.",
+      "confidence": 0.9,
+      "obsId": "15657402c6c6a9c4",
+      "chunk": "extract_chunk_3"
+    },
+    {
+      "field": "power_of_attorney",
+      "value": "No",
+      "speaker": "Speaker 2",
+      "timeSeconds": 1619.042,
+      "quote": "Yes. Not today.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 declines to provide power of attorney at the visit, indicating it is not produced today.",
+      "confidence": 0.9,
+      "obsId": "15657402c6c6a9c4",
+      "chunk": "extract_chunk_3"
+    }
+  ],
+  "summaries": {
+    "ingest": "Read 292 transcript segments (30 min).",
+    "transcript_extract": "The model read the conversation in 3 parts and pulled out 14 statements about the roof and meter cabinet.",
+    "cross_check": "Compared statements per field and applied the rules: consultant over homeowner, later correction wins, \"decided later\" is not an answer.",
+    "checklist_fill": "11 fields filled with a quote, 1 decided later, 5 left empty.",
+    "judge": "A second check: 8 of 11 quotes clearly support their answer.",
+    "score": "Checked every filled answer for evidence and compared key fields with the known ground truth.",
+    "handoff": "Blocked: cabinet_number missing."
+  },
+  "speakers": {
+    "Speaker 1": "Speaker 1",
+    "Speaker 2": "Speaker 2"
+  },
+  "traceUrl": "https://cloud.langfuse.com/trace/87c7a83869adf35d34d3a9b5f16a1b58",
+  "steps": [
+    {
+      "name": "ingest",
+      "ms": 20
+    },
+    {
+      "name": "transcript_extract",
+      "ms": 17021
+    },
+    {
+      "name": "cross_check",
+      "ms": 2
+    },
+    {
+      "name": "checklist_fill",
+      "ms": 3
+    },
+    {
+      "name": "judge",
+      "ms": 4243
+    },
+    {
+      "name": "score",
+      "ms": 2
+    },
+    {
+      "name": "handoff",
+      "ms": 0
+    }
+  ],
+  "scores": {
+    "evidence_exists": 1,
+    "invented_value_rate": 0,
+    "field_exact_match": 1,
+    "judge_support_rate": 0.7272727272727273,
+    "agent_confidence_avg": 0.9000000000000002,
+    "missing_count": 5,
+    "deferred_count": 1
+  },
+  "checks": {
+    "tile": true,
+    "pitch": true,
+    "replace": true,
+    "meters": true
+  },
+  "checkDetail": [
+    {
+      "field": "Tile type",
+      "expected": "Pantile",
+      "got": "Pantile",
+      "ok": true
+    },
+    {
+      "field": "Roof pitch",
+      "expected": "35°",
+      "got": "35°",
+      "ok": true
+    },
+    {
+      "field": "Cabinet replacement",
+      "expected": "Not sure",
+      "got": "Decided later",
+      "ok": true
+    },
+    {
+      "field": "Active meters",
+      "expected": "1",
+      "got": "1",
+      "ok": true
+    }
+  ],
+  "readiness": "blocked",
+  "blockers": [
+    "cabinet_number"
+  ],
+  "facts": {
+    "tile": {
+      "status": "filled",
+      "value": "Pantile",
+      "quote": "Clay. Pantiles, the red ones.",
+      "t": 1195.36,
+      "certainty": "stated",
+      "reasoning": "Speaker 2 states the roof tiles are clay pantiles, red in color.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote explicitly states 'Pantiles, the red ones.'"
+      }
+    },
+    "pitch_deg": {
+      "status": "filled",
+      "value": "35",
+      "quote": "Here. Thirty-five degrees. Not forty.",
+      "t": 1750.61,
+      "certainty": "stated",
+      "reasoning": "Speaker 2 explicitly states the roof pitch is thirty-five degrees, correcting the previous assumption of forty degrees.",
+      "confidence": 0.9,
+      "obsId": "15657402c6c6a9c4",
+      "chunk": "extract_chunk_3",
+      "judge": {
+        "supports": true,
+        "reason": "Quote explicitly states 'Thirty-five degrees. Not forty.'"
+      }
+    },
+    "cabinet_replacement": {
+      "status": "deferred",
+      "value": null,
+      "quote": "Whether it has to be replaced, I honestly can't say. The electrician has to look at that. With the heat pump it might.",
+      "t": 707.32,
+      "certainty": "deferred",
+      "reasoning": "Speaker 1 says they can't say if the meter cabinet has to be replaced and that the electrician has to look at it later, so the decision is deferred.",
+      "confidence": 0.5,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2",
+      "judge": null
+    },
+    "cabinet_number": {
+      "status": "missing",
+      "value": null,
+      "judge": null
+    },
+    "meter_number": {
+      "status": "filled",
+      "value": "1ITR0057214869",
+      "quote": "The meter number is one, I, T, R, zero zero five seven, two one four eight, six nine.",
+      "t": 752.605,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 reads out the meter number exactly as '1ITR0057214869'.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote spells out the meter number clearly."
+      }
+    },
+    "reading_1_8_0": {
+      "status": "filled",
+      "value": "48213",
+      "quote": "And the reading is forty-eight thousand two hundred thirteen.",
+      "t": 752.605,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states the meter reading as 48213.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote states the reading number explicitly."
+      }
+    },
+    "reading_2_8_0": {
+      "status": "missing",
+      "value": null,
+      "judge": null
+    },
+    "active_meters": {
+      "status": "filled",
+      "value": "1",
+      "quote": "No, just the one.",
+      "t": 770.414,
+      "certainty": "stated",
+      "reasoning": "Speaker 2 confirms there is only one meter at the house.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote says 'just the one,' confirming one active meter."
+      }
+    },
+    "meters_merge": {
+      "status": "missing",
+      "value": null,
+      "judge": null
+    },
+    "meter_change": {
+      "status": "missing",
+      "value": null,
+      "judge": null
+    },
+    "module_14a": {
+      "status": "filled",
+      "value": "Module 1",
+      "quote": "Module 1 is a flat discount per year. Module 2 is a discount per kilowatt hour, but only with a separate meter for the heat pump.",
+      "t": 1570.654,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 explains the difference between Module 1 and Module 2, indicating the choice of module depends on meter setup.",
+      "confidence": 0.9,
+      "obsId": "15657402c6c6a9c4",
+      "chunk": "extract_chunk_3",
+      "judge": {
+        "supports": true,
+        "reason": "Quote explicitly defines 'Module 1' as a flat discount per year."
+      }
+    },
+    "control_box": {
+      "status": "filled",
+      "value": "EEBUS",
+      "quote": "And the control box, the heat pump talks to it digitally, via EEBUS. No relay.",
+      "t": 1600.274,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states the control box type as EEBUS and explicitly excludes relay.",
+      "confidence": 0.9,
+      "obsId": "15657402c6c6a9c4",
+      "chunk": "extract_chunk_3",
+      "judge": {
+        "supports": true,
+        "reason": "Quote states control box communicates via EEBUS digitally."
+      }
+    },
+    "existing_pv": {
+      "status": "filled",
+      "value": "Yes",
+      "quote": "And at the same time I had flat collectors put up. And those work brilliantly.",
+      "t": 182.617,
+      "certainty": "stated",
+      "reasoning": "Speaker 2 states flat collectors were installed last year and work well, indicating existing PV system.",
+      "confidence": 0.9,
+      "obsId": "f4bc9c7b06b7da9e",
+      "chunk": "extract_chunk_1",
+      "judge": {
+        "supports": false,
+        "reason": "Quote mentions flat collectors, not photovoltaic (PV) panels."
+      }
+    },
+    "heritage_listed": {
+      "status": "missing",
+      "value": null,
+      "judge": null
+    },
+    "ownership": {
+      "status": "filled",
+      "value": "Owner and primary residence",
+      "quote": "Built around 1980. We moved in when it was built. And I did a lot myself.",
+      "t": 1340.421,
+      "certainty": "stated",
+      "reasoning": "Speaker 2 says they moved in when the house was built and did a lot of work themselves, indicating ownership and primary residence.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": false,
+        "reason": "Quote mentions moving in and building date but does not confirm ownership or primary residence status."
+      }
+    },
+    "scaffolding_possible": {
+      "status": "filled",
+      "value": "Yes",
+      "quote": "Front and back. Front garden and here on the patio. No problem at all.",
+      "t": 1201.936,
+      "certainty": "stated",
+      "reasoning": "Speaker 2 states scaffolding was placed in front garden and patio with no problem, indicating scaffolding is possible.",
+      "confidence": 0.9,
+      "obsId": "227c565b25bdc61d",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote confirms scaffolding possible at front and back with no problem."
+      }
+    },
+    "power_of_attorney": {
+      "status": "filled",
+      "value": "No",
+      "quote": "Yes. Not today.",
+      "t": 1619.042,
+      "certainty": "stated",
+      "reasoning": "Speaker 2 declines to provide power of attorney at the visit, indicating it is not produced today.",
+      "confidence": 0.9,
+      "obsId": "15657402c6c6a9c4",
+      "chunk": "extract_chunk_3",
+      "judge": {
+        "supports": false,
+        "reason": "Quote 'Yes. Not today.' is ambiguous and does not clearly deny power of attorney."
+      }
+    }
+  },
+  "variant": "b"
+}

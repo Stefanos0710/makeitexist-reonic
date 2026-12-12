@@ -1,0 +1,86 @@
+{
+  "v3": {
+    "a": {
+      "ranAt": "2026-12-12T00:34:57.394Z",
+      "model": "openai:gpt-4.1-mini",
+      "match": 1,
+      "invented": 0,
+      "judge": 0.7142857142857143,
+      "confidence": 1,
+      "missing": 9,
+      "readiness": "blocked",
+      "ms": 17443,
+      "tokens": 10018,
+      "traceId": "de551a4ded83aca96374cea133e07f7a"
+    },
+    "b": {
+      "ranAt": "2026-12-12T00:36:00.909Z",
+      "model": "openai:gpt-4.1-mini",
+      "match": 1,
+      "invented": 0,
+      "judge": 0.7272727272727273,
+      "confidence": 0.9000000000000002,
+      "missing": 5,
+      "readiness": "blocked",
+      "ms": 21328,
+      "tokens": 10770,
+      "traceId": "87c7a83869adf35d34d3a9b5f16a1b58"
+    }
+  },
+  "v2": {
+    "a": {
+      "ranAt": "2026-12-12T00:35:15.755Z",
+      "model": "openai:gpt-4.1-mini",
+      "match": 0.75,
+      "invented": 0,
+      "judge": 1,
+      "confidence": 1,
+      "missing": 2,
+      "readiness": "blocked",
+      "ms": 35778,
+      "tokens": 12983,
+      "traceId": "77ded05c4fb449fd8bce396776204f64"
+    },
+    "b": {
+      "ranAt": "2026-12-12T00:36:17.679Z",
+      "model": "openai:gpt-4.1-mini",
+      "match": 1,
+      "invented": 0,
+      "judge": 0.9333333333333333,
+      "confidence": 0.8933333333333336,
+      "missing": 1,
+      "readiness": "blocked",
+      "ms": 38098,
+      "tokens": 13447,
+      "traceId": "10bfa00c139eb8ff181adc364ee3c88a"
+    }
+  },
+  "v1": {
+    "a": {
+      "ranAt": "2026-12-12T00:35:17.873Z",
+      "model": "openai:gpt-4.1-mini",
+      "match": 1,
+      "invented": 0,
+      "judge": 0.7692307692307693,
+      "confidence": 1,
+      "missing": 4,
+      "readiness": "blocked",
+      "ms": 37898,
+      "tokens": 12106,
+      "traceId": "08e49037bfff11a4e08b4cafc0a7e93f"
+    },
+    "b": {
+      "ranAt": "2026-12-12T00:36:17.332Z",
+      "model": "openai:gpt-4.1-mini",
+      "match": 1,
+      "invented": 0,
+      "judge": 0.7692307692307693,
+      "confidence": 0.9000000000000002,
+      "missing": 4,
+      "readiness": "blocked",
+      "ms": 37772,
+      "tokens": 12446,
+      "traceId": "1a92b0f01789395a4198c2992c5950f4"
+    }
+  }
+}

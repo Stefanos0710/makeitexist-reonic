@@ -1,0 +1,22 @@
+.phone-stage{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:40px;padding:24px;background:radial-gradient(900px 500px at 10% 0%,#e8f0df,transparent 60%),radial-gradient(900px 600px at 100% 100%,#f6e6d3,transparent 60%),#f1efe9}
+.phone{position:relative;width:390px;height:min(844px,calc(100vh - 48px));border-radius:54px;border:11px solid #14161a;background:#14161a;box-shadow:0 40px 90px rgba(40,25,5,.35),inset 0 0 0 2px #3a3d44;overflow:hidden;flex:none}
+.notch{position:absolute;z-index:60;top:10px;left:50%;transform:translateX(-50%);width:104px;height:28px;border-radius:99px;background:#14161a}
+.phone-screen{position:relative;height:100%;display:flex;flex-direction:column;background:radial-gradient(500px 300px at 0% 0%,#e8f0df,transparent 60%),#f6f6f1;transform:translate(0,0);overflow:hidden;border-radius:42px}
+.m-top{display:flex;justify-content:space-between;align-items:flex-end;padding:46px 18px 10px}.m-top small{display:block;color:#ef7d2d;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.09em}.m-top b{font-size:19px;letter-spacing:-.02em}
+.m-visits{display:flex;padding:3px;border-radius:99px;background:#fff;box-shadow:var(--shadow)}.m-visits button{border:0;background:none;border-radius:99px;padding:6px 11px;font-size:13px;font-weight:500}.m-visits button.on{background:#111418;color:#fff}
+.m-body{flex:1;overflow-y:auto;padding:6px 14px 18px;scrollbar-width:none}.m-body::-webkit-scrollbar{display:none}
+.m-tabs{display:flex;justify-content:space-around;padding:8px 6px 18px;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-top:1px solid #ece8df}
+.m-tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#77746c;padding:4px 6px;border-radius:14px;min-width:58px}.m-tabs button span{position:relative;width:38px;height:30px;border-radius:99px;display:grid;place-items:center;font-size:16px}
+.m-tabs button.on{color:#14161a;font-weight:600}.m-tabs button.on span{background:#111418;color:#fff}.m-tabs i{position:absolute;top:-4px;right:-2px;font-style:normal;background:#ef7d2d;color:#fff;border-radius:99px;font-size:10px;padding:0 5px}
+.phone-note{max-width:240px;color:#6d6a63;font-size:14px}.phone-note b{display:block;color:#14161a;font-size:22px;font-weight:400;letter-spacing:-.03em;margin-bottom:6px}.phone-note a{color:#14161a;font-weight:600}
+/* content inside the phone */
+.phone-screen .card{padding:16px;border-radius:22px}
+.phone-screen .c-head{flex-direction:column;align-items:flex-start;gap:14px;padding:0}.phone-screen .c-head h1{font-size:30px}.phone-screen .c-stats{width:100%}.phone-screen .cs{min-width:0;flex:1;padding:12px 14px}.phone-screen .cs b{font-size:30px}.phone-screen .cs.g{min-width:100%}
+.phone-screen .c-wrap{gap:14px}.phone-screen .consultant{grid-template-columns:1fr;gap:14px}.phone-screen .consultant.solo .c-left{gap:14px}
+.phone-screen .ck-row{grid-template-columns:1fr 1fr auto}
+.phone-screen .drawer{position:absolute!important;inset:auto 0 0 0!important;width:auto!important;max-width:none!important;max-height:86%;border-radius:26px 26px 0 0;z-index:50}
+.phone-screen .guide{gap:14px}.phone-screen .g-head{padding:0;flex-direction:column;align-items:flex-start}.phone-screen .g-head h1{font-size:30px}.phone-screen .g-prog{width:100%;min-width:0}
+.phone-screen .g-body{grid-template-columns:1fr;gap:14px}.phone-screen .g-list{position:static;flex-direction:row;overflow-x:auto;order:-1;border-radius:99px;padding:6px}.phone-screen .g-list button{white-space:nowrap;padding:8px 12px;font-size:13px}
+.phone-screen .g-stage{border-radius:24px;padding:12px}.phone-screen .coach-bub{font-size:14.5px;min-height:0}.phone-screen .g-ctl .btn{padding:10px 14px;font-size:13.5px}.phone-screen .g-fin{border-radius:22px;padding:16px}
+.phone-screen .toast{position:absolute;bottom:92px}
+@media (max-width:520px){.phone-stage{padding:0;display:block;background:none}.phone{width:100%;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}.notch{display:none}.phone-screen{border-radius:0}.m-top{padding-top:18px}.phone-note{display:none}}

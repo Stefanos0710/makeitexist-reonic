@@ -1,0 +1,207 @@
+{
+  "visitId": "v1",
+  "model": "openai:gpt-4.1-mini",
+  "ranAt": "2026-12-12T00:37:03.433Z",
+  "traceId": "ed66325489f5a2ca94c491e05bcc2e8d",
+  "traceUrl": "https://cloud.langfuse.com/trace/ed66325489f5a2ca94c491e05bcc2e8d",
+  "photos": [
+    {
+      "id": "p09",
+      "title": "Roof with dormers and skylights",
+      "handSlot": "cover",
+      "slot": "cover",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "A house with a pitched roof that could be used for PV installation.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The photo shows a clear view of the main roof face of a house, suitable for solar panel installation, with no obstructions or issues.",
+      "obsId": "a68742d37b9f470d"
+    },
+    {
+      "id": "p15",
+      "title": "Side passage along house, hedge",
+      "handSlot": "scaffold",
+      "slot": "nocover",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "Side view of a house with a tiled roof and garden area, no visible roof face suitable for PV installation in this image.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The image shows the side of a house with no clear roof face visible for PV installation, so it is classified as nocover.",
+      "obsId": "7e959f477c22fcf2"
+    },
+    {
+      "id": "p16",
+      "title": "Cabinet with digital meter, grey lower box closed",
+      "handSlot": "box",
+      "slot": "box",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "An electrical service connection box with multiple circuit breakers and a digital meter inside a cabinet.",
+      "reading": null,
+      "confidence": 1,
+      "reasoning": "The image clearly shows a service connection box with circuit breakers and a digital meter, with no obstructions or glare.",
+      "obsId": "9f8d933a31c035a4"
+    },
+    {
+      "id": "p18",
+      "title": "Meter display blown out by reflection",
+      "handSlot": "m180",
+      "slot": "m180",
+      "usable": false,
+      "issues": [
+        "glare",
+        "blur"
+      ],
+      "what_i_see": "Electric meter with a digital display, but the screen is obscured by glare and the image is blurry.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The photo shows an electric meter with a digital display, which fits the m180 category, but the glare and blur prevent reading the numbers.",
+      "obsId": "82cb4f568602c720"
+    },
+    {
+      "id": "p20",
+      "title": "Roof photo, glare and finger in frame",
+      "handSlot": "tray",
+      "slot": "cover",
+      "usable": false,
+      "issues": [
+        "glare",
+        "blur",
+        "finger"
+      ],
+      "what_i_see": "A house with a roof in bright sunlight, with a finger partially covering the lens and the image out of focus.",
+      "reading": null,
+      "confidence": 0.8,
+      "reasoning": "The image shows a roof that could be a PV cover slot, but the glare from the sun, finger in the frame, and blur make it unusable for detailed planning or reading.",
+      "obsId": "38b39f2ec8a9bbb9"
+    },
+    {
+      "id": "p23",
+      "title": "Old cabinet: porcelain fuses, disc meter",
+      "handSlot": "cabinet",
+      "slot": "box",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "An open service connection box with wires, a round meter, and fuse holders inside a metal box mounted on a wall.",
+      "reading": null,
+      "confidence": 0.95,
+      "reasoning": "The image clearly shows a service connection box with visible wiring and fuses, and the meter reading is not clearly readable.",
+      "obsId": "fcd6b930ed781872"
+    },
+    {
+      "id": "p24",
+      "title": "Corrugated roof on outbuilding",
+      "handSlot": "nocover",
+      "slot": "nocover",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "A roof with corrugated sheets that appears to be an outbuilding or garage roof, not suitable for PV installation.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The roof is made of corrugated material typical for outbuildings or garages, which are usually not covered with PV panels.",
+      "obsId": "92e6680250277199"
+    },
+    {
+      "id": "p25",
+      "title": "Open cabinet with two meters",
+      "handSlot": "cabinet",
+      "slot": "cabinet",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "An open meter cabinet with multiple fuses, an old meter, and a digital meter display inside a metal box mounted on a wall.",
+      "reading": null,
+      "confidence": 0.95,
+      "reasoning": "The image clearly shows an open meter cabinet with electrical components inside, and there are no obstructions or issues preventing assessment.",
+      "obsId": "0eaff2125a8033aa"
+    },
+    {
+      "id": "p28",
+      "title": "Roof, east-west with dormers, antenna",
+      "handSlot": "cover",
+      "slot": "cover",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "A house with a large roof face visible, suitable for PV installation.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The photo shows a clear view of a roof face that could be used for PV panels, with no obstructions or issues.",
+      "obsId": "466eabc8a7346ad2"
+    },
+    {
+      "id": "p33",
+      "title": "Narrow passage with bin",
+      "handSlot": "scaffold",
+      "slot": "other",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "A narrow gravel path between two buildings with a trash bin and some pipes on the walls.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The photo shows a side yard or alley between buildings, not a roof, meter cabinet, or meter reading.",
+      "obsId": "0c4eba11d6a4b6f7"
+    },
+    {
+      "id": "p34",
+      "title": "Pavement strip beside the house",
+      "handSlot": "scaffold",
+      "slot": "scaffold",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "Side of a house with a paved walkway and garden area, suitable space for scaffolding along the wall.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The image shows a clear walkway along the side of a house with enough space for scaffolding setup, no obstructions or issues present.",
+      "obsId": "b380a99172cbc84f"
+    },
+    {
+      "id": "p35",
+      "title": "Cabinet door open, grey box closed",
+      "handSlot": "box",
+      "slot": "cabinet",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "An open meter cabinet with an electricity meter and circuit breakers inside.",
+      "reading": null,
+      "confidence": 1,
+      "reasoning": "The image clearly shows an open meter cabinet with visible electrical components and no obstructions or issues.",
+      "obsId": "28e914061d752ad4"
+    },
+    {
+      "id": "p36",
+      "title": "Side fence and lawn",
+      "handSlot": "scaffold",
+      "slot": "other",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "A side yard or garden area between two fences and houses, with grass and some garden tools or materials on the ground.",
+      "reading": null,
+      "confidence": 1,
+      "reasoning": "The photo shows a grassy area beside a house with no visible roof, meter cabinet, or other relevant equipment for classification.",
+      "obsId": "1842300f1a19846e"
+    }
+  ]
+}

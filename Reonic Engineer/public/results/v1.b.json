@@ -1,0 +1,896 @@
+{
+  "visitId": "v1",
+  "model": "openai:gpt-4.1-mini",
+  "pipeline": "pipeline:v1-separate-steps",
+  "ranAt": "2026-12-12T00:36:17.332Z",
+  "totalMs": 37772,
+  "traceId": "1a92b0f01789395a4198c2992c5950f4",
+  "gens": [
+    {
+      "name": "extract_chunk_1",
+      "from": 3.2,
+      "to": 534.07,
+      "model": "openai:gpt-4.1-mini",
+      "inputTokens": 3185,
+      "outputTokens": 439,
+      "ms": 7923,
+      "facts": 5
+    },
+    {
+      "name": "extract_chunk_2",
+      "from": 545.06,
+      "to": 1265.95,
+      "model": "openai:gpt-4.1-mini",
+      "inputTokens": 3183,
+      "outputTokens": 1096,
+      "ms": 15500,
+      "facts": 14
+    },
+    {
+      "name": "extract_chunk_3",
+      "from": 1269.96,
+      "to": 1743.46,
+      "model": "openai:gpt-4.1-mini",
+      "inputTokens": 3099,
+      "outputTokens": 535,
+      "ms": 8733,
+      "facts": 6
+    },
+    {
+      "name": "judge_call",
+      "from": 0,
+      "to": 0,
+      "model": "openai:gpt-4.1-mini",
+      "inputTokens": 580,
+      "outputTokens": 329,
+      "ms": 0,
+      "facts": 13
+    }
+  ],
+  "decisions": {
+    "ownership": {
+      "result": "Owner and primary residence",
+      "rule": "Several statements: the latest clear statement wins.",
+      "candidates": [
+        {
+          "value": "Owner and primary residence",
+          "speaker": "Speaker 2",
+          "t": 55.05,
+          "certainty": "stated"
+        },
+        {
+          "value": "Owner and primary residence",
+          "speaker": "Speaker 2",
+          "t": 727.98,
+          "certainty": "stated"
+        },
+        {
+          "value": "Owner and primary residence",
+          "speaker": "Speaker 2",
+          "t": 1670.2,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "existing_pv": {
+      "result": "No",
+      "rule": "Several statements: the consultant's latest clear statement wins.",
+      "candidates": [
+        {
+          "value": "No",
+          "speaker": "Speaker 2",
+          "t": 119.33,
+          "certainty": "stated"
+        },
+        {
+          "value": "No",
+          "speaker": "Speaker 1",
+          "t": 1322.1,
+          "certainty": "stated"
+        },
+        {
+          "value": "No",
+          "speaker": "Speaker 2",
+          "t": 1326.8,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "tile": {
+      "result": "Frankfurt pan tile",
+      "rule": "Several statements: the consultant's latest clear statement wins.",
+      "candidates": [
+        {
+          "value": "Other",
+          "speaker": "Speaker 2",
+          "t": 378.29,
+          "certainty": "stated"
+        },
+        {
+          "value": "Frankfurt pan tile",
+          "speaker": "Speaker 1",
+          "t": 1174.9,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "pitch_deg": {
+      "result": "28",
+      "rule": "Several statements: the consultant's latest clear statement wins.",
+      "candidates": [
+        {
+          "value": "Not stated",
+          "speaker": "Speaker 2",
+          "t": 378.29,
+          "certainty": "hedged"
+        },
+        {
+          "value": "28",
+          "speaker": "Speaker 1",
+          "t": 1164.67,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "cabinet_replacement": {
+      "result": "Yes",
+      "rule": "Several statements: the consultant's latest clear statement wins.",
+      "candidates": [
+        {
+          "value": "Not stated",
+          "speaker": "Speaker 1",
+          "t": 534.07,
+          "certainty": "deferred"
+        },
+        {
+          "value": "Yes",
+          "speaker": "Speaker 1",
+          "t": 792.91,
+          "certainty": "stated"
+        },
+        {
+          "value": "Yes",
+          "speaker": "Speaker 1",
+          "t": 1455.7,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "active_meters": {
+      "result": "2",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "2",
+          "speaker": "Speaker 1",
+          "t": 747.81,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "meters_merge": {
+      "result": "Yes",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "Yes",
+          "speaker": "Speaker 1",
+          "t": 747.81,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "meter_number": {
+      "result": "1EMH0015882306",
+      "rule": "Several statements: the consultant's latest clear statement wins.",
+      "candidates": [
+        {
+          "value": "1ESY1161204937",
+          "speaker": "Speaker 1",
+          "t": 756.07,
+          "certainty": "stated"
+        },
+        {
+          "value": "1EMH0015882306",
+          "speaker": "Speaker 1",
+          "t": 780.86,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "reading_1_8_0": {
+      "result": "37906",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "37906",
+          "speaker": "Speaker 1",
+          "t": 762.81,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "reading_2_8_0": {
+      "result": "0",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "0",
+          "speaker": "Speaker 1",
+          "t": 776.08,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "module_14a": {
+      "result": "Module 1",
+      "rule": "Several statements: the consultant's latest clear statement wins.",
+      "candidates": [
+        {
+          "value": "Module 1",
+          "speaker": "Speaker 1",
+          "t": 831.34,
+          "certainty": "stated"
+        },
+        {
+          "value": "Module 1",
+          "speaker": "Speaker 2",
+          "t": 849.18,
+          "certainty": "stated"
+        },
+        {
+          "value": "Module 1",
+          "speaker": "Speaker 1",
+          "t": 1290.78,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "cabinet_number": {
+      "result": "Not provided",
+      "rule": "Rejected: the quote is not about a label on the cabinet, so it is not a cabinet number.",
+      "candidates": [
+        {
+          "value": "3",
+          "speaker": "Speaker 2",
+          "t": 716.14,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "scaffolding_possible": {
+      "result": "Yes",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "Yes",
+          "speaker": "Speaker 1",
+          "t": 984.5,
+          "certainty": "stated"
+        }
+      ]
+    },
+    "power_of_attorney": {
+      "result": "Yes",
+      "rule": "Only one statement.",
+      "candidates": [
+        {
+          "value": "Yes",
+          "speaker": "Speaker 1",
+          "t": 1723.61,
+          "certainty": "stated"
+        }
+      ]
+    }
+  },
+  "rawFacts": [
+    {
+      "field": "ownership",
+      "value": "Owner and primary residence",
+      "speaker": "Speaker 2",
+      "timeSeconds": 55.05,
+      "quote": "Honestly, as soon as possible. The old boiler is really struggling.",
+      "certainty": "stated",
+      "reasoning": "The homeowner speaks about the old boiler struggling and readiness to install, indicating ownership and primary residence.",
+      "confidence": 0.9,
+      "obsId": "5907f95dcf301382",
+      "chunk": "extract_chunk_1"
+    },
+    {
+      "field": "existing_pv",
+      "value": "No",
+      "speaker": "Speaker 2",
+      "timeSeconds": 119.33,
+      "quote": "Well, I actually thought it would be smarter to do the hot water with, um, not photovoltaics, the other one. Solar thermal.",
+      "certainty": "stated",
+      "reasoning": "The homeowner explicitly says they are thinking about solar thermal, not photovoltaics, implying no existing PV.",
+      "confidence": 0.9,
+      "obsId": "5907f95dcf301382",
+      "chunk": "extract_chunk_1"
+    },
+    {
+      "field": "tile",
+      "value": "Other",
+      "speaker": "Speaker 2",
+      "timeSeconds": 378.29,
+      "quote": "It's a timber roof, insulation on top of the rafters. Fourteen or sixteen centimetres, something like that. We did that when we bought the place, redid the whole roof.",
+      "certainty": "stated",
+      "reasoning": "The roof is timber with insulation on top of rafters, which is not a standard tile type listed, so 'Other' is appropriate.",
+      "confidence": 0.9,
+      "obsId": "5907f95dcf301382",
+      "chunk": "extract_chunk_1"
+    },
+    {
+      "field": "pitch_deg",
+      "value": "Not stated",
+      "speaker": "Speaker 2",
+      "timeSeconds": 378.29,
+      "quote": "It's a timber roof, insulation on top of the rafters. Fourteen or sixteen centimetres, something like that. We did that when we bought the place, redid the whole roof.",
+      "certainty": "hedged",
+      "reasoning": "No explicit pitch degree is given, only insulation thickness and roof type.",
+      "confidence": 0.5,
+      "obsId": "5907f95dcf301382",
+      "chunk": "extract_chunk_1"
+    },
+    {
+      "field": "cabinet_replacement",
+      "value": "Not stated",
+      "speaker": "Speaker 1",
+      "timeSeconds": 534.07,
+      "quote": "So, this is the old boiler. Let me get a picture of the whole thing.",
+      "certainty": "deferred",
+      "reasoning": "No mention of cabinet replacement; the consultant is just photographing the boiler, so decision deferred.",
+      "confidence": 0.5,
+      "obsId": "5907f95dcf301382",
+      "chunk": "extract_chunk_1"
+    },
+    {
+      "field": "cabinet_replacement",
+      "value": "Yes",
+      "speaker": "Speaker 1",
+      "timeSeconds": 792.91,
+      "quote": "Honestly, this whole cabinet has to go. No room for the PV, old fuses, it won't get past the grid operator. We'd put in a completely new meter cabinet.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 plainly states the whole cabinet has to be replaced due to no room for PV and old fuses.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "active_meters",
+      "value": "2",
+      "speaker": "Speaker 1",
+      "timeSeconds": 747.81,
+      "quote": "Okay, so two active meters. Then we'd merge those into one.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 confirms there are two active meters and plans to merge them into one.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "meters_merge",
+      "value": "Yes",
+      "speaker": "Speaker 1",
+      "timeSeconds": 747.81,
+      "quote": "Okay, so two active meters. Then we'd merge those into one.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 explicitly says the two active meters would be merged into one.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "meter_number",
+      "value": "1ESY1161204937",
+      "speaker": "Speaker 1",
+      "timeSeconds": 756.07,
+      "quote": "One E S Y, one one six one, two zero four nine three seven.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 reads out the meter number exactly as given.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "reading_1_8_0",
+      "value": "37906",
+      "speaker": "Speaker 1",
+      "timeSeconds": 762.81,
+      "quote": "Display says one point eight point zero, thirty-seven thousand nine hundred six.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 reads the meter reading as 37906 for reading 1.8.0.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "reading_2_8_0",
+      "value": "0",
+      "speaker": "Speaker 1",
+      "timeSeconds": 776.08,
+      "quote": "No two point eight point zero, obviously, nothing fed in yet.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states there is no reading for 2.8.0, meaning zero feed-in yet.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "meter_number",
+      "value": "1EMH0015882306",
+      "speaker": "Speaker 1",
+      "timeSeconds": 780.86,
+      "quote": "One E M H, zero zero one five, eight eight two three zero six.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 reads out the attic meter number exactly as given.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "module_14a",
+      "value": "Module 1",
+      "speaker": "Speaker 1",
+      "timeSeconds": 831.34,
+      "quote": "With a heat pump you get reduced grid fees, that's paragraph fourteen a. Two options. Module one is a flat discount on the bill, module two is a reduced rate, but that needs its own meter.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 explains the two options for module 14a and the homeowner chooses module one.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "module_14a",
+      "value": "Module 1",
+      "speaker": "Speaker 2",
+      "timeSeconds": 849.18,
+      "quote": "Then module one. I don't want yet another meter in there.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 explicitly chooses module one to avoid another meter.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "cabinet_number",
+      "value": "3",
+      "speaker": "Speaker 2",
+      "timeSeconds": 716.14,
+      "quote": "That's why there are three meter slots.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 states the cabinet has three meter slots, indicating cabinet number 3.",
+      "confidence": 0.7,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "ownership",
+      "value": "Owner and primary residence",
+      "speaker": "Speaker 2",
+      "timeSeconds": 727.98,
+      "quote": "Yes. Just us.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 confirms the house is now a single-family home occupied by them, implying owner and primary residence.",
+      "confidence": 0.8,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "tile",
+      "value": "Frankfurt pan tile",
+      "speaker": "Speaker 1",
+      "timeSeconds": 1174.9,
+      "quote": "No, those aren't beaver tails. Beaver tails are the flat ones with the round end. These are concrete, Frankfurt pan tiles. Very common, easy to work with.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 clearly identifies the tiles as Frankfurt pan tiles, not beaver tails.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "pitch_deg",
+      "value": "28",
+      "speaker": "Speaker 1",
+      "timeSeconds": 1164.67,
+      "quote": "The drone says twenty-eight degrees. So a bit steeper than I thought. Fine either way.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states the roof pitch is 28 degrees as measured by the drone.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "scaffolding_possible",
+      "value": "Yes",
+      "speaker": "Speaker 1",
+      "timeSeconds": 984.5,
+      "quote": "If we do PV, the scaffolding goes along the eaves. This side and the other side.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states scaffolding is possible along the eaves on both sides for PV installation.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2"
+    },
+    {
+      "field": "existing_pv",
+      "value": "No",
+      "speaker": "Speaker 1",
+      "timeSeconds": 1322.1,
+      "quote": "Oh, okay. So nothing on this roof yet? No balcony module either?",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 explicitly asks if there is nothing on the roof yet, and Speaker 2 confirms no PV here, only at the company.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3"
+    },
+    {
+      "field": "existing_pv",
+      "value": "No",
+      "speaker": "Speaker 2",
+      "timeSeconds": 1326.8,
+      "quote": "No, nothing here. Only at the company.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 confirms no PV on this roof, only at the company.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3"
+    },
+    {
+      "field": "module_14a",
+      "value": "Module 1",
+      "speaker": "Speaker 1",
+      "timeSeconds": 1290.78,
+      "quote": "On the roof we get twenty-four modules, four hundred fifty watts each, that's ten point eight kilowatt peak. East and west.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states the modules planned are 24 modules of 450 watts each, totaling 10.8 kWp, which corresponds to Module 1 as the first module option.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3"
+    },
+    {
+      "field": "cabinet_replacement",
+      "value": "Yes",
+      "speaker": "Speaker 1",
+      "timeSeconds": 1455.7,
+      "quote": "Plus the meter cabinet, thirty-five hundred, plus the seven fifteen for the low tank. And the PV with the battery and the scaffolding is twenty-two five.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 includes the meter cabinet cost in the quote, implying a cabinet replacement is planned.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3"
+    },
+    {
+      "field": "ownership",
+      "value": "Owner and primary residence",
+      "speaker": "Speaker 2",
+      "timeSeconds": 1670.2,
+      "quote": "Right. We have a rented house as well, four units, old oil heating.",
+      "certainty": "stated",
+      "reasoning": "Speaker 2 distinguishes the current house from a rented house, implying this house is owned and primary residence.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3"
+    },
+    {
+      "field": "power_of_attorney",
+      "value": "Yes",
+      "speaker": "Speaker 1",
+      "timeSeconds": 1723.61,
+      "quote": "And there's a power of attorney for the grid operator, with your bank details on it. I'll send that with the offer, you fill it in and send it back.",
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states there is a power of attorney for the grid operator which will be sent with the offer for completion and return.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3"
+    }
+  ],
+  "summaries": {
+    "ingest": "Read 324 transcript segments (29 min).",
+    "transcript_extract": "The model read the conversation in 3 parts and pulled out 25 statements about the roof and meter cabinet.",
+    "cross_check": "Compared statements per field and applied the rules: consultant over homeowner, later correction wins, \"decided later\" is not an answer.",
+    "checklist_fill": "13 fields filled with a quote, 0 decided later, 4 left empty.",
+    "judge": "A second check: 10 of 13 quotes clearly support their answer.",
+    "score": "Checked every filled answer for evidence and compared key fields with the known ground truth.",
+    "handoff": "Blocked: cabinet_number missing."
+  },
+  "speakers": {
+    "Speaker 1": "Speaker 1",
+    "Speaker 2": "Speaker 2",
+    "Speaker 3": "Speaker 3"
+  },
+  "traceUrl": "https://cloud.langfuse.com/trace/1a92b0f01789395a4198c2992c5950f4",
+  "steps": [
+    {
+      "name": "ingest",
+      "ms": 21
+    },
+    {
+      "name": "transcript_extract",
+      "ms": 32173
+    },
+    {
+      "name": "cross_check",
+      "ms": 2
+    },
+    {
+      "name": "checklist_fill",
+      "ms": 2
+    },
+    {
+      "name": "judge",
+      "ms": 5518
+    },
+    {
+      "name": "score",
+      "ms": 1
+    },
+    {
+      "name": "handoff",
+      "ms": 0
+    }
+  ],
+  "scores": {
+    "evidence_exists": 1,
+    "invented_value_rate": 0,
+    "field_exact_match": 1,
+    "judge_support_rate": 0.7692307692307693,
+    "agent_confidence_avg": 0.9000000000000002,
+    "missing_count": 4,
+    "deferred_count": 0
+  },
+  "checks": {
+    "tile": true,
+    "pitch": true,
+    "replace": true,
+    "meters": true
+  },
+  "checkDetail": [
+    {
+      "field": "Tile type",
+      "expected": "Frankfurt pan tile",
+      "got": "Frankfurt pan tile",
+      "ok": true
+    },
+    {
+      "field": "Roof pitch",
+      "expected": "28°",
+      "got": "28°",
+      "ok": true
+    },
+    {
+      "field": "Cabinet replacement",
+      "expected": "Yes",
+      "got": "Yes",
+      "ok": true
+    },
+    {
+      "field": "Active meters",
+      "expected": "2",
+      "got": "2",
+      "ok": true
+    }
+  ],
+  "readiness": "blocked",
+  "blockers": [
+    "cabinet_number"
+  ],
+  "facts": {
+    "tile": {
+      "status": "filled",
+      "value": "Frankfurt pan tile",
+      "quote": "No, those aren't beaver tails. Beaver tails are the flat ones with the round end. These are concrete, Frankfurt pan tiles. Very common, easy to work with.",
+      "t": 1174.9,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 clearly identifies the tiles as Frankfurt pan tiles, not beaver tails.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote explicitly states these are Frankfurt pan tiles."
+      }
+    },
+    "pitch_deg": {
+      "status": "filled",
+      "value": "28",
+      "quote": "The drone says twenty-eight degrees. So a bit steeper than I thought. Fine either way.",
+      "t": 1164.67,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states the roof pitch is 28 degrees as measured by the drone.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote clearly states the pitch is twenty-eight degrees."
+      }
+    },
+    "cabinet_replacement": {
+      "status": "filled",
+      "value": "Yes",
+      "quote": "Plus the meter cabinet, thirty-five hundred, plus the seven fifteen for the low tank. And the PV with the battery and the scaffolding is twenty-two five.",
+      "t": 1455.7,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 includes the meter cabinet cost in the quote, implying a cabinet replacement is planned.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3",
+      "judge": {
+        "supports": false,
+        "reason": "Quote mentions meter cabinet cost but does not confirm replacement."
+      }
+    },
+    "cabinet_number": {
+      "status": "missing",
+      "value": null,
+      "judge": null
+    },
+    "meter_number": {
+      "status": "filled",
+      "value": "1EMH0015882306",
+      "quote": "One E M H, zero zero one five, eight eight two three zero six.",
+      "t": 780.86,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 reads out the attic meter number exactly as given.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote clearly states the meter number."
+      }
+    },
+    "reading_1_8_0": {
+      "status": "filled",
+      "value": "37906",
+      "quote": "Display says one point eight point zero, thirty-seven thousand nine hundred six.",
+      "t": 762.81,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 reads the meter reading as 37906 for reading 1.8.0.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote clearly states reading 1.8.0 is 37906."
+      }
+    },
+    "reading_2_8_0": {
+      "status": "filled",
+      "value": "0",
+      "quote": "No two point eight point zero, obviously, nothing fed in yet.",
+      "t": 776.08,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states there is no reading for 2.8.0, meaning zero feed-in yet.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote clearly states reading 2.8.0 is zero."
+      }
+    },
+    "active_meters": {
+      "status": "filled",
+      "value": "2",
+      "quote": "Okay, so two active meters. Then we'd merge those into one.",
+      "t": 747.81,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 confirms there are two active meters and plans to merge them into one.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote explicitly states there are two active meters."
+      }
+    },
+    "meters_merge": {
+      "status": "filled",
+      "value": "Yes",
+      "quote": "Okay, so two active meters. Then we'd merge those into one.",
+      "t": 747.81,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 explicitly says the two active meters would be merged into one.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote explicitly states meters will be merged into one."
+      }
+    },
+    "meter_change": {
+      "status": "missing",
+      "value": null,
+      "judge": null
+    },
+    "module_14a": {
+      "status": "filled",
+      "value": "Module 1",
+      "quote": "On the roof we get twenty-four modules, four hundred fifty watts each, that's ten point eight kilowatt peak. East and west.",
+      "t": 1290.78,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states the modules planned are 24 modules of 450 watts each, totaling 10.8 kWp, which corresponds to Module 1 as the first module option.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3",
+      "judge": {
+        "supports": false,
+        "reason": "Quote mentions 24 modules but does not specify module 14a or Module 1."
+      }
+    },
+    "control_box": {
+      "status": "missing",
+      "value": null,
+      "judge": null
+    },
+    "existing_pv": {
+      "status": "filled",
+      "value": "No",
+      "quote": "Oh, okay. So nothing on this roof yet? No balcony module either?",
+      "t": 1322.1,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 explicitly asks if there is nothing on the roof yet, and Speaker 2 confirms no PV here, only at the company.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3",
+      "judge": {
+        "supports": true,
+        "reason": "Quote confirms no existing PV on the roof."
+      }
+    },
+    "heritage_listed": {
+      "status": "missing",
+      "value": null,
+      "judge": null
+    },
+    "ownership": {
+      "status": "filled",
+      "value": "Owner and primary residence",
+      "quote": "Right. We have a rented house as well, four units, old oil heating.",
+      "t": 1670.2,
+      "certainty": "stated",
+      "reasoning": "Speaker 2 distinguishes the current house from a rented house, implying this house is owned and primary residence.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3",
+      "judge": {
+        "supports": false,
+        "reason": "Quote mentions a rented house, not owner and primary residence."
+      }
+    },
+    "scaffolding_possible": {
+      "status": "filled",
+      "value": "Yes",
+      "quote": "If we do PV, the scaffolding goes along the eaves. This side and the other side.",
+      "t": 984.5,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states scaffolding is possible along the eaves on both sides for PV installation.",
+      "confidence": 0.9,
+      "obsId": "724fd8b5adbeb870",
+      "chunk": "extract_chunk_2",
+      "judge": {
+        "supports": true,
+        "reason": "Quote confirms scaffolding goes along the eaves if PV is done."
+      }
+    },
+    "power_of_attorney": {
+      "status": "filled",
+      "value": "Yes",
+      "quote": "And there's a power of attorney for the grid operator, with your bank details on it. I'll send that with the offer, you fill it in and send it back.",
+      "t": 1723.61,
+      "certainty": "stated",
+      "reasoning": "Speaker 1 states there is a power of attorney for the grid operator which will be sent with the offer for completion and return.",
+      "confidence": 0.9,
+      "obsId": "9a31e11db700e928",
+      "chunk": "extract_chunk_3",
+      "judge": {
+        "supports": true,
+        "reason": "Quote confirms power of attorney exists and will be sent."
+      }
+    }
+  },
+  "variant": "b"
+}

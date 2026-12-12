@@ -1,0 +1,99 @@
+{
+  "visitId": "v3",
+  "model": "openai:gpt-4.1-mini",
+  "ranAt": "2026-12-12T00:36:56.307Z",
+  "traceId": "ca96cc237b359154bff0f81c3bd269fe",
+  "traceUrl": "https://cloud.langfuse.com/trace/ca96cc237b359154bff0f81c3bd269fe",
+  "photos": [
+    {
+      "id": "p01",
+      "title": "Old cabinet, porcelain fuses",
+      "handSlot": "cabinet",
+      "slot": "box",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "An open metal service connection box mounted on a white brick wall containing an old-style electricity meter and four large fuse holders with wires neatly arranged inside.",
+      "reading": "00013",
+      "confidence": 0.9,
+      "reasoning": "The photo clearly shows a service connection box with an electricity meter and fuses, and the meter reading is visible and legible.",
+      "obsId": "e83afed8a8b1d4f6"
+    },
+    {
+      "id": "p10",
+      "title": "Digital display 1.8.0 = 48312.7 kWh",
+      "handSlot": "m180",
+      "slot": "m180",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "Electric meter display showing 1.8.0 and reading 48312.7 kWh",
+      "reading": "48312.7",
+      "confidence": 1,
+      "reasoning": "The meter display clearly shows the 1.8.0 reading with digits 48312.7 kWh, with no obstructions or glare.",
+      "obsId": "97e267ae5ec452c3"
+    },
+    {
+      "id": "p13",
+      "title": "Spinning-disc meter, reading 27519.4",
+      "handSlot": "m180",
+      "slot": "m180",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "An electricity meter showing the reading 27519.4 kWh with a spinning disc and some fuses to the right.",
+      "reading": "27519.4",
+      "confidence": 0.95,
+      "reasoning": "The photo clearly shows a meter with a visible 1.8.0 reading of 27519.4 kWh, no obstructions or glare.",
+      "obsId": "c1723210cc093aa7"
+    },
+    {
+      "id": "p21",
+      "title": "Red clay pantile roof, rear view",
+      "handSlot": "cover",
+      "slot": "cover",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "A house with a tiled roof that could be used for PV installation.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The photo shows a clear view of a roof face with tiles, suitable for photovoltaic panel installation, with no obstructions or glare.",
+      "obsId": "3e42b5580e4ea500"
+    },
+    {
+      "id": "p31",
+      "title": "Red clay tiles seen from window",
+      "handSlot": "tile",
+      "slot": "tile",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "Close-up of old, round roof tiles with some moss and dirt between them, viewed through a window frame.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The image clearly shows a close-up of roof tiles, with no obstructions or glare, making it usable for tile inspection.",
+      "obsId": "6773693c68c21801"
+    },
+    {
+      "id": "p39",
+      "title": "Digital display 1.8.0 = 48312.7 kWh",
+      "handSlot": "m180",
+      "slot": "m180",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "Digital electricity meter display showing 1.8.0 and a reading of 48312.7 kWh with a red indicator light on the right.",
+      "reading": "48312.7",
+      "confidence": 0.95,
+      "reasoning": "The meter display clearly shows the 1.8.0 reading and the digits are fully visible without obstruction or glare.",
+      "obsId": "e9b5ded7441d9317"
+    }
+  ]
+}

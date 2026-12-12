@@ -1,0 +1,74 @@
+[
+  {
+    "visitId": "a971faace8",
+    "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+    "verdict": "accepted",
+    "humanValue": "",
+    "reason": "",
+    "agent": "electrical",
+    "at": "2026-12-12T12:05:40.793Z"
+  },
+  {
+    "visitId": "8783624ecd",
+    "itemId": "bbb6898c-dffd-44d9-8e06-a42e5643d9de",
+    "verdict": "corrected",
+    "humanValue": "Yes",
+    "reason": "",
+    "agent": "electrical",
+    "at": "2026-12-12T12:07:24.130Z"
+  },
+  {
+    "visitId": "8783624ecd",
+    "itemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+    "verdict": "rejected",
+    "humanValue": "",
+    "reason": "",
+    "agent": "electrical",
+    "at": "2026-12-12T12:07:24.575Z"
+  },
+  {
+    "visitId": "8783624ecd",
+    "itemId": "02312763-1094-45f4-89a8-7df62a843f2e",
+    "verdict": "corrected",
+    "humanValue": "99887766",
+    "reason": "",
+    "agent": "electrical",
+    "at": "2026-12-12T12:07:24.972Z"
+  },
+  {
+    "visitId": "8783624ecd",
+    "itemId": "c72e7218-9c14-4299-84a9-f85a80aee8dc",
+    "verdict": "accepted",
+    "humanValue": "",
+    "reason": "",
+    "agent": "user",
+    "at": "2026-12-12T12:09:38.318Z"
+  },
+  {
+    "visitId": "8783624ecd",
+    "itemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+    "verdict": "accepted",
+    "humanValue": "",
+    "reason": "",
+    "agent": "electrical",
+    "at": "2026-12-12T12:09:43.609Z"
+  },
+  {
+    "visitId": "8783624ecd",
+    "itemId": "148134d0-069e-402e-8098-3799af32c279",
+    "verdict": "accepted",
+    "humanValue": "",
+    "reason": "",
+    "agent": "electrical",
+    "at": "2026-12-12T12:11:40.851Z"
+  },
+  {
+    "visitId": "362978123a",
+    "itemId": "bbb6898c-dffd-44d9-8e06-a42e5643d9de",
+    "verdict": "rejected",
+    "humanValue": "",
+    "reason": "",
+    "agent": "electrical",
+    "at": "2026-12-12T13:06:27.092Z"
+  }
+]

@@ -1,0 +1,108 @@
+{
+  "362978123a": {
+    "at": "2026-12-12T14:50:51.639Z",
+    "model": "openai:gpt-4.1-mini",
+    "results": {
+      "b5e75f13-f2fc-4213-8877-e749616d3f8e": {
+        "value": "\"Yes\"",
+        "supports": true,
+        "reason": "The quote clearly states the customer wants the car to charge when the sun shines, indicating a desire for smart energy management.",
+        "agent": "voice",
+        "title": "Does the customer want smart energy management?"
+      },
+      "9e6950c6-70b7-4121-acb7-f4a348826585": {
+        "value": "\"In 2-3 months\"",
+        "supports": true,
+        "reason": "The quote explicitly states 'In zwei bis drei Monaten wäre ideal,' which translates to 'In two to three months would be ideal,' directly supporting the answer.",
+        "agent": "voice",
+        "title": "When should the project be carried out?"
+      },
+      "6c27d96c-a094-4a04-a792-66b929c22029": {
+        "value": "\"7-10 kWp\"",
+        "supports": true,
+        "reason": "The quote explicitly states 'zwischen sieben und zehn kWp', which matches the answer '7-10 kWp'.",
+        "agent": "voice",
+        "title": "Desired system size in kWp"
+      },
+      "b9ff8b42-c19f-4c29-977e-0a5eaaf41984": {
+        "value": "\"Yes\"",
+        "supports": true,
+        "reason": "The quote clearly states that they received an offer from an installer last week, which supports the answer 'Yes' to the question about a competing offer.",
+        "agent": "voice",
+        "title": "Competing offer received?"
+      },
+      "3a610b58-00e9-4a9f-8250-dfde30075803": {
+        "value": "\"Battery storage\"",
+        "supports": true,
+        "reason": "The quote explicitly states the customer wants a battery storage ('Speicher').",
+        "agent": "voice",
+        "title": "Other customer wishes"
+      },
+      "f2e029d6-2700-460b-b79b-1c1789c52e39": {
+        "value": "\"Owner and primary residence\"",
+        "supports": true,
+        "reason": "The quote clearly states that it is their house and they have lived there since 1998, indicating ownership and primary residence.",
+        "agent": "voice",
+        "title": "Ownership"
+      },
+      "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a": {
+        "value": "[\"Instantaneous water heater\"]",
+        "supports": true,
+        "reason": "The quote explicitly mentions a small instantaneous water heater under the kitchen sink, directly supporting the answer.",
+        "agent": "voice",
+        "title": "How is hot water supplied?"
+      },
+      "9b1143a1-f60c-4c6a-8344-c20a9f6817ee": {
+        "value": "{\"fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5\":[\"syn_cabinet_old_metal_no_rcd.jpg\"]}",
+        "supports": true,
+        "reason": "The attached photo clearly shows the meter cabinet as requested in the question.",
+        "agent": "electrical",
+        "title": "Photos of the meter cabinet"
+      },
+      "0c08e347-ba0f-481b-875a-622e45450818": {
+        "value": "\"No\"",
+        "supports": true,
+        "reason": "The quote clearly states 'No, nothing at all,' directly supporting the answer that there is no existing PV system.",
+        "agent": "voice",
+        "title": "Existing PV system (incl. balcony solar)"
+      },
+      "aeea755f-d220-41f8-9175-f22d35fbc349": {
+        "value": "\"Small instantaneous water heater under the kitchen sink; Bathroom hot water is supplied by a boiler\"",
+        "supports": true,
+        "reason": "The quotes explicitly mention a small instantaneous water heater under the kitchen sink and a boiler in the bathroom, directly supporting the answer.",
+        "agent": "voice",
+        "title": "More information about the hot water"
+      },
+      "1de0a7b5-efbc-484b-8b99-b7894753754a": {
+        "value": "\"No\"",
+        "supports": true,
+        "reason": "The quote explicitly states there are no solar collectors for hot water and the roof is completely free, clearly supporting the answer that there is no solar thermal system.",
+        "agent": "voice",
+        "title": "Is there a solar thermal system?"
+      },
+      "bbb6898c-dffd-44d9-8e06-a42e5643d9de": {
+        "value": "\"No\"",
+        "supports": true,
+        "reason": "The photo shows a single old-style meter, indicating there is only one meter present, so no merging of multiple meters is needed.",
+        "agent": "electrical",
+        "title": "Meters need merging?"
+      },
+      "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287": {
+        "value": "{\"d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0\":[\"syn_hak_3x63_readable.jpg\"]}",
+        "supports": true,
+        "reason": "The attached photo clearly shows a service connection box with three fuses labeled 63 A, matching the description in the answer.",
+        "agent": "electrical",
+        "title": "Photo of the service connection box"
+      },
+      "c72e7218-9c14-4299-84a9-f85a80aee8dc": {
+        "value": "\"Yes\"",
+        "supports": true,
+        "reason": "The photos show an old-style metal cabinet and a Ferraris type meter, which are typically outdated and often require replacement to meet modern standards.",
+        "agent": "electrical",
+        "title": "Meter change needed?"
+      }
+    },
+    "skipped": 7,
+    "failed": 0
+  }
+}

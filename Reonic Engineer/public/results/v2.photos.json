@@ -1,0 +1,129 @@
+{
+  "visitId": "v2",
+  "model": "openai:gpt-4.1-mini",
+  "ranAt": "2026-12-12T00:36:59.494Z",
+  "traceId": "c1c94c119079f587ad13a5f9133ae65c",
+  "traceUrl": "https://cloud.langfuse.com/trace/c1c94c119079f587ad13a5f9133ae65c",
+  "photos": [
+    {
+      "id": "p12",
+      "title": "Flat gravel roof, stitched panorama",
+      "handSlot": "tray",
+      "slot": "nocover",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "Flat roof with gravel and a vent pipe, surrounded by a low parapet wall, with a hatch on the right side and a ladder leading up to the roof.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The roof is flat and covered with gravel, typical of a flat roof that should remain uncovered, not suitable for PV installation.",
+      "obsId": "22037138542d98ca"
+    },
+    {
+      "id": "p26",
+      "title": "Service box labelled 3 x 35 A",
+      "handSlot": "box",
+      "slot": "box",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "An electrical service connection box with three circuit breakers labeled 3 x 35 A and multiple cables connected.",
+      "reading": "3 x 35 A",
+      "confidence": 0.95,
+      "reasoning": "The image clearly shows a service connection box with circuit breakers and a label indicating 3 x 35 A, with no obstructions or quality issues.",
+      "obsId": "daeaa759054b7f17"
+    },
+    {
+      "id": "p27",
+      "title": "Wallbox in garage",
+      "handSlot": "other",
+      "slot": "other",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "A garage interior with a car, an electric vehicle charging station mounted on the wall, some tires, and various tools and items.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The photo shows a garage space with a car and an EV charger, which is not a roof, meter cabinet, or meter reading, so it is classified as 'other'.",
+      "obsId": "3e764dc334e44a1f"
+    },
+    {
+      "id": "p30",
+      "title": "Solar thermal on west face",
+      "handSlot": "cover",
+      "slot": "cover",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "Two solar thermal panels mounted on a tiled roof face.",
+      "reading": null,
+      "confidence": 0.95,
+      "reasoning": "The image clearly shows a roof face with solar panels installed, suitable for PV placement, with no obstructions or issues.",
+      "obsId": "3a7293c40e40b065"
+    },
+    {
+      "id": "p38",
+      "title": "Dormer cheek with beaver tails",
+      "handSlot": "tile",
+      "slot": "tile",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "Close-up of roof tiles showing some moss and a cracked tile.",
+      "reading": null,
+      "confidence": 0.95,
+      "reasoning": "The image is a clear close-up of roof tiles with no obstructions or glare, suitable for tile inspection.",
+      "obsId": "094343562eb639b5"
+    },
+    {
+      "id": "p41",
+      "title": "Modern cabinet, free space visible",
+      "handSlot": "cabinet",
+      "slot": "box",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "An open electrical service connection box with circuit breakers and wiring inside, mounted on a concrete wall.",
+      "reading": null,
+      "confidence": 0.95,
+      "reasoning": "The image clearly shows an electrical service connection box with circuit breakers and wiring, with no obstructions or issues affecting usability.",
+      "obsId": "df7d9edd313062b0"
+    },
+    {
+      "id": "p43",
+      "title": "Main roof, Frankfurt pan tiles",
+      "handSlot": "cover",
+      "slot": "tile",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "Close-up view of roof tiles with a ladder at the bottom of the image.",
+      "reading": null,
+      "confidence": 0.95,
+      "reasoning": "The image clearly shows a close-up of roof tiles without any obstructions or glare, making it usable for tile inspection.",
+      "obsId": "0ecad57799a63d7d"
+    },
+    {
+      "id": "p45",
+      "title": "Frankfurt pan tile close-up",
+      "handSlot": "tile",
+      "slot": "tile",
+      "usable": true,
+      "issues": [
+        "none"
+      ],
+      "what_i_see": "Close-up of roof tiles showing their texture and condition with part of a ladder and gutter visible.",
+      "reading": null,
+      "confidence": 0.9,
+      "reasoning": "The image is a clear close-up of roof tiles with no obstructions or glare, suitable for tile classification.",
+      "obsId": "1314627783c569f5"
+    }
+  ]
+}
