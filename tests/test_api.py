@@ -77,3 +77,48 @@ def test_bulk_upload_of_demo_photos_keeps_their_labels():
     d = r.json()["batch_delta"]
     assert d["source"] == "photos_bulk" and d["photos"] == names and d["affected_item_ids"]
     assert any(i["value"] for i in _items(r.json(), "How is hot water supplied?"))
+
+
+def test_unified_address_roof3d_and_mia_flow():
+    """End-to-end check for Maps address pin, Roof 3D insights, voice notes, Mia Q/A, and project list."""
+    pid = c.post("/api/projects", json={"name": "Unified Demo", "mode": "offline"}).json()["id"]
+    assert any(p["id"] == pid for p in c.get("/api/projects").json())
+
+    # 1. Address pin triggers Maps/site_geo agent + dossier summary
+    addr = c.post(f"/api/projects/{pid}/address", json={"address": "Prinzregentenstraße 60, 81675 München"})
+    assert addr.status_code == 200, addr.text
+    aj = addr.json()
+    assert aj["batch_delta"]["source"] == "address"
+    assert aj["batch_delta"]["affected_item_ids"]
+    assert aj["site_dossier"]["roof_form"] == "Hip roof"
+
+    # 2. Roof close-up photo populates both Tile type and Roof 3D sub-insights
+    r = _ingest(pid, "img_n3dyrxn3dyrxn3dy.jpg")
+    ri = r["roof_insights"]
+    assert ri["tile_value"] == "Beaver tail"
+    assert ri["mossiness"]["value"] in ("Clean", "Light moss", "Heavy moss")
+    assert ri["roof_condition"]["value"] in ("Excellent", "Good", "Mediocre", "Poor")
+
+    # Confirming mossiness updates review_state cleanly, and dismissing clears AI result completely
+    rr = c.post(f"/api/projects/{pid}/roof/review", json={"field": "mossiness", "action": "confirm"}).json()
+    assert rr["roof_insights"]["mossiness"]["review_state"] == "confirmed_by_user"
+    rd = c.post(f"/api/projects/{pid}/roof/review", json={"field": "mossiness", "action": "dismiss"}).json()
+    assert rd["roof_insights"]["mossiness"]["value"] is None and rd["roof_insights"]["mossiness"]["review_state"] is None
+
+    tile_id = r["roof_insights"]["tile_item_id"]
+    td = c.post(f"/api/projects/{pid}/items/review", json={"action": "dismiss", "item_id": tile_id}).json()
+    tile_after = next(i for i in td["checklist"]["items"] if i["id"] == tile_id)
+    assert tile_after["value"] is None and tile_after["status"] == "missing" and tile_after["confidence"] == 0.0
+
+    # 3. Voice note & Mia flow work seamlessly in offline mode too
+    mia = c.get(f"/api/projects/{pid}/mia")
+    assert mia.status_code == 200 and mia.json()["questions"]
+    ans = c.post(
+        f"/api/projects/{pid}/mia/answer",
+        json={"question": mia.json()["questions"][0], "answer": "Owner-occupied"},
+    )
+    assert ans.status_code == 200 and ans.json()["voice_notes"]
+
+    # 4. Maps 3D viewer assets are reachable
+    assert c.get("/viewer3d.js").status_code == 200
+    assert c.get("/maps-viewer").status_code == 200

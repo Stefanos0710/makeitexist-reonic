@@ -27,6 +27,8 @@ export interface ChecklistRowProps {
   label: string;
   value?: string;
   placeholder?: string;
+  /** Low-confidence AI/Maps suggestion shown as a 1-tap pill when value is still unconfirmed */
+  suggestion?: string;
   status: ReviewStatus;
   confidence?: number;
   evidenceSummary?: string;
@@ -37,6 +39,7 @@ export interface ChecklistRowProps {
   editableValue?: boolean;
   conflictChoices?: [ConflictChoice, ConflictChoice];
   onConfirm?: () => void;
+  onDismiss?: () => void;
   onChangeValue?: (nextValue: string) => void;
   onResolveConflict?: (chosenValue: string) => void;
   className?: string;
@@ -65,6 +68,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
   label,
   value,
   placeholder,
+  suggestion,
   status,
   confidence,
   evidenceSummary,
@@ -73,6 +77,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
   editableValue = true,
   conflictChoices,
   onConfirm,
+  onDismiss,
   onChangeValue,
   onResolveConflict,
   className = "",
@@ -138,6 +143,17 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
         <div className="flex shrink-0 items-center gap-1.5">
           {typeof confidence === "number" && <ConfidenceChip confidence={confidence} />}
           <StatusBadge status={status} compact />
+          {onDismiss && status !== "missing" && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              title="Dismiss & clear AI result"
+              aria-label={`Dismiss AI result for ${label}`}
+              className="reonic-tactile inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border-2 border-[#C7D4F5] bg-white text-[#586A9C] hover:border-[#DC2626] hover:bg-[#FEE8E8] hover:text-[#DC2626]"
+            >
+              <X size={14} weight="bold" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -243,25 +259,25 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
           </div>
         ) : (
           /* Directly Tappable Value Box + Optional One-Tap Confirm Button */
-          <div className="flex items-stretch gap-2">
+          <div className="flex min-w-0 items-stretch gap-2">
             <button
               type="button"
               disabled={!canDirectEdit}
               onClick={startEdit}
-              className={`group flex min-h-11 flex-1 items-center justify-between gap-2.5 rounded-xl border-2 px-3 py-2 text-left transition ${
+              className={`group flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2.5 overflow-hidden rounded-xl border-2 px-3 py-2 text-left transition ${
                 canDirectEdit
                   ? "cursor-pointer border-[#C7D4F5] bg-white hover:border-[#071B71] hover:bg-[#F7F9FF]"
                   : "cursor-default border-[#DCE5FF] bg-white/80"
               }`}
             >
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 {inputKind === "date" && (
                   <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E6ECFF] text-[#071B71]">
                     <CalendarBlank size={16} weight="bold" />
                   </span>
                 )}
                 <span
-                  className={`truncate text-[15px] font-extrabold ${
+                  className={`line-clamp-2 min-w-0 break-words text-[14px] leading-snug font-extrabold ${
                     value ? "text-[#071B71]" : "font-bold text-[#7A8AB8]"
                   }`}
                 >
@@ -292,6 +308,20 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
               </Button>
             )}
           </div>
+        )}
+
+        {/* Low-confidence AI / Maps 1-tap suggestion chip when value is empty */}
+        {!editing && !value && suggestion && onChangeValue && status !== "conflict" && (
+          <button
+            type="button"
+            onClick={() => onChangeValue(suggestion)}
+            className="reonic-tactile mt-2 inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-xl border-2 border-[#D4920E] border-b-[3px] bg-[#FFF6DC] px-2.5 py-1 text-left text-xs font-extrabold text-[#071B71] hover:bg-[#FFEBB3] active:border-b-2"
+          >
+            <span className="shrink-0 rounded-md bg-[#FFC043] px-1.5 py-0.5 text-[10px]">
+              Use AI guess
+            </span>
+            <span className="truncate">{suggestion}</span>
+          </button>
         )}
       </div>
 

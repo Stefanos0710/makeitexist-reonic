@@ -1,55 +1,46 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CheckCircle, Copy, Check, FileCode } from "@phosphor-icons/react";
 import { Button, ReviewSheet, StatusBadge } from "../design-system";
-import type { ProjectVisit } from "../types/visit";
+import {
+  copilotApi,
+  toReviewStatus,
+  valueText,
+  type ProjectState,
+} from "../api/copilotApi";
 
 interface EngineerExportModalProps {
   open: boolean;
-  visit: ProjectVisit;
+  project: ProjectState;
   onClose: () => void;
 }
 
 export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
   open,
-  visit,
+  project,
   onClose,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [exportData, setExportData] = useState<Record<string, unknown> | null>(null);
 
-  const exportPayload = {
-    project_id: visit.id,
-    customer_name: visit.customerName,
-    address: visit.address,
-    status: visit.finished ? "ready_for_engineering" : "draft",
-    exterior_360_angles: visit.exteriorAngles,
-    electrical_notes: visit.electricalNotes,
-    checklist: visit.items.map((i) => ({
-      item_id: i.id,
-      section: i.sectionId,
-      value: i.value ?? null,
-      review_state: i.status,
-      confidence: i.confidence ?? null,
-    })),
-    flags: visit.flags.map((f) => ({
-      id: f.id,
-      title: f.title,
-      summary: f.summary,
-    })),
-  };
+  useEffect(() => {
+    if (!open) return;
+    copilotApi.exportProject(project.id).then(setExportData).catch(() => setExportData(null));
+  }, [open, project.id]);
 
-  const jsonText = JSON.stringify(exportPayload, null, 2);
+  const jsonText = JSON.stringify(exportData ?? { project: project.metadata, items: project.checklist.items }, null, 2);
+  const metrics = (exportData?.metrics as { filled?: number; human_verified_pct?: number; ai_estimated_pct?: number } | undefined) ?? {};
+  const filledItems = project.checklist.items.filter((i) => i.status !== "missing");
 
   return (
     <ReviewSheet
       open={open}
       eyebrow="Engineering Handover"
-      title={`${visit.customerName} — Completed Checklist`}
-      subtitle="Structured Reonic JSON ready for downstream PV / heat-pump engineering import."
+      title={`${project.metadata.name} — Reonic JSON`}
       onCompactToToast={onClose}
       footer={
         <div className="flex items-center justify-between gap-2">
           <Button variant="outline" size="md" onClick={onClose}>
-            Back to Checklist
+            Back
           </Button>
           <Button
             variant={copied ? "success" : "primary"}
@@ -73,43 +64,41 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
           <CheckCircle size={24} weight="bold" className="text-[#16A34A]" />
           <div>
             <p className="text-sm font-extrabold text-[#117A37]">
-              All required checklist sections verified
+              {project.finished ? "Project Approved & Complete" : "Draft Handover Ready"}
             </p>
             <p className="text-xs font-semibold text-[#166534]">
-              {visit.items.filter((i) => i.status === "human_confirmed").length} human-confirmed ·{" "}
-              {visit.items.filter((i) => i.status === "ai_preliminary").length} AI-preliminary
+              {metrics.filled ?? filledItems.length} filled · {metrics.human_verified_pct ?? 0}% human-verified ·{" "}
+              {metrics.ai_estimated_pct ?? 0}% AI-estimated
             </p>
           </div>
         </div>
       </div>
 
-      {/* Engineer Summary Table */}
       <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3.5">
         <p className="mb-2 text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
-          Extracted Values Overview
+          Filled Checklist Summary ({filledItems.length})
         </p>
-        <div className="divide-y-2 divide-[#E6ECFF]">
-          {visit.items
-            .filter((i) => i.value)
-            .map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-2 py-2">
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#586A9C]">{item.label}</p>
-                  <p className="truncate text-sm font-extrabold text-[#071B71]">{item.value}</p>
-                </div>
-                <StatusBadge status={item.status} compact />
+        <div className="max-h-56 divide-y-2 divide-[#E6ECFF] overflow-y-auto pr-1">
+          {filledItems.map((item) => (
+            <div key={item.id} className="flex items-center justify-between gap-2 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-[11px] font-bold text-[#586A9C]">{item.title}</p>
+                <p className="truncate text-sm font-extrabold text-[#071B71]">
+                  {valueText(item)}
+                </p>
               </div>
-            ))}
+              <StatusBadge status={toReviewStatus(item)} compact />
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Raw JSON Preview */}
       <div className="rounded-2xl border-2 border-[#1C36AD] bg-[#071B71] p-3.5 text-white">
         <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#FFC043] uppercase">
           <FileCode size={16} weight="bold" />
-          <span>Reonic JSON Payload</span>
+          <span>Structured Payload</span>
         </div>
-        <pre className="max-h-56 overflow-auto rounded-xl bg-[#04104A] p-3 text-[11px] leading-relaxed font-semibold text-[#DCE5FF]">
+        <pre className="max-h-52 overflow-auto rounded-xl bg-[#04104A] p-3 text-[11px] leading-relaxed font-semibold text-[#DCE5FF]">
           {jsonText}
         </pre>
       </div>

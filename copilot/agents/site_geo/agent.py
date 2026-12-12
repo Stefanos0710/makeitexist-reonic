@@ -1,10 +1,205 @@
-"""Site/geo agent (owner: Stefano). From the address: roof area, orientation, irradiation (Google Solar API),
-property type, distance to neighbouring buildings (HP outdoor item), scaffolding hints, subsidy notes.
-Output must still be ItemResult/Flag with evidence type "geo". Cross-check vs. transcript/photos."""
+"""Site/geo agent (owner: Stefano, bridged into unified orchestrator).
+
+Calls ``maps_agent.dossier.build_dossier(ctx.address)`` when an address is attached to the
+visit, translates the 16 Maps/LoD2/Solar/Heritage/Bavaria ItemAnswers into ``ItemResult``
+and ``Flag`` objects with ``Evidence(type="geo", ...)``.
+
+Respects ``SITE_GEO_OFFLINE=1`` / ``MAPS_MOCK=1`` (uses ``fixtures/demo.json``) and never
+raises on missing keys or un-geocoded addresses.
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import re
+from contextlib import contextmanager
+
 from copilot.agents.base import AgentOutput, VisitContext
+from copilot.schema import Evidence, Flag, ItemResult
 from copilot.tracing import observe
+
+_LAST_DOSSIERS: dict[str, dict] = {}
+
+
+@contextmanager
+def _maps_env():
+    old = os.environ.get("MAPS_MOCK")
+    if os.getenv("SITE_GEO_OFFLINE") == "1":
+        os.environ["MAPS_MOCK"] = "1"
+    elif os.getenv("GOOGLE_MAPS_API_KEY") and not os.getenv("GOOGLE_MAPS_API_KEY", "").startswith("YOUR_"):
+        # Live key is configured and project is in live mode -> override stale MAPS_MOCK=1
+        os.environ["MAPS_MOCK"] = "0"
+    else:
+        os.environ["MAPS_MOCK"] = "1"
+    try:
+        yield
+    finally:
+        if old is None:
+            os.environ.pop("MAPS_MOCK", None)
+        else:
+            os.environ["MAPS_MOCK"] = old
+
+
+def _run_async(coro):
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+    if loop and loop.is_running():
+        import concurrent.futures
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, coro).result()
+    return asyncio.run(coro)
+
+
+def get_cached_dossier(address: str | None) -> dict | None:
+    if not address:
+        return None
+    return _LAST_DOSSIERS.get(address.strip())
+
+
+def fetch_dossier_sync(address: str) -> dict:
+    from maps_agent.dossier import build_dossier
+
+    addr = address.strip()
+    with _maps_env():
+        dossier = _run_async(build_dossier(addr))
+    _LAST_DOSSIERS[addr] = dossier
+    return dossier
+
+
+def _extract_value(raw_val, flat_item) -> str | list[str] | None:
+    if raw_val is None:
+        return None
+    if isinstance(raw_val, dict):
+        kind = raw_val.get("kind")
+        if kind == "radio":
+            text = raw_val.get("text")
+            if text and flat_item and flat_item.options:
+                hit = next((o for o in flat_item.options if o.lower() == text.lower()), None)
+                return hit or text
+            return text
+        if kind == "freetext":
+            return raw_val.get("text") or None
+        if "text" in raw_val:
+            return raw_val["text"]
+        return None
+    if isinstance(raw_val, str):
+        return raw_val or None
+    if isinstance(raw_val, list):
+        return raw_val or None
+    return None
 
 
 @observe(name="site_geo")
 def run(ctx: VisitContext) -> AgentOutput:
-    raise NotImplementedError
+    if not ctx.address or not ctx.address.strip():
+        return AgentOutput()
+
+    dossier = fetch_dossier_sync(ctx.address)
+    by_id = {i.id: i for i in ctx.checklist_items}
+    by_prefix = {i.id[:8]: i for i in ctx.checklist_items}
+    results: list[ItemResult] = []
+    flags: list[Flag] = []
+
+    has_other_photos = bool(ctx.photos)
+
+    for ans in dossier.get("items", []):
+        raw_iid = ans.get("item_id", "")
+        it = by_id.get(raw_iid) or by_prefix.get(raw_iid[:8])
+        if it is None:
+            continue
+        iid = it.id
+        ev_list: list[Evidence] = []
+
+        status = ans.get("status", "missing")
+        val = _extract_value(ans.get("value"), it)
+        note = ans.get("note") or ""
+        conf = float(ans.get("confidence") or 0.0)
+
+        # Avoid noisy empty entries or very-low-confidence guesses (< 0.50) that aren't actionable
+        if (status == "missing" and val is None) or (it.type == "Image" and val is None) or conf < 0.50:
+            continue
+
+        # Format Roof pitch cleanly for field display while preserving full roof plane details in note/Evidence
+        if it.title == "Roof pitch" and isinstance(val, str):
+            planes = re.findall(
+                r"-\s*([A-Za-z]+)\s*\([^)]*\):\s*(\d+)°\s*pitch,\s*(\d+)\s*m²",
+                val,
+            )
+            if planes:
+                top_planes = planes[:2]
+                pitches = list(dict.fromkeys(f"{p[1]}°" for p in top_planes))
+                dirs = " & ".join(p[0] for p in top_planes)
+                val = f"{' / '.join(pitches)} ({dirs})"
+                plane_summary = ", ".join(f"{d} {deg}° ({m2} m²)" for d, deg, m2 in planes[:5])
+                ev_list = [Evidence(type="geo", quote=f"Roof planes: {plane_summary}", source_agent="site_geo")]
+
+        # Prevent false Freetext conflict on "More information about the building" (c492d8da)
+        # when roof/electrical agents also annotate that free-text field; expose LoD2 metrics in dossier UI.
+        if it.title == "More information about the building" and has_other_photos:
+            continue
+
+        if not ev_list:
+            for e in ans.get("evidence") or []:
+                quote = e.get("quote") or e.get("ref") or note
+                ev_list.append(Evidence(type="geo", quote=quote, source_agent="site_geo"))
+            if not ev_list and note:
+                ev_list.append(Evidence(type="geo", quote=note, source_agent="site_geo"))
+
+        # Map status cleanly onto copilot/schema.py contract
+        if status == "filled" and val is not None and conf >= 0.70:
+            results.append(
+                ItemResult(
+                    item_id=iid,
+                    value=val,
+                    status="filled",
+                    confidence=min(1.0, max(0.70, conf)),
+                    evidence=ev_list,
+                    note=note,
+                    source_agent="site_geo",
+                )
+            )
+        elif val is not None or status == "needs_human":
+            hint = note
+            if val is not None and f"{val}" not in hint:
+                hint = f"Map suggestion: '{val}'. {hint}".strip()
+            results.append(
+                ItemResult(
+                    item_id=iid,
+                    value=None if conf < 0.70 else val,
+                    status="needs_human",
+                    confidence=min(0.69, max(0.0, conf)) if conf < 0.70 else conf,
+                    evidence=ev_list,
+                    note=hint,
+                    source_agent="site_geo",
+                )
+            )
+
+        # Heritage protection flag
+        if it.title.startswith("Is the building listed") and val == "Yes":
+            flags.append(
+                Flag(
+                    level="high",
+                    code="listed_building",
+                    text=f"Listed monument detected at {ctx.address}",
+                    explanation=note or "Bavarian Monument Registry (BLfD) flagged this address as heritage protected. A monument permit is needed before solar mounting.",
+                    item_ids=[iid],
+                    evidence=ev_list,
+                )
+            )
+
+    # Grid operator flag if ambiguous
+    grid_fact = ((dossier.get("raw") or {}).get("grid_operator") or {}).get("fact")
+    if grid_fact and grid_fact.get("status") == "needs_human" and grid_fact.get("note"):
+        flags.append(
+            Flag(
+                level="medium",
+                code="grid_operator_check",
+                text=f"Grid operator: {grid_fact.get('operator') or 'verify VNB'}",
+                explanation=re.sub(r"\s+", " ", grid_fact["note"]).strip(),
+            )
+        )
+
+    return AgentOutput(items=results, flags=flags)

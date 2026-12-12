@@ -1,32 +1,28 @@
 import { useState } from "react";
-import { ArrowLeft, Lightning, Palette, FolderOpen } from "@phosphor-icons/react";
+import { ArrowLeft, Lightning, Palette, Flask } from "@phosphor-icons/react";
 import { Button } from "./design-system";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
-import { createDemoVisit, createEmptyVisit } from "./data/mockVisit";
+import { copilotApi, type ProjectState } from "./api/copilotApi";
 import { ProjectsScreen } from "./screens/ProjectsScreen";
 import { ChecklistHomeScreen } from "./screens/ChecklistHomeScreen";
-import type { ProjectVisit } from "./types/visit";
 
 type AppView = "projects" | "visit" | "design_system";
 
 export function App() {
-  const [visits, setVisits] = useState<ProjectVisit[]>(() => [createDemoVisit()]);
-  const [activeVisitId, setActiveVisitId] = useState<string>("visit-weber-demo");
+  const [activeProject, setActiveProject] = useState<ProjectState | null>(null);
   const [view, setView] = useState<AppView>("projects");
+  const [listVersion, setListVersion] = useState(0);
 
-  const activeVisit = visits.find((v) => v.id === activeVisitId) ?? visits[0];
-
-  const handleCreateCustomer = (name: string) => {
-    const created = createEmptyVisit(name);
-    setVisits((prev) => [created, ...prev]);
-    setActiveVisitId(created.id);
+  const handleCreateCustomer = async (name: string, mode: "offline" | "live") => {
+    const created = await copilotApi.createProject(name, { mode });
+    setActiveProject(created);
     setView("visit");
   };
 
-  const handleUpdateActiveVisit = (updater: (prev: ProjectVisit) => ProjectVisit) => {
-    setVisits((prev) =>
-      prev.map((v) => (v.id === activeVisit.id ? updater(v) : v))
-    );
+  const handleSelectVisit = async (pid: string) => {
+    const loaded = await copilotApi.getProject(pid);
+    setActiveProject(loaded);
+    setView("visit");
   };
 
   if (view === "design_system") {
@@ -37,11 +33,11 @@ export function App() {
             size="sm"
             variant="gold"
             leftIcon={<ArrowLeft size={16} weight="bold" />}
-            onClick={() => setView("projects")}
+            onClick={() => setView(activeProject ? "visit" : "projects")}
           >
-            Back to App Screens
+            Back to App
           </Button>
-          <span className="text-xs font-extrabold text-[#B7C6F5]">Design System Playground</span>
+          <span className="text-xs font-extrabold text-[#B7C6F5]">Design System Kit</span>
         </div>
         <DesignSystemShowcase />
       </div>
@@ -50,7 +46,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#F2F5FC]">
-      {/* Sticky Reonic Navy Top Navigation */}
+      {/* Sticky Reonic Navy Top Bar */}
       <header className="sticky top-0 z-30 border-b-2 border-[#1C36AD] bg-[#071B71] text-white shadow-[0_6px_20px_rgba(7,27,113,0.22)]">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -59,7 +55,10 @@ export function App() {
                 size="sm"
                 variant="onNavyOutline"
                 aria-label="Back to projects"
-                onClick={() => setView("projects")}
+                onClick={() => {
+                  setListVersion((v) => v + 1);
+                  setView("projects");
+                }}
               >
                 <ArrowLeft size={18} weight="bold" />
               </Button>
@@ -74,22 +73,24 @@ export function App() {
                 Reonic Site Visit Copilot
               </p>
               <h1 className="truncate text-sm leading-tight font-extrabold sm:text-base">
-                {view === "visit" ? activeVisit.customerName : "Customer Projects"}
+                {view === "visit" && activeProject
+                  ? `${activeProject.metadata.name} · ${activeProject.metadata.mode === "live" ? "Live AI" : "Offline"}`
+                  : "Customer Projects"}
               </h1>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            {view === "projects" && activeVisit && (
-              <Button
-                size="sm"
-                variant="onNavyOutline"
-                leftIcon={<FolderOpen size={16} weight="bold" />}
-                onClick={() => setView("visit")}
-              >
-                Resume
-              </Button>
-            )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            <a
+              href="http://127.0.0.1:8001"
+              target="_blank"
+              rel="noreferrer"
+              title="Open Pipeline Agent Lab (run python -m copilot.lab --port 8001)"
+              className="hidden items-center gap-1 rounded-xl border-2 border-[#314BC2] bg-[#13288A] px-2.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#1C36AD] sm:inline-flex"
+            >
+              <Flask size={15} weight="bold" />
+              <span>Lab</span>
+            </a>
             <Button
               size="sm"
               variant="onNavyOutline"
@@ -102,19 +103,16 @@ export function App() {
         </div>
       </header>
 
-      {view === "projects" ? (
+      {view === "projects" || !activeProject ? (
         <ProjectsScreen
-          visits={visits}
+          key={listVersion}
           onCreateCustomer={handleCreateCustomer}
-          onSelectVisit={(id) => {
-            setActiveVisitId(id);
-            setView("visit");
-          }}
+          onSelectVisit={handleSelectVisit}
         />
       ) : (
         <ChecklistHomeScreen
-          visit={activeVisit}
-          onUpdateVisit={handleUpdateActiveVisit}
+          key={activeProject.id}
+          initialProject={activeProject}
         />
       )}
     </div>

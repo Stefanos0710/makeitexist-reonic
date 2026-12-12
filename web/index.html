@@ -266,6 +266,8 @@ async function run(address) {
 }
 $("#f").addEventListener("submit", e => { e.preventDefault(); run($("#addr").value.trim()); });
 document.querySelectorAll(".demo a").forEach(a => a.addEventListener("click", () => { $("#addr").value = a.dataset.a; run(a.dataset.a); }));
+const qAddr = new URLSearchParams(location.search).get("address");
+if (qAddr) { $("#addr").value = qAddr; run(qAddr); }
 </script>
 
 <script type="module" src="/viewer3d.js"></script>

@@ -6,6 +6,7 @@ import {
   CaretDown,
   Camera,
   Microphone,
+  X,
 } from "@phosphor-icons/react";
 import {
   Button,
@@ -31,6 +32,7 @@ interface Roof3DFieldCardProps {
   conflictChoices?: [ConflictChoice, ConflictChoice];
   onSelect: (option: string) => void;
   onConfirm: () => void;
+  onDismiss?: () => void;
   onResolveConflict?: (chosen: string) => void;
 }
 
@@ -50,6 +52,7 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
   conflictChoices,
   onSelect,
   onConfirm,
+  onDismiss,
   onResolveConflict,
 }) => {
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -107,6 +110,17 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
             >
               Confirm
             </Button>
+          )}
+          {onDismiss && status !== "missing" && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              title="Dismiss & clear AI result"
+              aria-label={`Dismiss AI result for ${label}`}
+              className="reonic-tactile inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border-2 border-[#C7D4F5] bg-white text-[#586A9C] hover:border-[#DC2626] hover:bg-[#FEE8E8] hover:text-[#DC2626]"
+            >
+              <X size={14} weight="bold" />
+            </button>
           )}
         </div>
       </div>
