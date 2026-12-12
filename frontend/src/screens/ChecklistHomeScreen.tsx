@@ -10,6 +10,7 @@ import {
   type ProjectState, type SectionId, type VisitType,
 } from "../api/copilotApi";
 import { CaptureScreen, type CaptureShotPayload } from "../components/CaptureScreen";
+import { ChecklistProgress } from "../components/ChecklistProgress";
 import { EngineerExportModal } from "../components/EngineerExportModal";
 import { Lod2ViewerModal } from "../components/Lod2ViewerModal";
 import { PhotoWithBoxes } from "../components/PhotoWithBoxes";
@@ -556,8 +557,8 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
               <span className="relative text-link"><BellSimple size={19} /><span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-action" /></span>
             </Button>
           )}
-          {current && <span className={`shrink-0 rounded-full px-2 py-1 text-xs max-[360px]:hidden font-medium tabular-nums ${current.complete ? "bg-green-soft text-green-deep" : "bg-well text-muted"}`}
-            aria-label={`${current.done} of ${current.total} complete`}>{current.done}/{current.total}</span>}
+          {current && <ChecklistProgress done={current.done} review={current.review} total={current.total} compact
+            className="shrink-0 max-[360px]:hidden" />}
           <Button size="sm" variant="ghost" id={`${headerPanel}-toggle`} aria-expanded={headerExpanded} aria-controls={headerPanel}
             aria-label="Visit actions" title="Visit actions" className="size-11 shrink-0 !px-0" onClick={() => setHeaderExpanded(!headerExpanded)}>
             <DotsThree size={23} weight="bold" />
@@ -570,7 +571,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
               <p className="text-sm font-semibold wrap-anywhere">{current ? `${project.metadata.name} · ${current.title}` : visitTypeNames[project.metadata.visit_type]}</p>
               <p className="text-xs text-muted wrap-anywhere">{current ? sectionSummaries[current.id] : project.metadata.address || "Address pending"}</p>
               <p className="mt-0.5 text-xs text-muted">{current
-                ? `${current.done} of ${current.total} complete${current.deferred ? ` · ${current.deferred} for follow-up` : ""}`
+                ? `${current.done} complete · ${current.review} to review · ${current.total - current.done - current.review} missing${current.deferred ? ` · ${current.deferred} for follow-up` : ""}`
                 : `${sections.filter((section) => section.complete).length} of ${sections.length} sections complete`}
                 {project.submitted_at && ` · ${project.finished ? "Submitted and complete" : "Submitted with open items"}`}</p>
             </div>

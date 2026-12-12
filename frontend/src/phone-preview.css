@@ -291,6 +291,7 @@
   align-items: end;
   justify-items: center;
   padding-bottom: 7px;
+  background: var(--color-canvas);
 }
 
 .phone-gesture-area span {

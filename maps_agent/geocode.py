@@ -56,5 +56,5 @@ def parse(res):
         city=comp.get("locality") or comp.get("postal_town") or comp.get("administrative_area_level_3", ""),
         state=comp.get("administrative_area_level_1", ""),
         street=comp.get("route", ""), number=comp.get("street_number", ""),
-        precise=res["geometry"].get("location_type") == "ROOFTOP",
+        precise=res["geometry"].get("location_type") == "ROOFTOP" and not res.get("partial_match"),
     )

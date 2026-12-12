@@ -190,6 +190,7 @@ export interface ProjectSummary {
   finished: boolean;
   filled: number;
   verified: number;
+  review?: number;
   total: number;
   conflicts: number;
 }

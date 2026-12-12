@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from "react";
 import { CaretRight, CheckCircle, FolderOpen, House, MapPin, Plus } from "@phosphor-icons/react";
 import { Button, IconBadge, StatusBadge } from "../design-system";
+import { ChecklistProgress } from "../components/ChecklistProgress";
 import { copilotApi, type ProjectSummary, type VisitType, visitTypeNames } from "../api/copilotApi";
 
 interface ProjectsScreenProps {
@@ -135,7 +136,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
         ) : (
           <ul className="overflow-hidden rounded-panel border border-line bg-paper">
             {projects.map((project) => {
-              const progress = project.total ? Math.round((project.verified / project.total) * 100) : 0;
+              const review = project.review ?? (project.filled - project.verified + project.conflicts);
               return (
                 <li key={project.id} className="border-b border-line last:border-b-0">
                   <button
@@ -168,12 +169,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
                       </p>
                     </div>
                     <div className="flex items-center gap-2.5 text-muted">
-                      <span className="w-12 text-center">
-                        <span className="block text-xs font-medium tabular-nums">{project.verified}/{project.total}</span>
-                        <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-well" aria-hidden="true">
-                          <span className={`block h-full rounded-full ${project.finished ? "bg-green" : "bg-action"}`} style={{ width: `${progress}%` }} />
-                        </span>
-                      </span>
+                      <ChecklistProgress done={project.verified} review={review} total={project.total} className="w-12 text-center" />
                       <CaretRight size={16} className="shrink-0" />
                     </div>
                   </button>

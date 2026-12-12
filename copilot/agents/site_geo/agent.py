@@ -95,7 +95,13 @@ def fetch_dossier_sync(address: str) -> dict:
             return cached
         dossier = _run_async(build_dossier(addr))
     if use_cache and dossier.get("geocode_status") != "unavailable":
-        _LAST_DOSSIERS[(addr, mode_key)] = dossier
+        geo = dossier.get("geo") or {}
+        errors = (dossier.get("raw") or {}).get("errors", {})
+        # Let a second pin retry a failed LoD2 load for this address.
+        buildings_unavailable = (dossier.get("mode") == "live" and geo.get("state") == "Bayern"
+                                 and geo.get("precise") and "buildings" in errors)
+        if not buildings_unavailable:
+            _LAST_DOSSIERS[(addr, mode_key)] = dossier
     return dossier
 
 
@@ -136,6 +142,9 @@ def run(ctx: VisitContext) -> AgentOutput:
     flags: list[Flag] = []
 
     has_other_photos = bool(ctx.photos)
+    raw = dossier.get("raw") or {}
+    building_match = (raw.get("buildings") or {}).get("match")
+    precise_building = (dossier.get("geo") or {}).get("precise") and building_match in {"contains", "solar_box"}
 
     for ans in dossier.get("items", []):
         raw_iid = ans.get("item_id", "")
@@ -152,8 +161,9 @@ def run(ctx: VisitContext) -> AgentOutput:
         note = ans.get("note") or ""
         conf = float(ans.get("confidence") or 0.0)
 
-        # Avoid noisy empty entries or very-low-confidence guesses (< 0.50) that aren't actionable
-        if (status == "missing" and val is None) or (it.type == "Image" and val is None) or conf < 0.50:
+        # A matched footprint can explain what to check about the property type, even with no reliable option.
+        property_type_hint = it.title == "Property type" and status == "needs_human" and precise_building and note
+        if (status == "missing" and val is None) or (it.type == "Image" and val is None) or (conf < 0.50 and not property_type_hint):
             continue
 
         # Format Roof pitch cleanly for field display while preserving full roof plane details in note/Evidence
@@ -225,7 +235,7 @@ def run(ctx: VisitContext) -> AgentOutput:
             )
 
     # Grid operator flag if ambiguous
-    grid_fact = ((dossier.get("raw") or {}).get("grid_operator") or {}).get("fact")
+    grid_fact = (raw.get("grid_operator") or {}).get("fact")
     if grid_fact and grid_fact.get("status") == "needs_human" and grid_fact.get("note"):
         flags.append(
             Flag(

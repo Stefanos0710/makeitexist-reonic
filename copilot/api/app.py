@@ -892,6 +892,7 @@ def list_projects():
         filled = sum(r is not None and r.status == "filled" for r in visible.values())
         verified = sum(r is not None and r.status == "filled" and r.review_state in HUMAN for r in visible.values())
         conflicts = sum(r is not None and r.status == "conflict" for r in visible.values())
+        needs_human = sum(r is not None and r.status == "needs_human" for r in visible.values())
         out.append({
             "id": p.id,
             "name": p.name,
@@ -903,6 +904,7 @@ def list_projects():
             "finished": bool(p.submitted_at and p.readiness()["ready"]),
             "filled": filled,
             "verified": verified,
+            "review": filled - verified + conflicts + needs_human,
             "total": len(visible),
             "conflicts": conflicts,
         })

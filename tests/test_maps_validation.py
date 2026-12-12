@@ -7,7 +7,7 @@ from inspect import unwrap
 import httpx
 import pytest
 from conftest import DEMO, ROOT, assert_valid, by_id
-from shapely.geometry import box
+from shapely.geometry import box, mapping
 from shapely.strtree import STRtree
 
 from copilot.agents.base import VisitContext
@@ -20,6 +20,7 @@ from maps_agent import (
     contract,
     dossier,
     geocode,
+    import_lod2,
     lod2_3d,
     model3d,
     solar,
@@ -119,9 +120,10 @@ def build(env, monkeypatch, geocode_raw):
             monkeypatch.setattr(provider, "fetch", returning(None))
 
     def run(*scene, address=ADDRESS, solar_raw=None, vision_raw=None, vision_fetch=None):
-        polygons = [polygon for polygon, _ in scene]
-        features = [{"properties": properties} for _, properties in scene]
-        monkeypatch.setattr(buildings, "_index", lambda *_: (features, polygons, STRtree(polygons)))
+        if scene:
+            polygons = [polygon for polygon, _ in scene]
+            features = [{"properties": properties} for _, properties in scene]
+            monkeypatch.setattr(buildings, "_index", lambda *_: (features, polygons, STRtree(polygons)))
         monkeypatch.setattr(solar, "fetch", returning(solar_raw))
         monkeypatch.setattr(vision, "fetch", vision_fetch or returning(vision_raw))
         return asyncio.run(dossier.build_dossier(address))
@@ -167,6 +169,40 @@ def test_isolated_small_house_fills_real_checklist_options(build, checklist_brid
         assert item.evidence and all(e.type == "geo" and e.source_agent == "site_geo" for e in item.evidence)
     assert converted[items[PITCH]["item_id"]].value == "35° (South)"
     assert contract.fid(PV) not in converted  # No detector coverage is not a negative answer.
+
+
+def test_live_lookup_imports_missing_building_tiles_and_reuses_them(build, checklist_bridge, monkeypatch, tmp_path):
+    monkeypatch.setenv("BUILDINGS_DIR", str(tmp_path / "buildings"))
+    monkeypatch.setenv("LOD3D_DIR", str(tmp_path / "lod2_3d"))
+    house = footprint()
+    target_x, target_y = import_lod2.tile_of(LAT, LNG)
+    requested = []
+
+    async def tile_response(client, request, **kwargs):
+        assert request.url.host == "download1.bayernwolke.de"
+        requested.append(request.url.path)
+        return httpx.Response(200, request=request, text=request.url.path)
+
+    def parse_tile(path, points):
+        assert len(points) == 1
+        feature = {"type": "Feature", "geometry": mapping(house[0]), "properties": house[1]}
+        return ([feature] if path.read_text("utf-8").endswith(f"/{target_x}_{target_y}.gml") else []), []
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", tile_response)
+    monkeypatch.setattr(import_lod2, "parse_tile", parse_tile)
+    first = build(solar_raw=solar_roof(house))
+    second = build(solar_raw=solar_roof(house))
+
+    tiles = import_lod2.tiles_around(LAT, LNG, buildings.RADIUS_M)
+    assert sorted(requested) == sorted(f"/a/lod2/citygml/{x}_{y}.gml" for x, y in tiles)
+    assert first["items"] == second["items"]
+    assert "buildings" not in first["raw"]["errors"]
+    _, convert = checklist_bridge
+    converted = convert(first)
+    for short, label in ((TYPE, "Single-family house"), (GAP, "Detached (> 50 m)")):
+        answer = converted[contract.fid(short)]
+        assert answer.status == "filled" and answer.value == label
+    assert converted[contract.fid(INFO)].status == "filled"
 
 
 def test_maps_roof_pitch_correction_survives_rerun_until_new_evidence(build, checklist_bridge):
@@ -226,6 +262,9 @@ def test_dense_row_disagreement_does_not_autofill_roof_pitch(build, checklist_br
     _, convert = checklist_bridge
     pitch = convert(result).get(items[PITCH]["item_id"])
     assert pitch is None or (pitch.status != "filled" and pitch.value is None)
+    property_type = convert(result)[items[TYPE]["item_id"]]
+    assert property_type.status == "needs_human" and property_type.value is None
+    assert "shares a wall" in property_type.note
 
 
 @pytest.mark.xfail(

@@ -256,12 +256,12 @@ async def build_dossier(address):
             box = solar.building_box(solar_res[0]) if solar_res[0] else None
             geo = dataclasses.replace(geo, hint=box) if box else geo
             m3d_task = None if config.mock() else asyncio.create_task(_call("model3d", model3d, client, (geo, solar_res[0]), address))  # extra for the 3D view, not an item
-            lod_task = None if config.mock() else asyncio.create_task(_call("lod2_3d", lod2_3d, client, (geo, solar_res[0]), address))
             fac_task = asyncio.create_task(_call("facade", facade, client, geo, address)) if facade.enabled() else None  # on by default (mock mode reads the fixture)
             rest = await asyncio.gather(*(_module(n, m, client, geo, address) for n, m in MODULES.items() if n != "solar"))
             results = [solar_res, *rest]
-            if lod_task:
-                l3d, l3d_err = await lod_task
+            if not mock:
+                # The building lookup can import the 3D surfaces for this address.
+                l3d, l3d_err = await _call("lod2_3d", lod2_3d, client, (geo, solar_res[0]), address)
                 raw["lod2_3d"] = l3d
                 if l3d_err:
                     errors["lod2_3d"] = l3d_err

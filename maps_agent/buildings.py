@@ -3,8 +3,9 @@ ownership (f2e029d6), scaffolding (bd6aa2b7).
 
 Index = data/buildings/<x>_<y>.geojson (WGS84, one polygon per building) from LoD2-BY, created by the importer
 (python -m maps_agent.import_lod2 "address"). Properties: function, roof_form, floors, height_m, eave_m.
-If the tile for the address is missing, the module reports missing together with the import command.
+For precise Bavarian addresses, missing tiles are imported during the first live lookup.
 """
+import asyncio
 import glob
 import json
 import math
@@ -27,6 +28,13 @@ MFH_MIN_EAVE_M = 9  # LoD2 storey counts include mansard/attic levels; 3+ full s
 ATTACHED_M = 0.3     # distance below this = shared wall (semi-detached/terraced)
 
 
+class MissingTiles(NoData):
+    def __init__(self, tiles, address):
+        self.tiles = tiles
+        names = ", ".join(f"{x}_{y}" for x, y in tiles)
+        super().__init__(f'Building index: LoD2 tiles {names} missing. Import: python -m maps_agent.import_lod2 "{address}"')
+
+
 @lru_cache
 def _load(files):
     feats = []
@@ -40,24 +48,39 @@ def _load(files):
 
 
 def _index(directory, geo=None):
-    """Load all *.geojson. With geo: check that the tile(s) around the address have been imported."""
-    files = tuple(sorted(glob.glob(f"{directory}/*.geojson")))
+    """Load the tiles around the address, or the whole index for a local query without an address."""
     if geo is not None:
-        from .import_lod2 import tiles_around  # pyproj nur bei Live-Abfrage noetig
-        missing_tiles = [f"{x}_{y}" for x, y in tiles_around(geo.lat, geo.lng, RADIUS_M) if f"{directory}/{x}_{y}.geojson".replace("\\", "/") not in
-                         {f.replace("\\", "/") for f in files}]
-        if missing_tiles:
-            raise NoData(f"Building index: LoD2 tile {', '.join(missing_tiles)} not imported. Import: "
-                         f'python -m maps_agent.import_lod2 "{geo.formatted}"')
-    elif not files:
+        from .import_lod2 import tiles_around
+
+        paths = {(x, y): Path(directory) / f"{x}_{y}.geojson" for x, y in tiles_around(geo.lat, geo.lng, RADIUS_M)}
+        missing = [tile for tile, path in paths.items() if not path.is_file()]
+        if missing:
+            raise MissingTiles(missing, geo.formatted)
+        return _load(tuple(paths.values()))
+    files = tuple(sorted(glob.glob(f"{directory}/*.geojson")))
+    if not files:
         raise NoData("Building index missing: no *.geojson in the index folder (BUILDINGS_DIR, default data/buildings)")
     return _load(files)
 
 
-async def fetch(client, geo):
+async def fetch(client, geo, *, import_missing=True):
     if not geo.in_bavaria:
         raise NoData("Address is not in Bavaria (LoD2-BY covers Bavaria only)")
-    feats, geoms, tree = _index(str(config.buildings_dir()), geo)
+    directory = config.buildings_dir()
+    try:
+        feats, geoms, tree = _index(directory, geo)
+    except MissingTiles as missing:
+        if not import_missing or client is None or not geo.precise or not geo.number:
+            raise
+        from .import_lod2 import import_tile
+
+        results = await asyncio.gather(*(
+            import_tile(x, y, directory, client, [(geo.lat, geo.lng)]) for x, y in missing.tiles
+        ), return_exceptions=True)
+        for result in results:
+            if isinstance(result, BaseException):
+                raise result
+        feats, geoms, tree = _index(directory, geo)
     return query(feats, geoms, tree, geo.lat, geo.lng, geo.hint)
 
 

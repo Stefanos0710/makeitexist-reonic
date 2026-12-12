@@ -26,6 +26,9 @@ def test_retake_then_outdated_cabinet_then_finish_gate():
     d = r["batch_delta"]
     assert d["toast_kind"] == "retake" and d["rejected_photos"][0]["file"] == GLARE
     assert all(i["status"] == "needs_human" for i in _items(r, "Meter number"))
+    summary = next(p for p in c.get("/api/projects").json() if p["id"] == pid)
+    assert summary["verified"] == 0
+    assert summary["review"] > summary["filled"] + summary["conflicts"]
 
     r = _ingest(pid, SHARP, replaces=GLARE)                           # retake replaces the blurry photo
     assert r["photos"] == [SHARP] and r["batch_delta"]["toast_kind"] == "review"
