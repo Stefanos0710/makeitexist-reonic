@@ -444,6 +444,8 @@ def screen_house() -> None:
     if mode == "The house":
         # stock footage + Reonic sample photos + this visit's specs as callouts (app/house_story.py)
         house_story.build(ss.visit, transcript(), res, bf)
+        st.markdown(f"<a class='micro' style='text-decoration:none' target='_blank' href='/app/static/house/index.html?data="
+                    f"/app/static/visits/{ss.visit}/house.json&fs=1'>⛶ Full screen</a>", unsafe_allow_html=True)
         components.iframe(f"/app/static/house/index.html?data=/app/static/visits/{ss.visit}/house.json&v={len(ss.notes)}",
                           height=560)
     elif mode == "Before / after":

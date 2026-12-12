@@ -18,7 +18,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 ROOT = Path(__file__).resolve().parents[1]
-VOICE = os.getenv("ELEVENLABS_NARRATOR_VOICE_ID", "iP95p4xoKVk53GoZ742B")   # ElevenLabs premade "Chris" (natural, down-to-earth)
+VOICE = os.getenv("ELEVENLABS_NARRATOR_VOICE_ID", "cgSgspJ2msm6clMCkdW9")   # ElevenLabs premade "Jessica" (same voice as Mia)
 TTS_MODEL = os.getenv("ELEVENLABS_NARRATOR_MODEL", "eleven_v4")
 SCRIPT_VERSION = "v5"
 
