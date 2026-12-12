@@ -66,6 +66,9 @@ from copilot.checklist import FlatItem, flatten, is_visible, load_checklist  # n
 from copilot.review import finish_readiness  # noqa: E402
 from copilot.schema import CONFIDENCE_GATE, ChecklistOutput, Evidence, Flag, ItemResult, PhotoLabel, SourceAnswer  # noqa: E402
 from copilot.crosscheck import evidence_refs, source_answers  # noqa: E402
+from copilot.demo_photos import (  # noqa: E402
+    BEAVER_TAIL_CATEGORY, BEAVER_TAIL_DEMO, BEAVER_TAIL_DESCRIPTION, PUBLIC_DEMO_DIR,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKLIST = "data/checklist.example.en.json"
@@ -716,7 +719,7 @@ def _edit_project(endpoint):
 def _photo_path(name: str) -> Path:
     if not SAFE.match(name):
         raise HTTPException(400, f"bad file name {name!r}")
-    for p in [IMAGES / name, SYNTHETIC / name, *UPLOADS.glob(f"*/{name}")]:
+    for p in [PUBLIC_DEMO_DIR / name, IMAGES / name, SYNTHETIC / name, *UPLOADS.glob(f"*/{name}")]:
         if p.is_file():
             return p
     raise HTTPException(404, f"no photo {name}")
@@ -1272,7 +1275,7 @@ def _save_photo(pid: str, name: str, data: bytes) -> Path:
     except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
         raise ValueError("Image is empty, corrupt, or does not match its file extension") from exc
 
-    for folder in (IMAGES, SYNTHETIC):
+    for folder in (PUBLIC_DEMO_DIR, IMAGES, SYNTHETIC):
         known = folder / name
         if SAFE.fullmatch(name) and known.is_file() and known.read_bytes() == data:
             return known
@@ -1964,7 +1967,13 @@ def demo_photos():
         }
         for p in synthetic()
     ]
-    return ours + reonic
+    bundled = [{
+        "file": BEAVER_TAIL_DEMO.name,
+        "category": BEAVER_TAIL_CATEGORY,
+        "description": BEAVER_TAIL_DESCRIPTION,
+        "generated": False,
+    }] if BEAVER_TAIL_DEMO.is_file() else []
+    return bundled + ours + reonic
 
 
 @app.get("/api/demo-addresses")

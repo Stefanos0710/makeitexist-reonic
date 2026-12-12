@@ -22,6 +22,7 @@ from pathlib import Path
 from copilot.agents.base import AgentOutput, VisitContext
 from copilot.agents.photo_sorter.prompt import SYSTEM, USER
 from copilot.agents.photo_sorter.schema import PhotoSort
+from copilot.demo_photos import beaver_tail_sort
 from copilot.rules.engine import evaluate
 from copilot.schema import Evidence, Flag, ItemResult, PhotoLabel
 from copilot.tracing import VISION_MODEL, observe
@@ -104,7 +105,10 @@ def sort_all(photos: list[Path], use_cache: bool | None = None) -> list[PhotoSor
         use_cache = os.getenv("COPILOT_CACHE") == "1"
     if offline():
         labels = load_labels()
-        return [labels.get(p.name) or PhotoSort(file=p.name, category="other", confidence=0.0) for p in photos]
+        return [
+            beaver_tail_sort(p) or labels.get(p.name) or PhotoSort(file=p.name, category="other", confidence=0.0)
+            for p in photos
+        ]
     import hashlib
     version = hashlib.sha1((SYSTEM + USER + json.dumps(PhotoSort.model_json_schema(), sort_keys=True)).encode()).hexdigest()[:8]
     cache = CACHE / f"{MODEL.replace('/', '_')}-{version}"
@@ -112,6 +116,9 @@ def sort_all(photos: list[Path], use_cache: bool | None = None) -> list[PhotoSor
         cache.mkdir(parents=True, exist_ok=True)
 
     def one(p: Path) -> PhotoSort:
+        demo = beaver_tail_sort(p)
+        if demo is not None:
+            return demo
         c = cache / f"{p.name}.json"
         if use_cache and c.exists():
             return PhotoSort(**json.loads(c.read_text()))

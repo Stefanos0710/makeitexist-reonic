@@ -13,6 +13,7 @@ from pathlib import Path
 
 from copilot.agents.roof.prompt import SYSTEM, USER
 from copilot.agents.roof.schema import RoofObservation
+from copilot.demo_photos import beaver_tail_observation
 from copilot.tracing import VISION_MODEL, observe
 
 CACHE = Path("out/cache/roof")
@@ -65,7 +66,7 @@ def observe_all(photos: list[Path], use_cache: bool | None = None) -> list[RoofO
     if offline():
         gold = load_golden()
         return [
-            gold.get(p.name) or RoofObservation(file=p.name, photo_type="not_roof")
+            beaver_tail_observation(p) or gold.get(p.name) or RoofObservation(file=p.name, photo_type="not_roof")
             for p in photos
         ]
 
@@ -73,6 +74,9 @@ def observe_all(photos: list[Path], use_cache: bool | None = None) -> list[RoofO
         CACHE.mkdir(parents=True, exist_ok=True)
 
     def one(p: Path) -> RoofObservation:
+        demo = beaver_tail_observation(p)
+        if demo is not None:
+            return demo
         c = CACHE / f"{p.name}.json"
         if use_cache and c.exists():
             return RoofObservation(**json.loads(c.read_text(encoding="utf-8")))
