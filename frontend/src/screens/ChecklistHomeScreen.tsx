@@ -1386,7 +1386,6 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         photoEvent={guidePhoto}
         onCompact={() => setGuideOpen(false)}
         onLiveChange={setGuideLive}
-        onProjectUpdate={applyProjectUpdate}
         onOpenCamera={(slot: GuideSlot) => {
           guidedCapture.current = true;
           setCapture({ open: true, target: { itemId: slot.item_id, partId: slot.part_id, label: slot.title } });

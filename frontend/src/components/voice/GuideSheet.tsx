@@ -11,7 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { VoiceConversation } from "@elevenlabs/client";
 import { Button, ReviewSheet } from "../../design-system";
-import { copilotApi, type ProjectState } from "../../api/copilotApi";
+import type { ProjectState } from "../../api/copilotApi";
 
 /** One photo task from GET /api/projects/{pid}/guide/state (copilot/agents/voice/guide.py). */
 export interface GuideSlot {
@@ -60,16 +60,15 @@ interface GuideSheetProps {
   onLiveChange: (live: boolean) => void;
   onOpenCamera: (slot: GuideSlot) => void;
   onDemoPhoto: (slot: GuideSlot, file: string) => void;
-  onProjectUpdate: (next: ProjectState) => void;
 }
 
 /**
  * LENA AS ON-SITE GUIDE: one live voice session that walks the salesperson or homeowner through the photo slots
- * (what / why / how), opens the camera, reacts to blurry or wrong photos, stores spoken facts as notes, and
- * summarises notes + gaps + next steps. Photos go through the team's normal /ingest pipeline.
+ * (what / why / how), opens the camera and asks for a retake when a photo is blurry, dark, covered or wrong.
+ * Guide only (no analysis). Photos go through the team's normal /ingest pipeline.
  */
 export const GuideSheet: React.FC<GuideSheetProps> = ({
-  open, project, photoEvent, onCompact, onLiveChange, onOpenCamera, onDemoPhoto, onProjectUpdate,
+  open, project, photoEvent, onCompact, onLiveChange, onOpenCamera, onDemoPhoto,
 }) => {
   const pid = project.id;
   const [role, setRole] = useState<Role>("sales");
@@ -82,7 +81,6 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
   const [muted, setMuted] = useState(false);
   const [reply, setReply] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<{ summary: string; missing: string[]; next_steps: string[] } | null>(null);
   const conv = useRef<VoiceConversation | null>(null);
   const starting = useRef(false);
   const guideRef = useRef<GuideState | null>(null);
@@ -137,7 +135,6 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
     starting.current = true;
     setError(null);
     setLines([]);
-    setSummary(null);
     setMuted(false);
     setState("connecting");
     try {
@@ -157,20 +154,6 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
             setCurrent(slot);
             onOpenCamera(slot);
             return `Camera is open for "${slot.title}". Wait for the [app] message with the photo result.`;
-          },
-          add_note: async ({ text }: { text: string }) => {
-            say("app", (lang === "de" ? "Notiert: " : "Noted: ") + text);
-            const next = await copilotApi.ingestVoice(pid, { voice_note: text });
-            onProjectUpdate(next);
-            const changed = next.batch_delta?.affected_item_ids?.length ?? 0;
-            return changed ? `Saved. ${changed} checklist item(s) updated.` : "Saved as a note (no checklist field matched).";
-          },
-          summarize_notes: async () => {
-            const r = await fetch(`/api/projects/${pid}/guide/summary`, {
-              method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role, lang }),
-            }).then((x) => j<{ summary: string; missing: string[]; next_steps: string[] }>(x));
-            setSummary(r);
-            return JSON.stringify(r);
           },
         },
         onConnect: () => { setState("live"); onLiveChange(true); },
@@ -314,16 +297,6 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({
             </div>
           ))}
         </div>
-
-        {summary && (
-          <div className="space-y-1.5 rounded-2xl border-2 border-[#C7D4F5] bg-white p-3 text-[#071B71]">
-            <p className="text-xs font-extrabold tracking-wide text-[#586A9C] uppercase">{lang === "de" ? "Zusammenfassung" : "Summary"}</p>
-            <p className="text-sm font-bold">{summary.summary}</p>
-            {summary.next_steps.length > 0 && (
-              <ul className="list-disc pl-5 text-xs font-bold">{summary.next_steps.map((s, i) => <li key={i}>{s}</li>)}</ul>
-            )}
-          </div>
-        )}
 
         {live && (
           <div className="flex items-center gap-2">

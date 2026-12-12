@@ -175,8 +175,7 @@ def slot_result(state: dict, item_id: str, lang: str = "en", role: str = "sales"
               (", ".join(s["issues_text"]) or ("not usable" if lang == "en" else "nicht brauchbar")) + ". " + FIX[lang]
     elif s["status"] == "done":
         msg = (f"Photo for '{s['title']}' is good." if lang == "en" else f"Foto für '{s['title']}' ist gut.")
-        if values:
-            msg += (" Read from it: " if lang == "en" else " Daraus gelesen: ") + "; ".join(f"{v['title']}: {v['value']}" for v in values[:3])
+        # guide only for now: no read-back of values (kept in the response as `values` for later)
     else:
         msg = (f"No usable photo for '{s['title']}' yet" if lang == "en" else f"Noch kein brauchbares Foto für '{s['title']}'") + \
               (f" (the photo looks like: {label.get('category')})" if label else "") + "."
