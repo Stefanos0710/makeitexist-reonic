@@ -96,7 +96,7 @@ def config() -> dict:
                               "visit_name": "this visit", "role": "sales", "photos_open": "a few", "photos_total": "14",
                               "route": "outside → roof → heating → meter", "photo_tasks": "Call get_progress."}}},
                 "tts": {"voice_id": VOICE, "model_id": TTS_MODEL, "stability": 0.42, "similarity_boost": 0.8, "speed": 1.0},
-                "turn": {"turn_timeout": 12, "silence_end_call_timeout": 180, "turn_eagerness": "patient"},
+                "turn": {"turn_timeout": 30, "silence_end_call_timeout": 300, "turn_eagerness": "patient"},
                 "language_presets": {"de": {"overrides": {"agent": {"first_message": FIRST_MESSAGE_DE, "language": "de"}}}}},
             "platform_settings": {"overrides": {"conversation_config_override": {
                 "agent": {"language": True, "first_message": True}}}}}

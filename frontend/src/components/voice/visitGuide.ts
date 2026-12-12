@@ -25,18 +25,28 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
   }
   const id = section.id;
   const open = (key: string) => !project.follow_ups.includes(key);
+  // retakes for photo tasks too (photo items are no longer in section.items)
+  const sectionPhotos = project.checklist.items.filter((item) => item.section === id && item.type === "Image");
   const retake = section.flags.find((flag) => flag.code === "retake_photo" && open(flag.key)
-    && section.items.some((item) => flag.item_ids.includes(item.id) && open(item.id) && !completeItem(item)));
+    && (section.items.some((item) => flag.item_ids.includes(item.id) && open(item.id) && !completeItem(item))
+      || sectionPhotos.some((item) => flag.item_ids.includes(item.id) && open(item.id))));
   if (retake) return {
     kind: "photo", key: retake.key, section: id, title: "Retake the photo",
     prompt: retake.explanation || retake.text, retakeOf: retake.evidence.find((evidence) => evidence.file)?.file ?? undefined,
-    items: section.items.filter((item) => retake.item_ids.includes(item.id)).slice(0, 1),
+    items: project.checklist.items.filter((item) => retake.item_ids.includes(item.id)).slice(0, 1),   // photo items aren't in section.items
   };
   // Lena is a photo guide first: missing photos come right after retakes (like the original walk-through).
-  const photoItem = section.items.find((candidate) => candidate.type === "Image" && !completeItem(candidate) && open(candidate.id)
-    && (candidate.required || candidate.status !== "filled"));
+  // Photo tasks are not in section.items any more (the hub shows photos as evidence), so read them from the checklist.
+  // A photo task is open while one of its parts has no photo (required parts first; tasks need not be "required").
+  const missingPart = (candidate: ApiItem) => {
+    const files = photoParts(candidate);
+    const parts = candidate.required_parts.length ? candidate.required_parts : Object.keys(candidate.parts ?? {});
+    return parts.find((partId) => !files[partId]?.length);
+  };
+  const photoItem = project.checklist.items.find((candidate) => candidate.section === id && candidate.type === "Image"
+    && open(candidate.id) && candidate.status !== "filled" && missingPart(candidate) !== undefined);
   if (photoItem) {
-    const part = photoItem.required_parts.find((partId) => !photoParts(photoItem)[partId]?.length);
+    const part = missingPart(photoItem);
     const title = part ? photoItem.parts[part] : photoItem.title;
     return { kind: "photo", key: part ?? photoItem.id, section: id, title, prompt: `Take a clear photo of ${title.toLowerCase()}.`, items: [photoItem] };
   }
@@ -65,10 +75,7 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
     prompt: `Check the roof evidence. What should we record for ${roofFieldNames[uncertainRoof].toLowerCase()}?`, roof: [uncertainRoof],
   };
   const item = unresolved.find((candidate) => candidate.required || candidate.status === "needs_human");
-  if (id === "address" && !project.metadata.address && open("address")) {
-    return { kind: "address", key: "address", section: id, title: "Property address",
-      prompt: "What is the property address? If you don't know it, just say \"I don't know\" and we'll follow up later." };
-  }
+  // No address question from Lena: the address is set on the project screen (Pin Address), not by voice.
   if (item) return { kind: "question", key: item.id, section: id, title: item.title,
     prompt: `${item.title.endsWith("?") ? item.title : `What should we record for ${item.title.toLowerCase()}?`} Not sure? Say "I don't know" and we'll follow up later.`, items: [item] };
   return { kind: "complete", key: `done-${id}`, section: id, title: "Continue the visit",

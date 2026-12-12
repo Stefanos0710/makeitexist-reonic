@@ -325,3 +325,16 @@ def demo_say(body: SayIn):
     if r.status_code >= 400:
         raise HTTPException(502, "tts failed")
     return Response(r.content, media_type="audio/mpeg")
+
+
+class DemoModeIn(BaseModel):
+    fast: bool = True
+
+
+@router.post("/api/projects/{pid}/guide/demo-mode")
+def demo_mode(pid: str, body: DemoModeIn):
+    """'Simulate a visit': check the demo's test photos instantly (offline labels from eval/synthetic/spec.yaml)
+    instead of the live AI analysis (20-30 s per photo). Turned back to live when the demo ends."""
+    p = _project(pid)
+    p.mode = "offline" if body.fast else "live"
+    return {"mode": p.mode}

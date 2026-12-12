@@ -86,6 +86,8 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     you: "Kunde", lena: "Lena", photos: "Fotos", retakes: "neu aufnehmen", demoBad: "Demo: schlechtes Foto", demoGood: "Demo: gutes Foto",
     voiceNote: "Sprachnotiz", typeNote: "Notiz tippen", notePh: "z. B. Tür zum Keller ist 80 cm breit", save: "Speichern",
     uStart: "Ich bin bereit, fangen wir an.", uPhoto: "Okay, ich mache das Foto jetzt.", uRetake: "Okay, ich mache es noch einmal, diesmal besser.",
+    uYes: "Ja, das stimmt so.", uAlert: "Okay, das gebe ich an den Techniker weiter.", uNoisy: "Hier ist es zu laut, ich tippe es.",
+    uAddress: "Prinzregentenstraße 60, 81675 München", uFree: "Alles in Ordnung, nichts Besonderes.", uCant: "Das kann ich von hier nicht sehen, das prüft der Techniker.",
     uSkip: "Das weiß ich leider nicht, das klären wir später.", uBye: "Das war alles, danke für die Hilfe. Auf Wiederhören!",
   } : {
     connecting: "Connecting voice…", paused: "Mic paused", speaking: "Speaking…", listening: "Listening…", connected: "Voice connected",
@@ -103,6 +105,8 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     you: "Customer", lena: "Lena", photos: "Photos", retakes: "to retake", demoBad: "Demo: bad photo", demoGood: "Demo: good photo",
     voiceNote: "Voice note", typeNote: "Type a note", notePh: "e.g. the basement door is 80 cm wide", save: "Save",
     uStart: "I'm ready, let's start.", uPhoto: "Okay, taking the photo now.", uRetake: "Okay, I'll take it again, better this time.",
+    uYes: "Yes, that's correct.", uAlert: "Okay, I'll pass that on to the engineer.", uNoisy: "It's too noisy here, I'll type it.",
+    uAddress: "Prinzregentenstraße 60, 81675 Munich", uFree: "All fine, nothing special.", uCant: "I can't see that from here, the engineer will check it.",
     uSkip: "I don't know that, let's follow up later.", uBye: "That was everything, thanks for your help. Goodbye!",
   };
   // SIMULATION ("Simulate a visit"): the app plays the user — sample photos (bad ones first), skips questions.
@@ -110,7 +114,8 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   const [simShot, setSimShot] = useState<{ file: string; title: string; phase: "shot" | "checking" | "good" | "retake" } | null>(null);
   const [simDone, setSimDone] = useState(false);
   const [, setSimSays] = useState("");   // the customer line is spoken + added to the transcript
-  const sim = useRef({ on: false, used: new Set<string>(), bad: new Set<string>(), steps: 0 });
+  const sim = useRef({ on: false, used: new Set<string>(), bad: new Set<string>(), steps: 0, shots: 0 });
+  const SIM_MAX_PHOTOS = 6;   // short demo: retakes + good photos, then wrap up (instant photo checks → ~1-2 min per language)
   const connection = useRef<VoiceConversation | null>(null);
   const started = useRef(false);
   const connectingRef = useRef(false);
@@ -164,6 +169,12 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     setNotice("");
     setReply("");
   }, [step.key]);
+
+  useEffect(() => {
+    if (!busy && !simulating) return;
+    const timer = window.setInterval(() => { try { connection.current?.sendUserActivity(); } catch { /* not connected */ } }, 4000);
+    return () => window.clearInterval(timer);
+  }, [busy, simulating]);
 
   useEffect(() => {
     setSlow(false);
@@ -228,7 +239,9 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     [/penetration, outside/i, { good: ["syn_wall_outside.jpg"] }],
     [/attorney/i, { good: ["syn_power_of_attorney.jpg"] }],
   ];
-  const simFiles = (current: GuideStep) => SIM_FILES.find(([re]) => re.test(current.items?.[0]?.title ?? current.title))?.[1];
+  const simFiles = (current: GuideStep) => SIM_FILES.find(([re]) => re.test(current.items?.[0]?.title ?? current.title))?.[1]
+    // a retake can be flagged on another item (e.g. roof condition): match it by the photo that has to be replaced
+    ?? (current.retakeOf ? SIM_FILES.find(([, files]) => files.bad === current.retakeOf)?.[1] : undefined);
 
   function simPhotoFor(current: GuideStep, wantBad = true): string | null {
     const files = simFiles(current);
@@ -258,6 +271,36 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
       await new Promise<void>((resolve) => { audio.onended = () => resolve(); audio.onerror = () => resolve(); void audio.play().catch(() => resolve()); });
       URL.revokeObjectURL(url);
     } catch { /* the demo continues without the voice */ }
+    try { connection.current?.sendUserMessage(text); } catch { /* Lena hears it when connected */ }
+  }
+
+  /** Noisy site: the customer types the answer — it appears letter by letter in the reply box, then is sent. */
+  async function customerTypes(text: string) {
+    if (!sim.current.on) return;
+    await customerSays(T.uNoisy);
+    setTyping(true);
+    for (let i = 1; i <= text.length; i += 2) {
+      if (!sim.current.on) return;
+      setReply(text.slice(0, i));
+      await new Promise((resolve) => window.setTimeout(resolve, 45));
+    }
+    setReply(text);
+    await new Promise((resolve) => window.setTimeout(resolve, 500));
+    say("you", text);
+    try { connection.current?.sendUserMessage(text); } catch { /* not connected */ }
+    setReply("");
+  }
+
+  /** A plausible answer for a question step: an option for choice questions, a short text otherwise. */
+  function simAnswer(current: GuideStep): string | null {
+    const item = current.items?.[0];
+    if (!item) return null;
+    if (item.options?.length) {
+      const pick = item.options.find((option) => /^(no|nein)$/i.test(option)) ?? item.options[0];   // "No" is the safe default
+      return pick;
+    }
+    if (item.type === "Freetext") return T.uFree;
+    return null;
   }
 
   async function demoPhoto(kind: "bad" | "good") {
@@ -281,7 +324,9 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
 
   async function startSimulation() {
     if (!onDemoPhoto) return;
-    sim.current = { ...sim.current, on: true, used: new Set(), bad: new Set(), steps: 0 };
+    // instant photo checks for the demo's test photos (no 20-30 s live analysis); switched back when it ends
+    try { await fetch(`/api/projects/${project.id}/guide/demo-mode`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fast: true }) }); } catch { /* falls back to live checks */ }
+    sim.current = { ...sim.current, on: true, used: new Set(), bad: new Set(), steps: 0, shots: 0 };
     setSimDone(false);
     setPaused(false);
     setSimulating(true);
@@ -291,6 +336,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   function stopSimulation(done = false) {
     if (done && sim.current.on) void customerSays(T.uBye).finally(() => setSimSays(""));
     else setSimSays("");
+    if (sim.current.on) void fetch(`/api/projects/${project.id}/guide/demo-mode`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fast: false }) }).catch(() => {});
     sim.current.on = false;
     setSimulating(false);
     setSimShot(null);
@@ -299,39 +345,56 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
 
   useEffect(() => {
     if (!simulating || busy || simShot) return;
-    const timer = window.setTimeout(() => void simulateStep(), 2600);   // give Lena a moment to speak
+    const timer = window.setTimeout(() => void simulateStep(), 1800);   // give Lena a moment to speak
     return () => window.clearTimeout(timer);
   }, [simulating, busy, step.key, simShot]);
 
   async function simulateStep() {
     const current = state.current.step;
     if (!sim.current.on) return;
-    if (++sim.current.steps > 80) { stopSimulation(true); return; }
+    const n = ++sim.current.steps;
+    if (n > 80) { stopSimulation(true); return; }
     if (current.kind === "photo") {
+      if (sim.current.shots >= SIM_MAX_PHOTOS && !current.retakeOf) { stopSimulation(true); return; }   // demo budget reached (finish a pending retake first)
       const file = simPhotoFor(current);
-      if (!file) { await customerSays(T.uSkip); await send("Follow up later"); return; }
+      if (!file) { await customerSays(T.uCant); await send("Follow up later"); return; }
       sim.current.used.add(file);
       await customerSays(current.retakeOf ? T.uRetake : T.uPhoto);
       const title = current.title;
       setSimShot({ file, title, phase: "shot" });
-      await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      await new Promise((resolve) => window.setTimeout(resolve, 1100));
       setSimShot({ file, title, phase: "checking" });
+      sim.current.shots += 1;
+      try { connection.current?.sendContextualUpdate?.("The customer just took a photo and the app is checking it. This takes about 20 seconds. Wait quietly, don't ask if they are still there."); } catch { /* older client */ }
       const updated = await onDemoPhoto?.(file, current.retakeOf, simTarget(current));
-      const retake = updated?.checklist.flags.some((flag) => flag.code === "retake_photo"
-        && (flag.evidence ?? []).some((evidence) => evidence.file === file)) ?? false;
+      // verdict = what the photo check found for exactly this photo (quality issues → retake)
+      const label = updated?.photo_labels?.find((entry) => entry.file === file);
+      const retake = Boolean(label?.quality_issues?.length) || (updated?.checklist.flags.some((flag) => flag.code === "retake_photo"
+        && !flag.acknowledged && (flag.evidence ?? []).some((evidence) => evidence.file === file)) ?? false);
       setSimShot({ file, title, phase: retake ? "retake" : "good" });
-      await new Promise((resolve) => window.setTimeout(resolve, 2400));
+      await new Promise((resolve) => window.setTimeout(resolve, 1800));
       setSimShot(null);
       return;
     }
-    if (current.kind === "review") { await send("Confirm all"); return; }
+    if (current.kind === "review") { await customerSays(T.uYes); await send("Confirm all"); return; }
+    if (current.kind === "alert") { await customerSays(T.uAlert); await send("Follow up later"); return; }
+    if (current.kind === "question") {
+      const answer = simAnswer(current);
+      if (answer) {
+        if (n % 3 === 0) await customerTypes(answer); else await customerSays(answer);
+        if (await state.current.onCommand(answer)) return;
+      }
+      await customerSays(T.uCant);
+      await send("Follow up later");
+      return;
+    }
     if (current.kind === "complete") {
       if (current.section) await send("Next");
       else stopSimulation(true);
       return;
     }
-    await customerSays(T.uSkip);
-    await send("Follow up later");   // questions, address, alerts: "I don't know" for the demo
+    await customerSays(T.uCant);
+    await send("Follow up later");
   }
 
   async function send(text: string) {
@@ -444,7 +507,8 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
           if (mode === "listening" && !blocked.current) listenedStep.current = state.current.step.key;
         },
         onMessage: ({ message, source }) => {
-          if (active.current && !message.startsWith("[app]")) say(source === "ai" ? "lena" : "you", message);
+          const empty = !message.replace(/[.\s…]/g, "");   // silent mic turns come through as "..."
+          if (active.current && !message.startsWith("[app]") && !empty && !(sim.current.on && source !== "ai")) say(source === "ai" ? "lena" : "you", message);
           if (source === "user" && !message.startsWith("[app]") && !blocked.current
             && listenedStep.current === state.current.step.key) void send(message);
         },

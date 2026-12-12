@@ -178,3 +178,60 @@ photos:
     expect:
       sorter: {category: existing_wallbox, quality_issues: []}
       electrical: {photo_type: wallbox, quality_issues: []}
+
+  # ---------------- Lena guide demo photos (generated with ElevenLabs image gen; blurry ones blurred locally)
+  - id: syn_scaffolding_wall
+    desc: "side wall of the house with the ground in front, for scaffolding"
+    prompt: "Side wall of a German house from the garden, ground in front visible (lawn, terrace, hedge)."
+    expect:
+      sorter: {category: scaffolding_area, quality_issues: []}
+  - id: syn_scaffolding_blurry
+    desc: "side wall for scaffolding, heavily blurred (shaky hand)"
+    prompt: "Blurred copy of syn_scaffolding_wall."
+    expect:
+      sorter: {category: scaffolding_area, quality_issues: [blur]}
+  - id: syn_roof_side
+    desc: "one full pitched roof side with red clay tiles, chimney and roof window, from the garden"
+    prompt: "Pitched red-tiled roof of a German house from the garden, gutter to ridge, chimney, roof window."
+    expect:
+      sorter: {category: roof_overview, quality_issues: []}
+  - id: syn_roof_side_b
+    desc: "the other roof side (mirrored view), red clay tiles"
+    prompt: "Mirrored copy of syn_roof_side."
+    expect:
+      sorter: {category: roof_overview, quality_issues: []}
+  - id: syn_roof_blurry
+    desc: "roof side, heavily blurred (shaky hand)"
+    prompt: "Blurred copy of syn_roof_side."
+    expect:
+      sorter: {category: roof_overview, quality_issues: [blur]}
+  - id: syn_roof_tile
+    desc: "close-up of a single red clay roof tile"
+    prompt: "Sharp close-up of a spare red clay roof tile on a garage floor."
+    expect:
+      sorter: {category: roof_tile, quality_issues: []}
+  - id: syn_solar_thermal
+    desc: "two flat-plate solar thermal collectors on a red-tiled roof"
+    prompt: "Two older flat-plate solar thermal collectors on a red-tiled roof, from the garden."
+    expect:
+      sorter: {category: solar_thermal, quality_issues: []}
+  - id: syn_hp_location_garden
+    desc: "free gravel spot next to the house for an outdoor heat pump, neighbour's house in view"
+    prompt: "Free level gravel spot next to the back wall where an outdoor heat pump could stand."
+    expect:
+      sorter: {category: hp_outdoor_location, quality_issues: []}
+  - id: syn_wall_outside
+    desc: "lower outside wall near a basement window where pipes could go through"
+    prompt: "Lower outside wall with grey plinth near a basement window, outdoor tap for scale."
+    expect:
+      sorter: {category: wall_penetration_outside, quality_issues: []}
+  - id: syn_wall_inside
+    desc: "inside of the outside wall in the basement boiler room"
+    prompt: "Inner side of the outside wall in a basement boiler room, below a small window."
+    expect:
+      sorter: {category: wall_penetration_inside, quality_issues: []}
+  - id: syn_power_of_attorney
+    desc: "blank power of attorney form (Vollmacht) on a table, no personal data"
+    prompt: "A4 form headed 'Vollmacht' lying flat on a wooden table, empty fill-in lines, illegible scribble."
+    expect:
+      sorter: {category: other, quality_issues: []}
