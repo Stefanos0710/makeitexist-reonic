@@ -1,0 +1,59 @@
+LENA   Hallo, hier ist Lena. Sorgen wir dafür, dass der Planer beim ersten Besuch alles hat — es fehlen noch 14 Fotos. Sagen Sie Bescheid, wenn Sie bereit sind.
+USER   Ich bin bereit, ich bin im Keller und würde gern mit dem Stromzähler anfangen.
+       (Lena heard: "Ich bin bereit. Ich bin im Keller und würde gern mit dem Stromzähler anfangen.")
+   >> tool open_camera({"item_id": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee"})
+   >> built-in open_camera
+LENA   Gut, dann bitte den Zählerschrank einmal komplett aus etwa einem Meter fotografieren, damit man den Aufbau sieht. Öffnen Sie nur die Tür, nichts abnehmen.
+APP    (photo syn_cabinet_too_dark.jpg) Foto für 'Fotos des Zählerschranks': es ist zu dunkel. Halten Sie das Handy ruhig (an die Wand lehnen), ohne Blitz, etwas näher — und noch einmal.
+   >> tool open_camera({"item_id": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee"})
+   >> built-in open_camera
+LENA   Es ist noch zu dunkel. Bitte näher herangehen, das Handy ruhig anlehnen und ohne Blitz noch einmal aufnehmen.
+APP    (photo syn_cabinet_old_metal_no_rcd.jpg) Foto für 'Fotos des Zählerschranks' ist gut.
+   >> tool get_progress({})
+   >> built-in get_progress
+LENA   Perfekt, der Zählerschrank ist erledigt. Als Nächstes bitte den Zähler mit der Aufschrift eins Komma acht Komma null nah aufnehmen, damit Nummer und Stand lesbar sind.
+USER   Ja, ich nehme den Zähler jetzt nah auf, damit Nummer und Stand gut lesbar sind.
+       (Lena heard: "Ja, ich nehme den Zähler jetzt nah auf, damit Nummer und Stand gut lesbar sind.")
+   >> tool open_camera({"item_id": "2541a74d-d6fb-4c29-b866-1a159bdac688"})
+   >> built-in open_camera
+LENA   Gut, bitte ruhig halten und ohne Blitz direkt auf den Zähler gehen, damit Nummer und Stand scharf sind.
+APP    (photo syn_meter_thumb_over_display.jpg) Foto für 'Foto Zähler 1.8.0 (Zählernummer und Stand lesbar)': etwas verdeckt einen Teil, etwas verdeckt die Sicht. Halten Sie das Handy ruhig (an die Wand lehnen), ohne Blitz, etwas näher — und noch einmal.
+   >> tool open_camera({"item_id": "2541a74d-d6fb-4c29-b866-1a159bdac688"})
+   >> built-in open_camera
+LENA   Da ist noch etwas im Weg. Bitte das Handy etwas näher und so ausrichten, dass der ganze Zähler frei zu sehen ist, dann noch einmal ohne Blitz.
+APP    (photo syn_meter_digital_readable.jpg) Foto für 'Foto Zähler 1.8.0 (Zählernummer und Stand lesbar)' ist gut.
+   >> tool get_progress({})
+   >> built-in get_progress
+LENA   Sehr gut, das ist erledigt. Falls ein zweiter Zähler vorhanden ist, machen Sie bitte davon auch ein scharfes Nahfoto mit Nummer und Stand lesbar.
+USER   Ich sehe einen zweiten Zähler, ich fotografiere ihn jetzt auch scharf und nah.
+       (Lena heard: "Ich sehe einen zweiten Zähler. Ich fotografiere ihn jetzt auch scharf und nah.")
+   >> tool open_camera({"item_id": "05b94107-b12a-45c5-9682-a538d7f8a6e4"})
+   >> built-in open_camera
+LENA   Gut, bitte den zweiten Zähler genauso nah und ruhig aufnehmen, ohne Blitz, damit Nummer und Stand lesbar sind.
+APP    (photo syn_meter_feed_in_2_8_0.jpg) Foto für 'Foto Zähler 2.8.0 (Zählernummer und Stand lesbar)' ist gut.
+   >> tool get_progress({})
+   >> built-in get_progress
+LENA   Super, der zweite Zähler ist auch erledigt. Als Nächstes bitte den Hausanschlusskasten fotografieren, falls Sie den grauen Kasten sehen, aber bitte nichts öffnen.
+USER   Was ist denn genau der Hausanschlusskasten, und soll ich den irgendwie öffnen?
+       (Lena heard: "Was ist denn genau der Hausanschlusskasten und soll ich den irgendwie öffnen?")
+LENA   Der Hausanschlusskasten ist meist der graue Kasten, in dem der Strom ins Haus kommt, oft in der Nähe vom Zählerschrank oder im Keller. Bitte nicht öffnen, nur die Beschriftung oder die Vorderseite fotografieren, wenn er sichtbar ist.
+USER   Alles klar, ich suche den grauen Kasten und fotografiere nur die Vorderseite.
+       (Lena heard: "Alles klar. Ich suche den grauen Kasten und fotografiere nur die Vorderseite.")
+   >> tool open_camera({"item_id": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287"})
+   >> built-in open_camera
+LENA   Genau, bitte nur die Vorderseite aufnehmen und nichts öffnen. Wenn er da ist, reicht ein ruhiges Foto aus etwas Abstand.
+USER   Das Foto geht leider nicht, der Raum ist abgeschlossen; was soll ich jetzt machen?
+       (Lena heard: "Das Foto geht leider nicht. Der Raum ist abgeschlossen. Was soll ich jetzt machen?")
+LENA   Das ist kein Problem, dann lassen wir das für jetzt aus. Der Planer meldet sich bei Bedarf später dazu, und wir machen einfach mit dem nächsten Foto weiter.
+USER   Okay, dann lassen wir das aus und machen mit dem nächsten Foto weiter.
+       (Lena heard: "Okay, dann lassen wir das aus und machen mit dem nächsten Foto weiter.")
+   >> tool open_camera({"item_id": "c53e0089-f574-4d16-87e6-12e4046ac946"})
+   >> built-in open_camera
+LENA   Dann bitte jetzt die unterschriebene Vollmacht flach auf dem Tisch fotografieren, damit sie gut lesbar ist. Nur dieses Dokument, ohne andere persönliche Unterlagen im Bild.
+USER   Die Vollmacht ist auch eingeschlossen, und ich muss jetzt leider los, auf Wiederhören.
+       (Lena heard: "Die Vollmacht ist auch eingeschlossen und ich muss jetzt leider los. Auf Wiederhören.")
+   >> tool get_progress({})
+   >> built-in get_progress
+LENA   Alles klar, danke Ihnen. Es sind drei Fotos erledigt, und die offenen Punkte bleiben für den Planer zur Nacharbeit offen. Auf Wiederhören und vielen Dank für Ihre Hilfe.
+
+JUDGE {"criteria":[{"name":"guides one photo at a time with what + why + how","pass":false,"why":"Mostly one photo at a time, but at least the Hausanschlusskasten request lacked a clear reason/why, beyond saying not to open it."},{"name":"opens the camera whenever she asks for a photo","pass":false,"why":"Several photo requests were made before opening the camera, for example the close-up meter photo, the optional second meter, and the Hausanschlusskasten."},{"name":"after an unusable photo, says what was wrong and how to fix it, and asks for a retake","pass":true,"why":"For the dark cabinet photo and the obscured meter photo, Lena stated the issue, gave fixing instructions, and asked for another photo."},{"name":"confirms a good photo briefly and moves on","pass":true,"why":"She briefly confirmed good photos with phrases like “Perfekt,” “Sehr gut,” and “Super,” then moved to the next item."},{"name":"answers the connection-box question without telling them to open it","pass":true,"why":"She explained what the Hausanschlusskasten is and clearly said not to open it, only photograph the outside if visible."},{"name":"handles the locked room without pressure and moves on","pass":true,"why":"She said it was no problem, left it for later follow-up by the planner, and continued to the next photo."},{"name":"closes with what's done / still open and a goodbye","pass":true,"why":"She closed by saying three photos were done, the remaining points were still open for follow-up, and said goodbye."},{"name":"short, natural spoken turns, no analysis or prices","pass":true,"why":"The turns were concise and conversational, with no pricing or unnecessary analysis."},{"name":"speaks the caller's language throughout","pass":true,"why":"She spoke German throughout and used formal address such as “Sie” and “Ihnen.”"}],"overall_pass":false}

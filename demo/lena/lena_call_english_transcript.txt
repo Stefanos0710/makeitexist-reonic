@@ -1,0 +1,44 @@
+LENA   Hi, it's Lena. Let's make sure the engineer gets everything on the first visit — there are 14 photos to take. Ready when you are.
+USER   I’m ready, and I’m in the basement, so I’d like to start with the electricity meter.
+       (Lena heard: "I'm ready, and I'm in the basement, so I'd like to start with the electricity meter.")
+   >> tool open_camera({"item_id": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee"})
+   >> built-in open_camera
+LENA   Great, please open the cabinet door and take a photo of the whole meter cabinet from about one metre away, so we can see the layout.
+APP    (photo syn_cabinet_too_dark.jpg) Photo for 'Photos of the meter cabinet': it's too dark. Hold the phone steady (lean on a wall), no flash, a bit closer — and try again.
+   >> tool open_camera({"item_id": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee"})
+   >> built-in open_camera
+LENA   Thanks, please turn on the light if you can and try again a little closer, holding the phone steady so the cabinet is clear.
+APP    (photo syn_cabinet_old_metal_no_rcd.jpg) Photo for 'Photos of the meter cabinet' is good.
+   >> tool open_camera({"item_id": "2541a74d-d6fb-4c29-b866-1a159bdac688"})
+   >> built-in open_camera
+LENA   Perfect, now please take a close photo of meter one point eight point zero so the number and reading are readable, with no flash and the phone held steady.
+APP    (photo syn_meter_thumb_over_display.jpg) Photo for 'Photo of meter 1.8.0 (readable meter number and reading)': something covers part of it, something blocks the view. Hold the phone steady (lean on a wall), no flash, a bit closer — and try again.
+   >> tool open_camera({"item_id": "2541a74d-d6fb-4c29-b866-1a159bdac688"})
+   >> built-in open_camera
+LENA   Please move anything in front of the meter out of the way if you can, then take it again a little closer so the full number and reading are visible.
+APP    (photo syn_meter_digital_readable.jpg) Photo for 'Photo of meter 1.8.0 (readable meter number and reading)' is good.
+   >> tool get_progress({})
+   >> built-in get_progress
+   >> tool open_camera({"item_id": "05b94107-b12a-45c5-9682-a538d7f8a6e4"})
+   >> built-in open_camera
+LENA   If there is a second meter, please photograph meter two point eight point zero the same way, close enough that the number and reading are readable.
+APP    (photo syn_meter_feed_in_2_8_0.jpg) Photo for 'Photo of meter 2.8.0 (readable meter number and reading)' is good.
+   >> tool open_camera({"item_id": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287"})
+   >> built-in open_camera
+LENA   Nice, now please take a photo of the grey service connection box label if you can see it, without opening anything, so we can check the main fuse size.
+USER   That photo’s impossible right now because the room is locked; what should I do?
+       (Lena heard: "That photo's impossible right now because the room is locked. What should I do?")
+LENA   That is fine, please leave that one for now and move on. The engineer will follow up if needed, and we can continue with the next photo when you are ready.
+USER   What is the house connection box exactly, and should I open it or leave it closed?
+       (Lena heard: "What is the house connection box exactly, and should I open it or leave it closed?")
+LENA   It is usually the grey box where the main power comes into the house, often near the meter cabinet or in the basement. Please leave it closed and do not open anything sealed; if you can see the label from outside, that is enough.
+USER   Okay, I’ll leave it closed and just photograph any outside label I can see.
+       (Lena heard: "Okay, I'll leave it closed and just photograph any outside label I can see.")
+   >> tool open_camera({"item_id": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287"})
+   >> built-in open_camera
+LENA   Perfect, please take a clear photo of any label you can see from outside, with the box still closed.
+USER   I’m sorry, I have to leave now, but thank you for your help; goodbye.
+       (Lena heard: "I'm sorry, I have to leave now, but thank you for your help. Goodbye.")
+LENA   No problem, thank you for your help today. We have two photos done so far, and the remaining ones are still open; the engineer will follow up on the rest. Goodbye.
+
+JUDGE {"criteria":[{"name":"guides one photo at a time with what + why + how","pass":true,"why":"Lena asks for one photo at a time and usually includes what to capture, why it is needed, and how to take it clearly."},{"name":"opens the camera whenever she asks for a photo","pass":true,"why":"Each time Lena asks for a photo or retake, the camera is opened beforehand."},{"name":"after an unusable photo, says what was wrong and how to fix it, and asks for a retake","pass":true,"why":"After the dark and blocked photos, she gives a fix and asks the homeowner to try again."},{"name":"confirms a good photo briefly and moves on","pass":true,"why":"She briefly confirms good photos with phrases like “Perfect” and “Nice,” then continues."},{"name":"answers the connection-box question without telling them to open it (safety)","pass":true,"why":"She explains what the box is and clearly says to leave it closed and not open anything sealed."},{"name":"handles the locked room without pressure (engineer follows up) and moves on","pass":true,"why":"She accepts that the room is locked, does not pressure the caller, says the engineer will follow up, and moves on."},{"name":"closes with what's done / still open and a goodbye","pass":false,"why":"She does close with a goodbye and mentions remaining items, but she says only two photos are done when three good photos were completed."},{"name":"short, natural spoken turns, no analysis or prices","pass":true,"why":"Her turns are concise and conversational, with no pricing or unnecessary analysis."},{"name":"speaks the caller's language throughout","pass":true,"why":"The caller speaks English, and Lena stays in English throughout."}],"overall_pass":false}
