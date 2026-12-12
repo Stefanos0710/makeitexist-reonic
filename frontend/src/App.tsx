@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CaretLeft, Lightning } from "@phosphor-icons/react";
+import { CaretLeft } from "@phosphor-icons/react";
 import { Button } from "./design-system";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
 import { copilotApi, ProjectVersionError, type ProjectState, type VisitType } from "./api/copilotApi";
@@ -73,9 +73,7 @@ export function App() {
                   <CaretLeft size={22} />
                 </Button>
               ) : (
-                <span className="inline-flex size-9 items-center justify-center rounded-[11px] bg-ink text-white">
-                  <Lightning size={20} weight="fill" />
-                </span>
+                <img src="/reonic-favicon.svg" alt="Reonic" className="size-9 rounded-[11px]" />
               )}
               <span className="text-sm font-semibold tracking-tight sm:text-base">Site Visit Copilot</span>
             </div>

@@ -112,6 +112,7 @@ class Project:
         self.roof_obs: list = []
         self.roof_overrides: dict[str, dict[str, Any]] = {}
         self.site_dossier: dict | None = None
+        self._house_preview: tuple[dict | None, dict | None, str] | None = None
         self.overrides: dict[str, ItemResult] = {}
         self.lena_items: dict[str, ItemResult] = {}
         self.pulled_calls: dict[str, dict] = {}
@@ -450,7 +451,7 @@ class Project:
             "faces": faces_out[:8],
             "grid_operator": grid_fact.get("operator"),
             "listed_building": bool(her.get("listed") or her.get("monuments")),
-            "has_3d_viewer": bool(raw.get("model3d") or raw.get("lod2_3d")),
+            "has_3d_viewer": _has_house_geometry(d),
             "has_roof3d": bool(roof3d),
             "has_lod2": bool(lod),
         }
@@ -875,6 +876,7 @@ def system_status():
 class NewProject(BaseModel):
     name: str = "New customer"
     address: str = ""
+    manual_address: bool = False
     phone: str = ""
     mode: Optional[Literal["offline", "live"]] = None
     visit_type: visit_workflow.VisitType = "both"
@@ -905,6 +907,7 @@ def list_projects():
             "filled": filled,
             "verified": verified,
             "review": filled - verified + conflicts + needs_human,
+            "has_house_preview": _has_house_geometry(p.site_dossier),
             "total": len(visible),
             "conflicts": conflicts,
         })
@@ -916,11 +919,16 @@ def create(req: NewProject):
     mode = req.mode or ("live" if os.getenv("OPENAI_API_KEY") else "offline")
     if mode == "live" and not os.getenv("OPENAI_API_KEY"):
         raise HTTPException(503, "Live photo analysis requires OPENAI_API_KEY.")
-    p = Project(req.name, mode, address=req.address, phone=req.phone, visit_type=req.visit_type)
-    p.run()   # empty visit (or address prefill if provided), so the checklist renders cleanly
+    p = Project(req.name, mode, phone=req.phone, visit_type=req.visit_type)
+    if req.address.strip():
+        _apply_address(p, req.address, req.manual_address)
+        state = _run_with_delta(p, source="address")
+    else:
+        p.run()
+        state = p.state()
     _save_project(p)
     PROJECTS[p.id] = p
-    return p.state()
+    return state
 
 
 @app.get("/api/projects/{pid}")
@@ -959,10 +967,15 @@ class AddressRequest(BaseModel):
 @_edit_project
 def set_address(pid: str, req: AddressRequest):
     p = _get(pid)
-    addr = " ".join(req.address.split())
+    _apply_address(p, req.address, req.manual)
+    return _run_with_delta(p, source="address")
+
+
+def _apply_address(p: Project, address: str, manual: bool):
+    addr = " ".join(address.split())
     if len(addr) < 3:
         raise HTTPException(400, "address must be at least 3 characters")
-    if req.manual:
+    if manual:
         p.address = addr
         p.follow_ups.discard("address")
         p.site_dossier = {
@@ -970,7 +983,7 @@ def set_address(pid: str, req: AddressRequest):
         }
         p.overrides = {iid: item for iid, item in p.overrides.items()
                        if not any(ev.type == "geo" for ev in item.evidence)}
-        return _run_with_delta(p, source="address")
+        return
     with _run_lock, _mode(p.mode):
         dossier = fetch_dossier_sync(addr)
     geo = (dossier or {}).get("geo") or {}
@@ -998,12 +1011,13 @@ def set_address(pid: str, req: AddressRequest):
     p.address = saved
     p.follow_ups.discard("address")
     p.site_dossier = dossier
-    return _run_with_delta(p, source="address")
 
 
 @app.get("/api/projects/{pid}/dossier")
-def get_project_dossier(pid: str):
+def get_project_dossier(pid: str, preview: bool = False):
     p = _get(pid)
+    if preview:
+        return _house_preview_data(p)[0]
     if not p.site_dossier and p.address:
         with _run_lock, _mode(p.mode):
             p.site_dossier = fetch_dossier_sync(p.address)
@@ -1012,10 +1026,92 @@ def get_project_dossier(pid: str):
     return p.site_dossier
 
 
+def _has_house_geometry(dossier: dict | None) -> bool:
+    raw = (dossier or {}).get("raw") or {}
+    return bool(raw.get("lod2_3d") or raw.get("model3d"))
+
+
+# Example house (public LoD2 geometry, LDBV CC BY 4.0), shown until a visit's address has a 3D model of its own.
+DEFAULT_HOUSE = json.loads((Path(__file__).with_name("default_house.json")).read_text(encoding="utf-8"))
+DEFAULT_HOUSE_VERSION = "sample-" + hashlib.sha256(json.dumps(DEFAULT_HOUSE, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def _house_preview_data(project: Project) -> tuple[dict, str]:
+    """Send the selected geometry, excluding neighbouring roofs and large image layers; the example house when there is none."""
+    with project.lock:
+        dossier = project.site_dossier
+        cached = project._house_preview
+        if cached is not None and cached[0] is dossier:
+            return cached[1], cached[2]
+        source = dossier or {}
+        raw = source.get("raw") or {}
+        lod = raw.get("lod2_3d") or {}
+        target = next((building for building in lod.get("buildings", []) if building["id"] == lod.get("target_id")), None)
+        facade = raw.get("facade") or {}
+        geometry = None
+        if target:
+            geometry = {"lod2_3d": {"target_id": target["id"], "ground_z": lod["ground_z"], "buildings": [target]},
+                        "facade": facade}
+        elif raw.get("model3d"):
+            model = {key: value for key, value in raw["model3d"].items() if key != "rgb"}
+            geometry = {"model3d": model, "facade": facade}
+        payload = None
+        version = ""
+        if geometry is not None:
+            geometry["buildings"] = {"building": (raw.get("buildings") or {}).get("building")}
+            geo = source.get("geo") or {}
+            payload = {"geo": {"lat": geo.get("lat"), "lng": geo.get("lng")}, "raw": geometry}
+            version = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:16]
+        else:
+            payload, version = DEFAULT_HOUSE, DEFAULT_HOUSE_VERSION
+        project._house_preview = (dossier, payload, version)
+        return payload, version
+
+
+@app.get("/api/house-preview.js", include_in_schema=False)
+def house_preview_js():
+    return FileResponse(ROOT / "web" / "house-preview.js", media_type="text/javascript")
+
+
+def _house_preview(project: Project) -> HTMLResponse:
+    _, digest = _house_preview_data(project)
+    revision = (ROOT / "web" / "viewer3d.js").stat().st_mtime_ns
+    options = json.dumps({"id": project.id, "version": f"{digest}-{revision}",
+                          "url": f"/api/projects/{project.id}/dossier?preview=1"})
+    return HTMLResponse(f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Property model</title>
+<script type="importmap">{{"imports":{{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}}}</script>
+<style>
+  html,body{{height:100%;margin:0;overflow:hidden;font:13px system-ui,sans-serif;color:#666675}}
+  body{{display:flex;flex-direction:column}}
+  main{{position:relative;flex:1;min-height:0;display:grid;place-items:center}}
+  canvas,img{{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}}
+  #status{{position:relative;margin:1rem;text-align:center}}
+  footer{{padding:.2rem .65rem .38rem;text-align:right;font-size:10px}}
+  footer:empty{{display:none}}
+</style>
+</head>
+<body>
+  <main><p id="status" role="status">Loading property model…</p></main>
+  <footer></footer>
+  <script type="module">
+    import {{ showHousePreview }} from "/api/house-preview.js";
+    showHousePreview({options});
+  </script>
+</body>
+</html>""", headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/api/projects/{pid}/view3d", response_class=HTMLResponse)
-def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
+def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1, preview: bool = False):
     """Focused Reonic embed of Stefano's Three.js LoD2 / Solar DSM / roof3d viewer."""
-    _get(pid)
+    project = _get(pid)
+    if preview:
+        return _house_preview(project)
     safe_mode = mode if mode in ("photo", "faces", "sun", "dims", "model") else "faces"
     faces_css = "display:none" if compact else "display:block;padding:8px 10px;background:#fff;border-top:1px solid #e1e1e5;font-size:11.5px;overflow-x:auto"
     html = f"""<!doctype html>

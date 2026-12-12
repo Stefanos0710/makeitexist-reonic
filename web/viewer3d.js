@@ -197,8 +197,7 @@ window.show3d = async (d, azRGB) => {
   host.appendChild(chips);
   const setMode = k => {
     const isModel = k === "model"; curMode = k;
-    if (isModel && !model) { model = buildModel(M, bld, M.R ? M.R.dims.eave_y : (bld.eave_m || 6), { renderer, sky, FX: d.raw.facade || null, parcel: d.raw.parcel || null, camXZ: d.raw.facade && d.raw.facade.camera ? [(d.raw.facade.camera.lng - center[1]) * kx, -(d.raw.facade.camera.lat - center[0]) * ky] : null,
-      sides: sideViews.map(sd => ({ A: sd.answer, cam: sd.camera, camXZ: [(sd.camera.lng - center[1]) * kx, -(sd.camera.lat - center[0]) * ky] })) }); scene.add(model.g); terr = makeTerrain(); LEG.model = legModel(model.info); modelView(); }
+    if (isModel && !model) { model = houseModel(M, ctx, renderer, sky, d.raw.parcel); scene.add(model.g); terr = makeTerrain(); LEG.model = legModel(model.info); modelView(); }
     renderer.toneMappingExposure = sunDay() * (isModel ? 0.86 : 0.62) + (1 - sunDay()) * 0.12; hemi.intensity = lerp(0.12, isModel ? 1.25 : 0.9, sunDay());
     chips.style.display = isModel ? "flex" : "none"; frontChip.style.display = isModel && model.heading != null ? "" : "none"; lotChip.style.display = isModel && model.lot ? "" : "none";
     if (k === "dims" && !dimsG) { dimsG = buildDims(M, label); scene.add(dimsG); }
@@ -251,8 +250,139 @@ window.show3d = async (d, azRGB) => {
   active = { dispose() { cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); scene.traverse(o => { o.geometry?.dispose?.(); const mt_ = o.material; (Array.isArray(mt_) ? mt_ : mt_ ? [mt_] : []).forEach(x => { x.map?.dispose?.(); x.dispose(); }); }); renderer.dispose(); renderer.domElement.remove(); } };
 };
 
+function houseModel(meshes, { d, bld, center, kx, ky }, renderer, sky, parcel) {
+  const facade = d.raw.facade;
+  const local = camera => [(camera.lng - center[1]) * kx, -(camera.lat - center[0]) * ky];
+  return buildModel(meshes, bld, meshes.R?.dims?.eave_y ?? bld.eave_m ?? 6, {
+    renderer, sky, parcel, FX: facade,
+    camXZ: facade?.camera ? local(facade.camera) : null,
+    sides: (facade?.sides || []).map(({ answer, camera }) => ({ A: answer, cam: camera, camXZ: local(camera) })),
+  });
+}
+
+function previewFrontAngle(model, faces) {
+  const street = model.heading == null ? null : -model.heading * RAD;
+  if (model.front) {
+    const front = Math.atan2(...model.front);
+    if (street === null) return front + 12 * RAD;
+    // Approach the facade from the same side as the main street photo.
+    const offset = Math.atan2(Math.sin(street - front), Math.cos(street - front));
+    return front + THREE.MathUtils.clamp(offset, -36 * RAD, 36 * RAD);
+  }
+  if (street !== null) return street;
+  const roof = faces.reduce((largest, face) => face.azimuth_deg != null && face.area_m2 > (largest?.area_m2 ?? 0) ? face : largest, null);
+  return (roof ? 180 - roof.azimuth_deg + 12 : 12) * RAD;
+}
+
+export function renderHousePreview(d, host, { snapshot = false } = {}) {
+  const lod = d.raw.lod2_3d;
+  const target = lod?.buildings.find(building => building.id === lod.target_id);
+  const L = target ? { ...lod, buildings: [target] } : null;
+  const m = L ? null : d.raw.model3d;
+  if (!L && !m) throw new Error("No building geometry");
+
+  // Keep the overview on the open building geometry when available; the Street View facade read adds windows, doors and wall colours.
+  const data = L ? { ...d, raw: { ...d.raw, solar: null, model3d: null, roof3d: null } } : d;
+  const center = m?.center || [d.geo.lat, d.geo.lng];
+  const ctx = {
+    d: data, L, m, center, kx: Math.cos(center[0] * RAD) * 111320, ky: 110540,
+    ew: m ? m.w * m.pixel_m : 150, eh: m ? m.h * m.pixel_m : 150,
+    bld: d.raw.buildings?.building || {}, faceCol: () => [0.6, 0.6, 0.63], img: null, wallSkirt: 0,
+  };
+  // Render only the selected building. For the Solar surface, the target mask clips the surrounding roofs.
+  const meshes = L ? buildLod(ctx) : buildDsm({ ...ctx, m: { ...m, mask_b64: m.target_b64 } });
+  if (!meshes.roofGeo.getAttribute("position").count) throw new Error("No roof geometry for the selected building");
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: snapshot });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+  const sky = new Sky();
+  sky.scale.setScalar(5000);
+  sky.material.uniforms.sunPosition.value.set(-400, 550, 300);
+
+  const model = houseModel(meshes, ctx, renderer, sky);
+  model.g.remove(model.pv, model.trees);
+  const walls = new THREE.Mesh(meshes.wallGeo, model.wallMat);
+  walls.castShadow = walls.receiveShadow = true;
+  const house = new THREE.Group();
+  house.add(model.g, walls, roofObjects(meshes).g);
+  for (const [geometry, color] of [[meshes.fasciaGeo, 0xf1ede5], [meshes.soffitGeo, 0xcfc8bc]]) {
+    if (geometry) house.add(new THREE.Mesh(geometry, std(color)));
+  }
+
+  const bounds = new THREE.Box3().setFromObject(house);
+  const size = bounds.getSize(new THREE.Vector3());
+  const focus = bounds.getCenter(new THREE.Vector3());
+  const span = Math.max(size.x, size.y, size.z, 1);
+  const edge = Math.max(0.9, span * 0.08);
+  const platform = new THREE.Mesh(new RoundedBoxGeometry(size.x + edge * 2, 1.4, size.z + edge * 2, 3, 0.35), std(0xe1e8f0));
+  platform.position.set(focus.x, bounds.min.y - 0.7, focus.z);
+  platform.receiveShadow = true;
+
+  const scene = new THREE.Scene();
+  const sun = new THREE.DirectionalLight(0xfff1de, 2.65);
+  sun.target.position.copy(focus);
+  sun.position.copy(focus).addScaledVector(new THREE.Vector3(-0.55, 1.3, 0.9), span);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.normalBias = 0.035;
+  Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 0.1, far: span * 4 });
+
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, span * 8);
+  const azimuth = previewFrontAngle(model, meshes.faces);
+  camera.position.copy(focus).addScaledVector(new THREE.Vector3(Math.sin(azimuth), 0.44, Math.cos(azimuth)), span * 3);
+  camera.lookAt(focus);
+  camera.updateMatrixWorld();
+  // Fit the projected model instead of the empty corners of its world-space bounding box.
+  const projected = new THREE.Group();
+  projected.applyMatrix4(camera.matrixWorldInverse);
+  projected.add(house, platform);
+  const view = new THREE.Box3().setFromObject(projected, true);
+  scene.add(house, platform, sun, sun.target, new THREE.HemisphereLight(0xe2edff, 0xa7a396, 1.7));
+  const extent = view.getSize(new THREE.Vector3());
+  const mid = view.getCenter(new THREE.Vector3());
+  const draw = (width = host.clientWidth, height = host.clientHeight) => {
+    if (!width || !height) return;
+    const aspect = width / height;
+    const halfHeight = Math.max(extent.y * 0.5, extent.x / aspect * 0.5);
+    const verticalCenter = mid.y + halfHeight * 0.045;
+    camera.left = mid.x - halfHeight * aspect;
+    camera.right = mid.x + halfHeight * aspect;
+    camera.bottom = verticalCenter - halfHeight;
+    camera.top = verticalCenter + halfHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+    renderer.render(scene, camera);
+  };
+  const source = { lod2: Boolean(L), solar: Boolean(m), streetView: model.info.source === "streetview" };
+  if (snapshot) {
+    const aspect = extent.x * 1.06 / (extent.y * 1.09);
+    renderer.setPixelRatio(1);
+    draw(Math.max(1, Math.round(896 * Math.min(1, aspect))), Math.max(1, Math.round(896 * Math.min(1, 1 / aspect))));
+    let image;
+    try { image = renderer.domElement.toDataURL("image/webp", 0.86); } catch { /* fall back to the canvas */ }
+    if (image?.startsWith("data:image/")) {
+      renderer.dispose();
+      renderer.forceContextLoss();
+      return { ...source, image };
+    }
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  }
+  host.prepend(renderer.domElement);
+  draw();
+  const observer = new ResizeObserver(() => draw());
+  observer.observe(host);
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) { observer.disconnect(); renderer.dispose(); }
+  });
+  return source;
+}
+
 // ================= primary model: exact LoD2 solids =================
-function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol, img }) {
+function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol, img, wallSkirt = 1.2 }) {
   const gz = L.ground_z, tid = L.target_id, R = d.raw.roof3d || null;
   const V = p => [(p[0] - center[1]) * kx, p[2] - gz, -(p[1] - center[0]) * ky];
   const segs = (((d.raw.solar || {}).solarPotential || {}).roofSegmentStats || []).filter(s => s.center);
@@ -315,7 +445,7 @@ function buildLod({ d, m, L, center, kx, ky, ew, eh, faceCol, img }) {
         for (let i = 0; i < ring.length - 1; i++) ed.push(ring[i][0], ring[i][1] + 0.02, ring[i][2], ring[i + 1][0], ring[i + 1][1] + 0.02, ring[i + 1][2]);
       } else {
         const top = Math.max(...ring.map(p => p[1])), lowest = Math.min(...ring.map(p => p[1])), sg = Math.sign(want[0] * T.normal[0] + want[1] * T.normal[1] + want[2] * T.normal[2]) || 1;
-        for (const tri of T.tris) for (const p of tri) { wp.push(p[0], p[1] < lowest + 0.05 ? p[1] - 1.2 : p[1], p[2]); wn.push(T.normal[0] * sg, T.normal[1] * sg, T.normal[2] * sg); wc.push(...plaster); wt.push(top); wi.push(isT ? 1 : 0); }
+        for (const tri of T.tris) for (const p of tri) { wp.push(p[0], p[1] < lowest + 0.05 ? p[1] - wallSkirt : p[1], p[2]); wn.push(T.normal[0] * sg, T.normal[1] * sg, T.normal[2] * sg); wc.push(...plaster); wt.push(top); wi.push(isT ? 1 : 0); }
         if (isT) tWalls.push({ ring, n: [T.normal[0] * sg, T.normal[2] * sg] });
       }
       if (isT) for (const p of ring) { acc.x += p[0]; acc.z += p[2]; acc.n++; acc.minx = Math.min(acc.minx, p[0]); acc.maxx = Math.max(acc.maxx, p[0]); acc.minz = Math.min(acc.minz, p[2]); acc.maxz = Math.max(acc.maxz, p[2]); }
@@ -398,8 +528,10 @@ function buildDsm({ d, m, center, kx, ky, ew, eh, faceCol }) {
   }
   const wallGeo = new THREE.BufferGeometry(); wallGeo.setAttribute("position", new THREE.Float32BufferAttribute(wp, 3)); wallGeo.setAttribute("normal", new THREE.Float32BufferAttribute(wn, 3));
   wallGeo.setAttribute("color", new THREE.Float32BufferAttribute(wc, 3)); wallGeo.setAttribute("topH", new THREE.Float32BufferAttribute(wt, 1));
+  wallGeo.setAttribute("isT", new THREE.BufferAttribute(new Float32Array(wt.length).fill(1), 1));
   let tx = 0, tz = 0, ty = 0, cnt = 0; for (let q = 0; q < n; q++) if (target[q]) { tx += X(q % W); tz += Z((q / W) | 0); ty += roofH[q]; cnt++; }
-  return { roofGeo, wallGeo, edgeGeo: new THREE.BufferGeometry(), cols: { faces: new Float32Array(rcF), sun: new Float32Array(rcS) }, faces, labelAt, source: "fit",
+  return { roofGeo, wallGeo, edgeGeo: new THREE.BufferGeometry(), cols: { faces: new Float32Array(rcF), sun: new Float32Array(rcS) }, faces, byFid: byId, labelAt, source: "fit",
+    tWalls: [], eaves: [], ridges: [],
     ctr: new THREE.Vector3(cnt ? tx / cnt : 0, cnt ? ty / cnt / 2 : 2, cnt ? tz / cnt : 0), reach: Math.max(30, Math.sqrt(cnt * px * px) * 3.4),
     note: "Approximate: no exact LoD2 3D data imported for this area, so this is the Solar elevation grid with planes fitted to the roof (import: python -m maps_agent.import_lod2 <address>)." };
 }
@@ -715,6 +847,7 @@ function layoutOpenings(M, bld, eaveY, A, cam, camXZ, sides = []) {
     return { front, rows, ok };
   };
   const first = run(A, cam, camXZ, true);
+  const primaryDoor = placedDoor;
   for (const sd of sides) run(sd.A, sd.cam, sd.camXZ, false);
   for (const o of walls) {   // everything the photo does not decide: an even rhythm of windows per storey (attic windows in gables)
     if (claimed.has(o)) continue;
@@ -726,15 +859,15 @@ function layoutOpenings(M, bld, eaveY, A, cam, camXZ, sides = []) {
       if (inside(o.Q, uc, y0, ww, hh)) put(o, uc, y0, ww, hh, "win");
     }
   }
-  return { items, front: first.front, matched, of, rows: rowsAny, sides: sidesUsed, st };
+  return { items, front: first.front, primaryDoor, matched, of, rows: rowsAny, sides: sidesUsed, st };
 }
 
 // the look the vision model reported (never the measured roof colour: that comes from the aerial image)
 function resolveLook(A, st) {
   const w = A && A.wall || {}, kind = KIND[w.material] ?? 0, upKind = w.upper_material && w.upper_material !== w.material ? KIND[w.upper_material] : null;
   return { kind, color: colHex(w.color, "#ece6d8"), upKind, upColor: upKind != null ? colHex(w.upper_color || w.color, "#c9d3d8") : null, split: st + 0.15, plinth: w.plinth_color ? colHex(w.plinth_color) : null,
-    trim: colHex(A && A.trim_color, "#f4f2ec"), frame: colHex(A && (A.frame_color || A.trim_color), "#f4f2ec"), shutters: A && A.shutters && A.shutters.present ? colHex(A.shutters.color, "#3c4b5c") : null,
-    doorCol: colHex(A && A.door && A.door.color, "#5a3d2b"), garageCol: colHex(A && A.garage && A.garage.color, "#e6e4df"),
+    trim: colHex(A && A.trim_color, "#f4f2ec"), frame: colHex(A && (A.frame_color || A.trim_color), "#f4f2ec"), shutters: !A ? colHex("#7f9484") : A.shutters && A.shutters.present ? colHex(A.shutters.color, "#3c4b5c") : null,   // no facade read: a friendly default instead of bare windows
+    doorCol: colHex(A && A.door && A.door.color, "#4b6558"), garageCol: colHex(A && A.garage && A.garage.color, "#e6e4df"),
     cover: COVER[A && A.roof && A.roof.covering] ?? 0, roofFallback: A && A.roof && A.roof.color };
 }
 
@@ -778,6 +911,14 @@ function buildModel(M, bld, eaveY, X) {
     list.forEach((w, i) => { const [sz, y, off, sh = 0] = f(w); q.setFromEuler(e.set(0, w.rot, 0)); const tx = Math.cos(w.rot), tz = -Math.sin(w.rot);
       m4.compose(new THREE.Vector3(w.x + w.nx * off + tx * sh, y, w.z + w.nz * off + tz * sh), q, new THREE.Vector3(...sz)); im.setMatrixAt(i, m4); }); im.castShadow = im.receiveShadow = true; g.add(im); };
   const wins = lay.items.filter(w => w.kind === "win"), doors = lay.items.filter(w => w.kind === "door"), garages = lay.items.filter(w => w.kind === "garage");
+  const heading = cam?.heading;
+  const facing = heading == null ? null : [-Math.sin(heading * RAD), Math.cos(heading * RAD)];
+  const frontWall = lay.front.reduce((best, wall) => {
+    const alignment = facing ? Math.max(0, wall.nx * facing[0] + wall.nz * facing[1]) : 1;
+    const score = (wall.u1 - wall.u0) * alignment ** 2;
+    return score > best.score ? { wall, score } : best;
+  }, { wall: null, score: 0 }).wall;
+  const front = (lay.primaryDoor && doors[0]) || frontWall || doors[0];
   I(wins, frameM, w => [[w.ww + 0.14, w.hh + 0.14, 0.07], w.y0 + w.hh / 2, 0.035]);
   I(wins, glassM, w => [[w.ww - 0.04, w.hh - 0.04, 0.03], w.y0 + w.hh / 2, 0.078]);
   I(wins.filter(w => w.ww > 0.95), frameM, w => [[0.06, w.hh, 0.05], w.y0 + w.hh / 2, 0.1]);
@@ -790,6 +931,10 @@ function buildModel(M, bld, eaveY, X) {
   I(doors, std(L.doorCol, { roughness: 0.6 }), w => [[w.ww, w.hh, 0.06], w.y0 + w.hh / 2, 0.06]);
   I(doors, frameM, w => [[w.ww + 0.18, w.hh + 0.1, 0.08], w.y0 + w.hh / 2 + 0.04, 0.03]);
   I(doors, std(0xb9b6ae, { roughness: 0.9 }), w => [[w.ww + 0.5, 0.14, 0.55], 0.07, 0.3]);
+  I(doors, glassM, w => [[w.ww * 0.52, w.hh * 0.36, 0.02], w.y0 + w.hh * 0.7, 0.095]);   // glazed light in the door leaf
+  I(doors, frameM, w => [[w.ww * 0.52 + 0.08, w.hh * 0.36 + 0.08, 0.015], w.y0 + w.hh * 0.7, 0.088]);
+  I(doors, std(0xc9ccd2, { roughness: 0.3, metalness: 0.9 }), w => [[0.035, 0.24, 0.045], w.y0 + w.hh * 0.45, 0.11, w.ww * 0.34]);   // handle
+  I(doors, trimM, w => [[w.ww + 0.8, 0.09, 0.75], w.y0 + w.hh + 0.22, 0.42]);   // small porch canopy
   I(garages, patch(std(L.garageCol, { roughness: 0.55 }), "garage", { frag: "float sl = jnt(vWP.y / 0.54, 0.014); diffuseColor.rgb *= mix(0.78, 1.0, sl);" }), w => [[w.ww, w.hh, 0.07], w.y0 + w.hh / 2, 0.06]);
   I(garages, frameM, w => [[w.ww + 0.22, w.hh + 0.12, 0.09], w.y0 + w.hh / 2 + 0.05, 0.03]);
   // PV layout from the server (setback 0.4 m, 0.3 m around every obstacle): monocrystalline modules with cell grid and silver frame
@@ -808,7 +953,7 @@ function buildModel(M, bld, eaveY, X) {
   const info = { source: FX ? FX.source : null, rows: lay.rows, sides: lay.sides, matched: lay.matched, of: lay.of, wall: A && A.wall && A.wall.material, upper: A && A.wall && A.wall.upper_material, shutters: !!L.shutters,
     garage: garages.length > 0, door: doors.length > 0, date: FX && FX.pano && FX.pano.date, confidence: A && A.confidence, cover: A && A.roof && A.roof.covering,
     credits: FX ? [...new Set([FX.pano, ...(FX.sides || []).map(s => s.pano)].filter(Boolean).map(p => p.copyright).filter(Boolean))] : [] };
-  return { g, pv, trees, lot, info: { ...info, lotM2: X.parcel && !X.parcel.clipped ? X.parcel.area_m2 : null }, wallMat: facadeMaterial(L), env, heading: cam && cam.heading };
+  return { g, pv, trees, lot, info: { ...info, lotM2: X.parcel && !X.parcel.clipped ? X.parcel.area_m2 : null }, wallMat: facadeMaterial(L), env, heading, front: front ? [front.nx, front.nz] : null };
 }
 const wallLen = w => { const nl = Math.hypot(...w.n) || 1, tx = -w.n[1] / nl, tz = w.n[0] / nl, u = w.ring.map(p => p[0] * tx + p[2] * tz); return Math.max(...u) - Math.min(...u); };
 function inPoly(P, x, y) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }

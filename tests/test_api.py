@@ -377,6 +377,60 @@ def test_typed_addresses_can_match_a_fixture_or_be_saved_without_maps():
     assert dossier["items"] == []
 
 
+def test_create_visit_analyzes_address_and_queues_findings():
+    known_ids = {visit["id"] for visit in c.get("/api/projects").json()}
+    body = {"name": "Address-first visit", "mode": "offline", "visit_type": "both"}
+    address = "Prinzregentenstraße 60, 81675 München"
+    typo = c.post("/api/projects", json={**body, "address": "Prinzregentenstrase 60, 81675 Munchen"})
+    assert typo.status_code == 422
+    assert typo.json()["detail"]["address_suggestion"] == address
+    assert {visit["id"] for visit in c.get("/api/projects").json()} == known_ids
+
+    response = c.post("/api/projects", json={**body, "address": address})
+    assert response.status_code == 200, response.text
+    created = response.json()
+    assert created["metadata"]["address"] == address
+    assert created["batch_delta"]["source"] == "address"
+    assert created["review_batches"] and _items(created, "Roof pitch")[0]["status"] == "filled"
+    assert c.get(f"/api/projects/{created['id']}").json()["site_dossier"]["address"] == address
+
+    preview = c.get(f"/api/projects/{created['id']}/view3d?preview=1")
+    assert preview.status_code == 200
+    assert "showHousePreview" in preview.text and f"/api/projects/{created['id']}/dossier?preview=1" in preview.text
+    assert "Drag to rotate" not in preview.text
+
+    manual = c.post("/api/projects", json={**body, "address": "Testweg 123, 81675 München", "manual_address": True})
+    assert manual.status_code == 200
+    assert manual.json()["site_dossier"]["mode"] == "manual"
+
+
+def test_house_preview_sends_one_house_and_versions_changed_geometry():
+    from copilot.api.app import PROJECTS
+
+    created = c.post("/api/projects", json={"mode": "offline"}).json()
+    pid = created["id"]
+    project = PROJECTS[pid]
+    dossier = f"/api/projects/{pid}/dossier"
+    viewer = f"/api/projects/{pid}/view3d?preview=1"
+    assert c.get(f"{dossier}?preview=1").json()["sample"] is True   # no model yet: the example house
+    raw = {"lod2_3d": {"target_id": "house", "ground_z": 520, "buildings": [{"id": "house"}, {"id": "neighbor"}]},
+           "model3d": {"rgb": "large image"}, "facade": {"camera": {"heading": 90}, "answer": {"door": True}}}
+    project.site_dossier = {"geo": {"lat": 48, "lng": 11}, "items": [], "raw": raw}
+    compact = c.get(f"{dossier}?preview=1").json()
+    assert compact["raw"]["lod2_3d"]["buildings"] == [{"id": "house"}]
+    assert "sample" not in compact
+    assert "model3d" not in compact["raw"]
+    assert compact["raw"]["facade"] == raw["facade"]   # the facade read gives the preview its windows and doors
+    assert c.get(dossier).json()["raw"] == raw
+    assert next(visit for visit in c.get("/api/projects").json() if visit["id"] == pid)["has_house_preview"]
+    page = c.get(viewer).text
+    project.revision += 1
+    assert c.get(viewer).text == page
+
+    project.site_dossier = {**project.site_dossier, "raw": {**raw, "facade": {"camera": {"heading": 180}}}}
+    assert c.get(viewer).text != page
+
+
 def test_partial_map_match_requires_review_before_setting_the_address(monkeypatch):
     from maps_agent import dossier
 

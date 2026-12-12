@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 JS = Path(__file__).resolve().parents[1] / "web" / "viewer3d.js"
+PREVIEW_JS = JS.with_name("house-preview.js")
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
 
 RUNNER = r"""
@@ -93,3 +94,48 @@ def test_overlapping_diagonal_photo_preserves_full_photo_coordinates():
     east_only = lambda r: [p for p in r["items"] if p[0] == pytest.approx(5, abs=1e-6)]
     assert result["matched"] == result["all"] == 2
     assert east_only(result) == east_only(alone)   # the south opening is skipped, not rescaled onto the east wall
+
+
+def test_house_preview_turns_towards_the_primary_street_view():
+    source = JS.read_text(encoding="utf-8")
+    angle = source[source.index("function previewFrontAngle"):source.index("export function renderHousePreview")]
+    script = (
+        "const RAD = Math.PI / 180; "
+        "const THREE = {MathUtils:{clamp:(value,min,max)=>Math.max(min,Math.min(max,value))}}; "
+        + angle
+        + "console.log(JSON.stringify([124.3, 163].map(heading => previewFrontAngle({front:[-1,0],heading},[]) / RAD)));"
+    )
+    result = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30, check=True)
+    assert json.loads(result.stdout) == pytest.approx([-124.3, -126])
+
+
+def test_house_preview_reuses_the_raster_until_the_geometry_version_changes():
+    source = PREVIEW_JS.read_text(encoding="utf-8").replace("export async", "async")
+    source = source.replace('import("/viewer3d.js")', "loadRenderer()")
+    script = r"""
+const assert = require("node:assert/strict"), storage = new Map();
+const localStorage = {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)};
+const host = {prepend: element => images.push(element.src)}, status = {remove() {}}, footer = {};
+const document = {querySelector: selector => ({main: host, "#status": status, footer})[selector], createElement: () => ({})};
+let requests = 0, imports = 0, renders = 0;
+const images = [];
+const fetch = async () => { requests++; return {ok: true, json: async () => ({})}; };
+const loadRenderer = async () => {
+  imports++;
+  return {renderHousePreview: () => ({image: "data:image/webp;base64," + ++renders, lod2: true})};
+};
+const show = new Function("localStorage", "document", "navigator", "fetch", "loadRenderer", SOURCE + "\nreturn showHousePreview")
+  (localStorage, document, {}, fetch, loadRenderer);
+const options = {id: "demo", url: "/geometry", version: "first"};
+(async () => {
+  await show(options);
+  await show(options);
+  assert.deepEqual([requests, imports, renders], [1, 1, 1]);
+  assert.equal(images[0], images[1]);
+  assert.match(footer.textContent, /CC BY 4.0/);
+  await show({...options, version: "second"});
+  assert.deepEqual([requests, imports, renders], [2, 2, 2]);
+  assert.notEqual(images[1], images[2]);
+})().catch(error => { console.error(error); process.exitCode = 1; });
+""".replace("SOURCE", json.dumps(source), 1)
+    subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30, check=True)

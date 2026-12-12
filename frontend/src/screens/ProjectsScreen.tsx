@@ -29,9 +29,13 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
 
   useEffect(refresh, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customerName.trim() || busy || !mode || !visitType) return;
+  const canCreate = Boolean(customerName.trim() && mode && visitType && !busy);
+  const previewProject = projects?.find((project) => project.id === opening && project.has_house_preview)
+    ?? projects?.find((project) => project.has_house_preview);
+
+  const create = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!canCreate || !mode || !visitType) return;
     setBusy(true);
     setError("");
     try {
@@ -57,6 +61,8 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
 
   return (
     <main className="mx-auto grid max-w-[var(--app-width)] gap-2.5 px-[var(--app-gutter)] py-2.5 sm:gap-4 sm:py-4 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.35fr)] lg:gap-16 lg:pt-20">
+      {previewProject && <iframe title="Preload property model" aria-hidden="true" tabIndex={-1} className="hidden"
+        src={`/api/projects/${previewProject.id}/view3d?preview=1`} />}
       <section aria-labelledby="projects-title" className="min-w-0">
         <h1 id="projects-title" className="text-xl leading-tight font-bold tracking-tight lg:text-3xl">
           Customer<br className="hidden lg:block" /> site visits
@@ -74,7 +80,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
           </Button>
         ) : (
           <form
-            onSubmit={handleSubmit}
+            onSubmit={create}
             className="mt-2 space-y-2 rounded-panel border border-line bg-paper p-2.5"
             onKeyDown={(e) => {
               if (e.key === "Escape" && !busy) {
@@ -87,6 +93,8 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
             <input
               id={nameInputId}
               autoFocus
+              required
+              readOnly={Boolean(busy)}
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               placeholder="e.g. Family Weber"
@@ -97,15 +105,15 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
               <div className="flex flex-wrap gap-2">
                 {(Object.keys(visitTypeNames) as VisitType[]).map((type) => (
                   <Button key={type} size="sm" variant={visitType === type ? "primary" : "outline"}
-                    aria-pressed={visitType === type} onClick={() => setVisitType(type)}>{visitTypeNames[type]}</Button>
+                    aria-pressed={visitType === type} disabled={Boolean(busy)} onClick={() => setVisitType(type)}>{visitTypeNames[type]}</Button>
                 ))}
               </div>
             </fieldset>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setCreating(false); setError(""); }}>
+              <Button variant="ghost" size="sm" disabled={Boolean(busy)} onClick={() => { setCreating(false); setError(""); }}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={!customerName.trim() || busy || !mode || !visitType}>
+              <Button type="submit" size="sm" disabled={!canCreate}>
                 {busy ? "Creating…" : "Create visit"}
               </Button>
             </div>
@@ -141,7 +149,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
                 <li key={project.id} className="border-b border-line last:border-b-0">
                   <button
                     type="button"
-                    disabled={opening !== null}
+                    disabled={opening !== null || Boolean(busy)}
                     aria-busy={opening === project.id}
                     onClick={() => void openVisit(project.id)}
                     className="reonic-interactive grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-2.5 py-1.5 text-left hover:bg-canvas focus-visible:-outline-offset-2 disabled:cursor-wait sm:gap-4 sm:px-4"

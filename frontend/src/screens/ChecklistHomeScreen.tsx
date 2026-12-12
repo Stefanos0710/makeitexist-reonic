@@ -288,6 +288,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
       setAddressOptions(null);
       setOpenDisclosure((open) => open === "property-address" ? null : open);
       setRecent(updated.batch_delta);
+      if (updated.site_dossier?.has_3d_viewer) goTo(null);   // confirmed address with a model: show the house on the hub
     }
     return updated;
   }
@@ -527,9 +528,9 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   );
 
   return (
-    <>
+    <div className={current ? undefined : "flex h-dvh flex-col"}>
       {headerExpanded && <div className="fixed inset-0 z-30 bg-ink/15" onClick={() => setHeaderExpanded(false)} aria-hidden="true" />}
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur-md"
+      <header className="sticky top-0 z-40 shrink-0 border-b border-line bg-paper/95 backdrop-blur-md"
         onKeyDown={(event) => {
           if (event.key === "Escape" && headerExpanded) {
             event.preventDefault();
@@ -593,7 +594,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
         </div>
       </header>
       {(error || busy) && (
-        <div className="mx-auto grid max-w-[var(--app-width)] gap-1 px-[var(--app-gutter)] pt-1.5">
+        <div className="mx-auto grid w-full max-w-[var(--app-width)] shrink-0 gap-1 px-[var(--app-gutter)] pt-1.5">
           {busy && <p role="status" className="rounded-control border border-blue-line bg-blue-soft px-2.5 py-1 text-xs text-link">{busy}</p>}
           {error && <p role="alert" className="rounded-control border border-red-line bg-red-soft px-2.5 py-1 text-xs text-red-deep wrap-anywhere">{error}</p>}
         </div>
@@ -675,19 +676,19 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
           </section>
         </main>
       ) : (
-        <VisitHub sections={sections} onOpenSection={goTo} />
+        <VisitHub project={project} sections={sections} onOpenSection={goTo} />
       )}
 
-      <div className="fixed right-[var(--app-gutter)] bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2">
+      <div className="fixed right-[var(--app-gutter)] bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-40 flex items-center gap-2">
         <Button size="sm" variant="secondary" aria-label={current ? "Ask Lena" : "Guide my visit"}
           aria-expanded={guideExpanded} aria-controls={guideOpen ? guidePanel : undefined}
-          className="rounded-full! border-blue-line! bg-paper! px-3! shadow-float"
+          className="min-h-14! rounded-full! border-blue-line! bg-paper! px-4! shadow-float"
           leftIcon={<LenaAvatar size={22} />}
           onClick={() => guideOpen ? setGuideExpanded(!guideExpanded) : startGuide()}>Lena</Button>
         <CameraFab onClick={() => { setHeaderExpanded(false); setCapture({}); }} disabled={Boolean(busy)} />
       </div>
       {guideOpen && <div id={guidePanel} hidden={!guideExpanded}
-        className="fixed inset-x-[var(--app-gutter)] bottom-[calc(max(0.875rem,env(safe-area-inset-bottom))+7.25rem)] z-40 ml-auto max-h-[min(62dvh,32rem)] max-w-[25rem] overflow-y-auto overscroll-contain rounded-[28px] border border-white/70 bg-gradient-to-br from-[#f5f3ff]/95 via-white/95 to-[#eef8ff]/95 shadow-[0_24px_60px_-18px_rgba(109,93,252,.35)] backdrop-blur-xl"
+        className="fixed inset-x-[var(--app-gutter)] bottom-[calc(max(0.875rem,env(safe-area-inset-bottom))+4rem)] z-40 ml-auto max-h-[min(62dvh,32rem)] max-w-[25rem] overflow-y-auto overscroll-contain rounded-[28px] border border-white/70 bg-gradient-to-br from-[#f5f3ff]/95 via-white/95 to-[#eef8ff]/95 shadow-[0_24px_60px_-18px_rgba(109,93,252,.35)] backdrop-blur-xl"
         onKeyDown={(event) => {
           if (event.key === "Escape") { event.stopPropagation(); setGuideExpanded(false); }
         }}>
@@ -759,6 +760,6 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
       <SendLenaSheet open={lenaOpen} projectId={project.id} onClose={() => setLenaOpen(false)} onSubmitPull={submitCustomerAnswers} />
       <Lod2ViewerModal open={lod2Open} projectId={project.id} dossier={project.site_dossier} onClose={() => setLod2Open(false)} />
       <EngineerExportModal open={exportOpen} project={project} onClose={() => setExportOpen(false)} />
-    </>
+    </div>
   );
 }

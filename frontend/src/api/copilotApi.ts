@@ -191,6 +191,7 @@ export interface ProjectSummary {
   filled: number;
   verified: number;
   review?: number;
+  has_house_preview?: boolean;
   total: number;
   conflicts: number;
 }
@@ -301,11 +302,11 @@ const JSON_HDR = { "Content-Type": "application/json" };
 export const copilotApi = {
   systemStatus: () => reqJson<SystemStatus>("/api/system-status"),
   listProjects: () => reqJson<ProjectSummary[]>("/api/projects"),
-  createProject: (name: string, opts?: { address?: string; mode?: "offline" | "live"; visit_type?: VisitType }) =>
+  createProject: (name: string, opts?: { address?: string; manual_address?: boolean; mode?: "offline" | "live"; visit_type?: VisitType }) =>
     reqProject("/api/projects", {
       method: "POST",
       headers: JSON_HDR,
-      body: JSON.stringify({ name, address: opts?.address ?? "", mode: opts?.mode, visit_type: opts?.visit_type }),
+      body: JSON.stringify({ name, ...opts }),
     }),
   getProject: (pid: string) => reqProject(`/api/projects/${pid}`),
   updateMetadata: (pid: string, body: { name?: string; phone?: string; visit_type?: VisitType }) =>
