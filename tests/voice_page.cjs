@@ -13,7 +13,8 @@ function page(startSession, search = '?agent=test-agent') {
       classList: {add() {}, toggle() {}}});
     return elements.get(id);
   };
-  const context = vm.createContext({document: {getElementById: get}, location: {search},
+  const context = vm.createContext({document: {getElementById: get, querySelectorAll: () => [],
+      querySelector: () => ({textContent: ''})}, location: {search}, setInterval: () => 1, clearInterval() {}, Date,
     URLSearchParams, Conversation: {startSession},
     navigator: {mediaDevices: {getUserMedia() {throw Error('Extra microphone stream opened');}}},
     requestAnimationFrame: () => 1, cancelAnimationFrame() {}});
@@ -43,6 +44,16 @@ function page(startSession, search = '?agent=test-agent') {
   const offline = page(async () => {throw Error('Network failed');});
   await offline.get('orb').onclick();
   assert.equal(offline.get('status').textContent, 'Could not connect');
+  let deOpts;
+  const de = page(o => { deOpts = o; return Promise.resolve({getId: () => 'c-de', endSession: async () => {}}); },
+                  '?agent=test-agent&lang=de');
+  await de.get('orb').onclick();
+  assert.equal(deOpts.overrides.agent.language, 'de', 'German start must be passed to ElevenLabs');
+  let enOpts;
+  const en = page(o => { enOpts = o; return Promise.resolve({getId: () => 'c-en', endSession: async () => {}}); },
+                  '?agent=test-agent&lang=en');
+  await en.get('orb').onclick();
+  assert.equal(enOpts.overrides, undefined, 'English uses the agent default');
   const missing = page(() => {throw Error('Must not connect');}, '');
   await missing.get('orb').onclick();
   assert.equal(missing.get('status').textContent, 'Not configured');

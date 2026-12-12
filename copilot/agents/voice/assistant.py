@@ -61,8 +61,17 @@ def open_questions(output: ChecklistOutput, items: list[FlatItem], limit: int = 
 
 def dynamic_variables(output: ChecklistOutput, items: list[FlatItem], visit_name: str = "site visit") -> dict:
     qs = open_questions(output, items)
+    by_id = {i.id: i for i in items}
+    noted, seen = [], set()
+    for k, r in output.items.items():   # what is already known, so the agent can refer to it ("you mentioned …")
+        it = by_id.get(k)
+        if it and r.status == "filled" and it.title not in seen and r.value not in (None, "", [], {}):
+            seen.add(it.title)
+            val = ", ".join(r.value) if isinstance(r.value, list) else str(r.value)
+            noted.append(f"{it.title.rstrip('?')}: {val[:80]}")
     return {"open_questions": "\n".join(f"{n}. {q}" for n, q in enumerate(qs, 1)) or "Nothing open.",
-            "visit_name": visit_name}
+            "visit_name": visit_name, "n_open": str(len(qs)) if qs else "no",
+            "context_notes": "; ".join(noted[:6]) or "nothing yet"}
 
 
 def widget_html(variables: dict, agent_id: str | None = None) -> str:

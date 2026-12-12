@@ -29,8 +29,18 @@
   .done h2{font:clamp(36px,9vw,64px)/.9 Anton,Impact,sans-serif;text-transform:uppercase;margin:0}
   .done p{color:#cfcac0;max-width:420px}
   .done a{background:#A8EFC8;color:#111;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px}
+  .caller{display:flex;align-items:center;gap:12px}
+  .caller .av{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#A8EFC8 55%,#3c8f6a);color:#111;display:grid;place-items:center;font:22px Anton,Impact,sans-serif}
+  .caller b{display:block;font-size:17px}.caller span{font-size:12px;color:#9a978f}
+  .lang{position:absolute;top:84px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:3}
+  .lang button{border:1px solid #333;background:#1b1b1b;color:#cfcac0;border-radius:999px;padding:7px 14px;font:600 12px Inter,sans-serif;cursor:pointer}
+  .lang button.on{background:#A8EFC8;color:#111;border-color:#A8EFC8}
+  .lang.hidden{display:none}
+  #timer{font-variant-numeric:tabular-nums;margin-left:8px;color:#cfcac0}
 </style></head><body>
-<div class="top"><div class="brand">Before you <em>leave.</em></div><div class="status" id="status">Ready</div></div>
+<div class="top"><div class="caller"><div class="av">M</div><div><b>Mia</b><span id="role">Planning team · Before you leave</span></div></div>
+  <div><span class="status" id="status">Ready</span><span id="timer"></span></div></div>
+<div class="lang" id="lang"><button data-l="en">English</button><button data-l="de">Deutsch</button></div>
 <div class="open" id="open"></div>
 <div class="orbwrap"><div class="orb" id="orb" title="Tap to talk"></div></div>
 <div class="hint" id="hint">Tap the orb to start talking</div>
@@ -42,10 +52,23 @@
 // Live voice mode (ElevenLabs Conversational AI over WebSocket). ?agent=<agent id>&vars=<url-encoded JSON dynamic variables>
 import { Conversation } from 'https://esm.sh/@elevenlabs/client@0.8';
 const q = new URLSearchParams(location.search);
+// language: ?lang=de|en, else the browser's language; Mia also switches mid-call (agent language detection)
+let lang = q.get('lang') || ((navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en');
+const T = {en: {hint: 'Tap the orb to start talking', open: (n, v) => `${n} thing${n > 1 ? 's' : ''} still open for ${v}`,
+                role: 'Planning team · Before you leave', done: 'Got it.'},
+           de: {hint: 'Auf den Kreis tippen und lossprechen', open: (n, v) => `${n} Punkt${n > 1 ? 'e' : ''} noch offen · ${v}`,
+                role: 'Planungsteam · Bevor Sie gehen', done: 'Alles notiert.'}};
 const agentId = q.get('agent'), vars = JSON.parse(q.get('vars') || '{}');
 const $ = id => document.getElementById(id);
 const n = (vars.open_questions || '').split('\n').filter(Boolean).length;
-$('open').textContent = n ? `${n} thing${n > 1 ? 's' : ''} still open for ${vars.visit_name || 'this visit'}` : '';
+function applyLang() {
+  document.querySelectorAll('#lang button').forEach(b => b.classList.toggle('on', b.dataset.l === lang));
+  $('hint').textContent = T[lang].hint; $('role').textContent = T[lang].role; document.querySelector('.done h2').textContent = T[lang].done;
+  $('open').textContent = n ? T[lang].open(n, vars.visit_name || 'this visit') : '';
+}
+document.querySelectorAll('#lang button').forEach(b => b.onclick = () => { if (!conv && !connecting) { lang = b.dataset.l; applyLang(); } });
+applyLang();
+let t0 = 0, tick = 0;
 let conv = null, muted = false, raf = 0, connecting = false, finished = false;
 let conversationId = null;
 
@@ -57,7 +80,10 @@ async function start() {
   try {
     conv = await Conversation.startSession({
       agentId, connectionType: 'websocket', dynamicVariables: vars,
-      onConnect: ({conversationId: id} = {}) => { conversationId = id || conversationId; $('status').textContent = 'Live'; $('status').classList.add('live'); $('mute').hidden = $('end').hidden = false; },
+      ...(lang === 'de' ? {overrides: {agent: {language: 'de'}}} : {}),
+      onConnect: ({conversationId: id} = {}) => { conversationId = id || conversationId; $('status').textContent = 'Live'; $('status').classList.add('live'); $('mute').hidden = $('end').hidden = false;
+        $('lang').classList.add('hidden'); t0 = Date.now(); tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000);
+          $('timer').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500); },
       onDisconnect: () => finish(),
       onError: e => { $('status').textContent = 'Error'; $('hint').textContent = String(e?.message || e); },
       onModeChange: ({mode}) => { $('orb').classList.toggle('agent', mode === 'speaking'); $('status').textContent = mode === 'speaking' ? 'Speaking' : 'Listening'; },
@@ -81,7 +107,7 @@ function animate() {
 function finish() {
   if (finished) return;
   finished = true;
-  cancelAnimationFrame(raf);
+  cancelAnimationFrame(raf); clearInterval(tick);
   const id = conv?.getId?.() || conversationId;
   conv = null; $('done').style.display = 'flex';
   if (id) $('doneText').textContent += ` (conversation ${id.slice(0, 14)}…)`;
