@@ -1,0 +1,54 @@
+House video · First appointment - replacing oil heating with a heat pump
+Narrator: ElevenLabs premade voice 'Jessica' (eleven_v4)
+
+01  [  0.0s –   5.9s]  The visit.
+    Narration: This first appointment is about replacing the oil heating with a heat pump.
+    On-screen callouts: First appointment - replacing oil heating with a heat pump; 292 moments recorded
+    Visual: people.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+02  [  5.9s –  11.3s]  The house.
+    Narration: The house has three floors, and the roof faces south.
+    On-screen callouts: 3 floors; Roof south
+    Visual: outside.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+03  [ 11.3s –  17.0s]  Roof tiles.
+    Narration: The roof is pantile, with a pitch of thirty five degrees.
+    On-screen callouts: Pantile; Pitch 35°
+    Visual: roof.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+04  [ 17.0s –  22.6s]  Roof obstacles.
+    Narration: There is a skylight on the roof, so we need to plan around it.
+    On-screen callouts: Skylight — plan around it
+    Visual: roof_dormer_dish.jpg (REONIC SAMPLE PHOTO)
+
+05  [ 22.6s –  29.6s]  After installation.
+    Narration: There is no existing PV system, but there is a solar thermal system.
+    On-screen callouts: Existing PV system: No; solar thermal system: Yes
+    Visual: after.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+06  [ 29.6s –  36.8s]  Scaffolding.
+    Narration: Scaffolding is needed front and back, with the front garden and patio causing no problem.
+    On-screen callouts: Front and back; front garden and patio. No problem.
+    Visual: scaffold.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+07  [ 36.8s –  44.5s]  Heating + hot water.
+    Narration: Heating is from an oil boiler, with hot water from a storage tank and an instantaneous water heater.
+    On-screen callouts: Oil Boiler; Hot water: Hot water storage tank, Instantaneous water heater
+    Visual: oil_boiler.jpg (REONIC SAMPLE PHOTO)
+
+08  [ 44.5s –  54.3s]  Boiler room.
+    Narration: The boiler room door is seventy one by one hundred ninety eight centimetres, with a ceiling height of two point one five metres.
+    On-screen callouts: Door 71 × 198 cm; Ceiling 2.15 m
+    Visual: hp_indoor.jpg (REONIC SAMPLE PHOTO)
+
+09  [ 54.3s –  62.0s]  Heat pump outside.
+    Narration: The outdoor heat pump is three point six metres from the neighbour, so a noise check is required.
+    On-screen callouts: 3.6 m to the neighbour — noise check
+    Visual: hp_outdoor_narrow.jpg (REONIC SAMPLE PHOTO)
+
+10  [ 62.0s –  67.0s]  Meter cabinet.
+    Narration: The meter cabinet has one active meter.
+    On-screen callouts: 1 active meters
+    Visual: meter_new.jpg (REONIC SAMPLE PHOTO)
+
+Total ≈ 67 s

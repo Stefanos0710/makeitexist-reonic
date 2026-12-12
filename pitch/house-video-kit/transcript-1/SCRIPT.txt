@@ -1,0 +1,54 @@
+House video · First appointment - heat pump and PV
+Narrator: ElevenLabs premade voice 'Jessica' (eleven_v4)
+
+01  [  0.0s –   6.4s]  The visit.
+    Narration: This first appointment looks at both the heat pump and the photovoltaic system.
+    On-screen callouts: First appointment - heat pump and PV; 324 moments recorded
+    Visual: people.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+02  [  6.4s –  12.3s]  The house.
+    Narration: The house has three floors, with an east-west roof to assess.
+    On-screen callouts: 3 floors; Roof east-west
+    Visual: outside.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+03  [ 12.3s –  18.5s]  Roof tiles.
+    Narration: The roof has Frankfurt pan tiles and a pitch of twenty-eight degrees.
+    On-screen callouts: Frankfurt Pan Tile; Pitch 28°
+    Visual: tile_frankfurt.jpg (REONIC SAMPLE PHOTO)
+
+04  [ 18.5s –  25.7s]  Roof obstacles.
+    Narration: The dormers, skylight, and antenna are obstacles, so we need to plan around them.
+    On-screen callouts: Dormers — plan around it; Skylight — plan around it; Antenna — plan around it
+    Visual: roof_dormer_dish.jpg (REONIC SAMPLE PHOTO)
+
+05  [ 25.7s –  34.3s]  After installation.
+    Narration: After installation, the wish is ten to fifteen kilowatt peak, with no existing photovoltaic system.
+    On-screen callouts: Wish 10-15 kWp; Existing PV system: No
+    Visual: after.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+06  [ 34.3s –  43.8s]  Scaffolding.
+    Narration: Scaffolding can run along both eaves, with one point five metres by the hedge and usable terrace or paving on the other side.
+    On-screen callouts: PV scaffolding along the eaves on both sides; hedge side has 1.50 m between wall and hedge, other side is terrace/paving and can be used.
+    Visual: scaffold.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+07  [ 43.8s –  52.2s]  Heating + hot water.
+    Narration: Heating is currently by gas boiler, with hot water from a storage tank and an instantaneous water heater.
+    On-screen callouts: Gas Boiler; Hot water: Hot water storage tank, Instantaneous water heater
+    Visual: heating_tank.jpg (REONIC SAMPLE PHOTO)
+
+08  [ 52.2s –  60.8s]  Boiler room.
+    Narration: The standard tank is taller than this two point zero two metre ceiling, so we need a low tank here.
+    On-screen callouts: Door 72 × 192 cm; Ceiling 2.02 m; Standard tank 2.10 m > ceiling → low tank
+    Visual: hp_indoor.jpg (REONIC SAMPLE PHOTO)
+
+09  [ 60.8s –  68.5s]  Heat pump outside.
+    Narration: A standard two point one metre tank is too tall for the ceiling, so we need a low tank.
+    On-screen callouts: 14 m to the neighbour
+    Visual: hp_outdoor.jpg (REONIC SAMPLE PHOTO)
+
+10  [ 68.5s –  78.3s]  Meter cabinet.
+    Narration: The outdoor heat pump position is fourteen metres from the neighbour, and the old meter cabinet needs replacement and a two-meter merge.
+    On-screen callouts: Meter cabinet: old - needs replacement; 2 active meters → merge
+    Visual: meter_old.jpg (REONIC SAMPLE PHOTO)
+
+Total ≈ 78 s

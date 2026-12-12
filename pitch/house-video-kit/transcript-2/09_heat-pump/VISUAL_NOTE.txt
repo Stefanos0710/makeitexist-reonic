@@ -1,0 +1,2 @@
+Visual = Reonic sample photo 'hp_outdoor.jpg' (private hackathon data, not committed to this public repo).
+Take it from the team's local Reonic data (app/static/house/reonic/ after scripts/fetch_house_media.py) or from Harismitha's full zip.

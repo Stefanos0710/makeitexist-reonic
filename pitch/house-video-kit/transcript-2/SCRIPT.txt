@@ -1,0 +1,54 @@
+House video · First appointment - PV, battery and heat pump
+Narrator: ElevenLabs premade voice 'Jessica' (eleven_v4)
+
+01  [  0.0s –   6.4s]  The visit.
+    Narration: This first appointment is for the photovoltaic system, battery, and heat pump.
+    On-screen callouts: First appointment - PV, battery and heat pump; 334 moments recorded
+    Visual: people.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+02  [  6.4s –  11.4s]  The house.
+    Narration: The house has a roof with a north-south ridge.
+    On-screen callouts: Roof north-south ridge
+    Visual: outside.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+03  [ 11.4s –  16.4s]  Roof tiles.
+    Narration: The roof is covered with Frankfurt Pan Tiles.
+    On-screen callouts: Frankfurt Pan Tile
+    Visual: tile_frankfurt.jpg (REONIC SAMPLE PHOTO)
+
+04  [ 16.4s –  23.7s]  Roof obstacles.
+    Narration: There are dormers, a skylight, and a chimney, so we need to plan around them clearly.
+    On-screen callouts: Dormers — plan around it; Skylight — plan around it; Chimney — plan around it
+    Visual: roof_dormer_dish.jpg (REONIC SAMPLE PHOTO)
+
+05  [ 23.7s –  33.2s]  After installation.
+    Narration: After installation, the wish is as much as possible, with existing photovoltaic and solar thermal systems already present.
+    On-screen callouts: Wish As much as possible; Existing PV system: Yes; solar thermal system: Yes
+    Visual: after.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+06  [ 33.2s –  44.3s]  Scaffolding.
+    Narration: Scaffolding is needed front and back only, with the front pavement about two metres wide and garden-side scaffold on paving before the wooden balcony.
+    On-screen callouts: Front and back only; front pavement about 2 m wide; garden side scaffold on paving in front of wooden balcony.
+    Visual: scaffold.mp4 (STOCK FOOTAGE · ILLUSTRATIVE)
+
+07  [ 44.3s –  50.8s]  Heating + hot water.
+    Narration: Heating is from an oil boiler, with hot water supplied by a storage tank.
+    On-screen callouts: Oil Boiler; Hot water: Hot water storage tank
+    Visual: oil_boiler.jpg (REONIC SAMPLE PHOTO)
+
+08  [ 50.8s –  57.8s]  Boiler room.
+    Narration: The boiler room door measures seventy-six by one hundred eighty-five centimetres.
+    On-screen callouts: Door 76 × 185 cm
+    Visual: hp_indoor.jpg (REONIC SAMPLE PHOTO)
+
+09  [ 57.8s –  64.0s]  Heat pump outside.
+    Narration: The outside heat pump position is seven point four metres to the neighbour.
+    On-screen callouts: 7.4 m to the neighbour
+    Visual: hp_outdoor.jpg (REONIC SAMPLE PHOTO)
+
+10  [ 64.0s –  71.0s]  Meter cabinet.
+    Narration: The meter cabinet is modern, but there are two active meters, so we need a merge.
+    On-screen callouts: Meter cabinet: modern; 2 active meters → merge
+    Visual: meter_new.jpg (REONIC SAMPLE PHOTO)
+
+Total ≈ 71 s
