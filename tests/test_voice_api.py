@@ -87,3 +87,27 @@ def test_voice_note_returns_only_answers_from_the_note(client, monkeypatch, tmp_
 def test_voice_note_rejects_empty_and_unknown_visit(client):
     assert client.post("/api/voice/note", data={"visit": "v1"}, files={"audio": ("n.webm", b"", "audio/webm")}).status_code == 400
     assert client.post("/api/voice/note", data={"visit": "nope"}, files={"audio": ("n.webm", b"x", "audio/webm")}).status_code == 404
+
+
+def test_typed_note_same_path_with_typed_label(client, monkeypatch):
+    from copilot.schema import Evidence, ItemResult
+    item = next(iter(api.BY_ID.values()))
+
+    def analyse(visit, notes):
+        if not notes:
+            return api.ChecklistOutput(items={}, flags=[])
+        return api.ChecklistOutput(items={item.id: ItemResult(item_id=item.id, value="No", status="filled", evidence=[
+            Evidence(type="voice_note", quote="no competing offer")])}, flags=[])
+
+    monkeypatch.setattr(api, "_analyse", analyse)
+    r = client.post("/api/voice/text", json={"visit": "v1", "text": "  There is   no competing offer.  "})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["text"] == "There is no competing offer."
+    assert body["items"][0]["evidenceSummary"].startswith("Typed note")
+
+
+def test_typed_note_rejects_empty_long_and_unknown_visit(client):
+    assert client.post("/api/voice/text", json={"visit": "v1", "text": "   "}).status_code == 400
+    assert client.post("/api/voice/text", json={"visit": "v1", "text": "x" * 2001}).status_code == 413
+    assert client.post("/api/voice/text", json={"visit": "nope", "text": "hi"}).status_code == 404

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { MicrophoneSlash, Microphone, PhoneDisconnect, PhoneCall } from "@phosphor-icons/react";
+import { MicrophoneSlash, Microphone, PhoneDisconnect, PhoneCall, PaperPlaneRight } from "@phosphor-icons/react";
 import { VoiceConversation } from "@elevenlabs/client";
 import { Button, ReviewSheet } from "../../design-system";
 import { voiceSession } from "../../api/voiceApi";
@@ -37,6 +37,7 @@ export const VoiceCallSheet: React.FC<VoiceCallSheetProps> = ({ open, visitKey, 
   const [muted, setMuted] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [reply, setReply] = useState("");
   const conv = useRef<VoiceConversation | null>(null);
   const convId = useRef<string | null>(null);
   const orb = useRef<HTMLDivElement | null>(null);
@@ -150,6 +151,15 @@ export const VoiceCallSheet: React.FC<VoiceCallSheetProps> = ({ open, visitKey, 
     }
   };
 
+  // noisy room: type the answer instead of saying it (part of the call transcript, so it's pulled in like speech)
+  const sendReply = () => {
+    const t = reply.trim();
+    if (!t || !conv.current) return;
+    conv.current.sendUserMessage(t);
+    setLines((prev): Line[] => [...prev, { who: "user" as const, text: t }].slice(-6));
+    setReply("");
+  };
+
   const toggleMute = () => {
     const next = !muted;
     setMuted(next);
@@ -246,6 +256,27 @@ export const VoiceCallSheet: React.FC<VoiceCallSheetProps> = ({ open, visitKey, 
             </p>
           )}
         </div>
+
+        {live && (
+          <div className="flex w-full items-center gap-2">
+            <label htmlFor="call-reply" className="sr-only">Type your answer</label>
+            <input
+              id="call-reply"
+              value={reply}
+              maxLength={500}
+              onChange={(e) => {
+                setReply(e.target.value);
+                conv.current?.sendUserActivity();     // typing: don't let the agent talk over you
+              }}
+              onKeyDown={(e) => e.key === "Enter" && sendReply()}
+              placeholder={`Too noisy? Type your answer to ${name}…`}
+              className="h-11 min-w-0 flex-1 rounded-xl border-2 border-[#C7D4F5] bg-white px-3 text-sm font-bold text-[#071B71] placeholder:text-[#586A9C] focus:border-[#13288A] focus:outline-none"
+            />
+            <Button size="sm" variant="primary" leftIcon={<PaperPlaneRight size={16} weight="bold" />} onClick={sendReply} disabled={!reply.trim()}>
+              Send
+            </Button>
+          </div>
+        )}
 
         {error && (
           <p className="w-full rounded-xl border-2 border-[#F8B4B4] bg-[#FEE8E8] px-3 py-2 text-xs font-extrabold text-[#991B1B]">

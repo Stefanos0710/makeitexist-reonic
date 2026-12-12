@@ -1,7 +1,8 @@
-import React from "react";
-import { DownloadSimple, PhoneCall, Microphone } from "@phosphor-icons/react";
+import React, { useState } from "react";
+import { DownloadSimple, PhoneCall, Microphone, TextT } from "@phosphor-icons/react";
 import { Button } from "../../design-system";
 import { VoiceNoteButton } from "./VoiceNoteButton";
+import { TypedNoteBox } from "./TypedNoteBox";
 
 interface VoiceAgentCardProps {
   name: string;
@@ -14,10 +15,13 @@ interface VoiceAgentCardProps {
   noteBusy: boolean;
   onVoiceNote: (audio: Blob) => void;
   onNoteError: (message: string) => void;
+  onTypedNote: (text: string) => void;
 }
 
 /** Section 05 entry point for the in-app voice agent (same call as the microphone button next to the camera). */
-export const VoiceAgentCard: React.FC<VoiceAgentCardProps> = ({ name, openCount, busy, onTalk, onPull, note, noteBusy, onVoiceNote, onNoteError }) => (
+export const VoiceAgentCard: React.FC<VoiceAgentCardProps> = ({ name, openCount, busy, onTalk, onPull, note, noteBusy, onVoiceNote, onNoteError, onTypedNote }) => {
+  const [typing, setTyping] = useState(false);
+  return (
   <div className="space-y-2.5 rounded-2xl border-2 border-[#C7D4F5] bg-[#F2F5FC] p-3">
     <div className="flex items-center gap-2 text-[#071B71]">
       <Microphone size={20} weight="bold" />
@@ -38,7 +42,12 @@ export const VoiceAgentCard: React.FC<VoiceAgentCardProps> = ({ name, openCount,
         {busy ? "Adding answers…" : "Pull in last call"}
       </Button>
       <VoiceNoteButton busy={noteBusy} onRecorded={onVoiceNote} onError={onNoteError} />
+      <Button size="sm" variant={typing ? "primary" : "outline"} leftIcon={<TextT size={16} weight="bold" />} onClick={() => setTyping((t) => !t)}>
+        Type a note
+      </Button>
     </div>
+    {typing && <TypedNoteBox busy={noteBusy} onSend={onTypedNote} onClose={() => setTyping(false)} />}
     {note && <p className="rounded-xl border-2 border-[#C7D4F5] bg-white px-3 py-2 text-xs font-extrabold text-[#13288A]">{note}</p>}
   </div>
 );
+};

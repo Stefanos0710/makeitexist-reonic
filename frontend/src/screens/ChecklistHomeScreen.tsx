@@ -41,7 +41,7 @@ import { EngineerExportModal } from "../components/EngineerExportModal";
 import { Roof3DFieldCard } from "../components/roof/Roof3DFieldCard";
 import type { CardId } from "../components/roof/roofTypes";
 import { analyzeRoofLive } from "../api/roofApi";
-import { analyzeTranscript, pullAgentCall, uploadVoiceNote, VoiceApiError, VOICE_VISIT_DEFAULT } from "../api/voiceApi";
+import { analyzeTranscript, pullAgentCall, sendTextNote, uploadVoiceNote, VoiceApiError, VOICE_VISIT_DEFAULT } from "../api/voiceApi";
 import { VoiceAgentCard } from "../components/voice/VoiceAgentCard";
 import { VoiceCallSheet } from "../components/voice/VoiceCallSheet";
 import { HouseViewCard } from "../components/voice/HouseViewCard";
@@ -135,17 +135,23 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   const [noteBusy, setNoteBusy] = useState(false);
 
   // Voice note: Scribe transcribes it, the voice agent reads it, answers land as one review toast ("Voice note").
-  const addVoiceNote = async (audio: Blob) => {
+  const addVoiceNote = (audio: Blob) => addNote("Voice note", () => uploadVoiceNote(audio, voiceVisit));
+  const addTypedNote = (text: string) => addNote("Typed note", () => sendTextNote(text, voiceVisit));
+  // spoken or typed: one review toast with the answers grounded in the note
+  const addNote = async (kind: "Voice note" | "Typed note", send: () => Promise<{ text: string; items: ChecklistItemData[] }>) => {
     const jobId = `note-${Date.now()}`;
     setNoteBusy(true);
     setCallNote(null);
-    pushOrReplaceJob({ id: jobId, kind: "analyzing", eyebrow: "Voice note", title: "Reading your voice note…",
-                       subtitle: "Speech-to-text · matching answers to checklist fields", affectedItemIds: [] });
+    pushOrReplaceJob({ id: jobId, kind: "analyzing", eyebrow: kind,
+                       title: kind === "Voice note" ? "Reading your voice note…" : "Reading your note…",
+                       subtitle: "Matching answers to checklist fields", affectedItemIds: [] });
     try {
-      const res = await uploadVoiceNote(audio, voiceVisit);
+      const res = await send();
       upsertItems(res.items);
-      setCallNote(res.text ? `Voice note: “${res.text}”` : "The voice note was empty — try again a bit louder.");
-      if (res.items.length) reviewJobFor(jobId, res.items, "Voice note · your own words");
+      setCallNote(res.text
+        ? `${kind}: “${res.text}”${res.items.length ? "" : " — no checklist answer in it"}`
+        : "The voice note was empty — try again a bit louder.");
+      if (res.items.length) reviewJobFor(jobId, res.items, `${kind} · your own words`);
       else setToastStack((prev) => prev.filter((j) => j.id !== jobId));
     } catch (e) {
       setToastStack((prev) => prev.filter((j) => j.id !== jobId));
@@ -1129,6 +1135,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             noteBusy={noteBusy}
             onVoiceNote={(a) => void addVoiceNote(a)}
             onNoteError={setCallNote}
+            onTypedNote={(t) => void addTypedNote(t)}
           />
           {itemsBySection.voice_heating.map(renderRow)}
         </div>

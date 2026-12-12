@@ -10,6 +10,7 @@ Endpoints (all JSON; items come back in the frontend's ChecklistItemData shape, 
   GET  /api/voice/mia?visit=&back=          (legacy) link to the separate voice page
   POST /api/voice/pull      {visit, conversation_id?}   the call -> answers on checklist items (caller's words)
   POST /api/voice/note      visit + audio   consultant's voice note -> Scribe -> answers (evidence "Voice note")
+  POST /api/voice/text      {visit, text}   typed note, same path (evidence "Typed note")
   GET  /api/voice/house?visit=              house video (narrated), before/after, 3D model links
 Never guesses: statuses map filled -> ai_preliminary, needs_human -> needs_review, conflict -> conflict, missing.
 """
@@ -53,6 +54,8 @@ FRONTEND_IDS = {"Ownership": "ownership", "How is hot water supplied?": "hot_wat
 _NOTES: dict[str, list[str]] = {}          # visit -> voice notes from the agent's calls (demo: in memory)
 _PULLED: dict[tuple[str, str], dict] = {}
 VOICE_NOTE_PREFIX = "Consultant voice note: "
+TYPED_NOTE_PREFIX = "Consultant typed note: "
+MAX_TYPED_CHARS = 2000
 MAX_NOTE_BYTES = 15 * 1024 * 1024           # ~ several minutes of compressed audio   # (visit, conversation id) -> pull result: one call is imported once
 
 
@@ -84,7 +87,11 @@ def _meta(visit: str, ev) -> str:
         q = re.sub(r"^(?:Q|A):\s*", "", ev.quote or "")
         for note in _NOTES.get(visit, []):
             if q and q in note:
-                return "Voice note" if note.startswith(VOICE_NOTE_PREFIX) else f"{AGENT_NAME}'s call"
+                if note.startswith(VOICE_NOTE_PREFIX):
+                    return "Voice note"
+                if note.startswith(TYPED_NOTE_PREFIX):
+                    return "Typed note"
+                return f"{AGENT_NAME}'s call"
         return f"{AGENT_NAME}'s call"
     return {"user": "Corrected on site"}.get(ev.type, ev.type)
 
@@ -243,8 +250,29 @@ async def voice_note(visit: str = Form("transcript-1"), audio: UploadFile = File
     text = voice.transcribe(str(path)).strip()
     if not text:
         return {"text": "", "items": []}
+    return _ingest_note(visit, VOICE_NOTE_PREFIX, text)
+
+
+class TextNoteIn(VisitIn):
+    text: str
+
+
+@app.post("/api/voice/text")
+def text_note(body: TextNoteIn):
+    """Typed note (noisy place, or simply faster): same path as a voice note, evidence "Typed note"."""
+    _transcript(body.visit)
+    text = " ".join(body.text.split())
+    if not text:
+        raise HTTPException(400, "empty note")
+    if len(text) > MAX_TYPED_CHARS:
+        raise HTTPException(413, f"note too long (max {MAX_TYPED_CHARS} characters)")
+    return _ingest_note(body.visit, TYPED_NOTE_PREFIX, text)
+
+
+def _ingest_note(visit: str, prefix: str, text: str) -> dict:
+    """Add one note (spoken or typed) to the visit, re-run the voice agent, return only answers grounded in it."""
     before = _analyse(visit, tuple(_NOTES.get(visit, [])))
-    _NOTES[visit] = _NOTES.get(visit, []) + [VOICE_NOTE_PREFIX + text]
+    _NOTES[visit] = _NOTES.get(visit, []) + [prefix + text]
     after = _analyse(visit, tuple(_NOTES[visit]))
     # only answers that actually rest on THIS note (re-running the extraction rewords free-text answers; those are
     # not new information and must not overwrite what the app already shows)

@@ -101,3 +101,22 @@ export async function uploadVoiceNote(audio: Blob, visit = VOICE_VISIT_DEFAULT):
   }
   return r.json();
 }
+
+/** Typed note (noisy place): same path as a voice note, evidence "Typed note". */
+export async function sendTextNote(text: string, visit = VOICE_VISIT_DEFAULT): Promise<{ text: string; items: ChecklistItemData[] }> {
+  const r = await fetch("/api/voice/text", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ visit, text }),
+  });
+  if (!r.ok) {
+    let detail = r.statusText;
+    try {
+      detail = (await r.json()).detail ?? detail;
+    } catch {
+      /* keep statusText */
+    }
+    throw new VoiceApiError(r.status, String(detail));
+  }
+  return r.json();
+}
