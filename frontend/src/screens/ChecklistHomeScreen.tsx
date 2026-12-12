@@ -11,7 +11,7 @@ import {
 } from "../api/copilotApi";
 import { CaptureScreen, type CaptureShotPayload } from "../components/CaptureScreen";
 import { ChecklistProgress } from "../components/ChecklistProgress";
-import { EngineerExportModal } from "../components/EngineerExportModal";
+import { downloadVisitJson, EngineerExportModal } from "../components/EngineerExportModal";
 import { Lod2ViewerModal } from "../components/Lod2ViewerModal";
 import { PhotoWithBoxes } from "../components/PhotoWithBoxes";
 import { SendLenaSheet } from "../components/SendLenaSheet";
@@ -22,7 +22,7 @@ import { VisitHub } from "./VisitHub";
 import { fieldPresentation, sectionSummaries } from "../visitPresentation";
 import { GuideSheet } from "../components/voice/GuideSheet";
 import { LenaAvatar } from "../components/voice/LenaAvatar";
-import { firstPhotoSection, nextGuideStep, understandReply } from "../components/voice/visitGuide";
+import { nextGuideSection, nextGuideStep, understandReply, type GuideAction, type GuideStep } from "../components/voice/visitGuide";
 import { visitWindow } from "../visitWindow";
 
 interface Props {
@@ -59,7 +59,9 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   const [project, setProject] = useState(initialProject);
   const latest = useRef(initialProject);
   const [sectionId, setSectionId] = useState(() => sectionFromUrl(initialProject));
-  const [capture, setCapture] = useState<{ retakeOf?: string } | null>(null);
+  const [capture, setCapture] = useState<{ retakeOf?: string; demoScene?: string; guided?: boolean } | null>(null);
+  const [guidedRetake, setGuidedRetake] = useState<string>();
+  const camera = useRef<{ shutter: (allowNative?: boolean) => boolean }>(null);
   const [recent, setRecent] = useState<BatchDelta | null>(null);
   const [redirect, setRedirect] = useState<SectionId | null>(null);
   const [error, setError] = useState("");
@@ -70,6 +72,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   const [lenaOpen, setLenaOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideExpanded, setGuideExpanded] = useState(false);
+  const [guiding, setGuiding] = useState(false);
   const guidePanel = useId();
   const [liveGuide, setLiveGuide] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -78,6 +81,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   const [addressOptions, setAddressOptions] = useState<DemoAddress[] | null>(null);
   const [addressFeedback, setAddressFeedback] = useState<{ message: string; suggestion?: string; lookup: boolean } | null>(null);
   const [openDisclosure, setOpenDisclosure] = useState<{ id: string; checklistOrder?: string[] } | null>(null);
+  const pendingFocus = useRef<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<{
     file: string;
     title: string;
@@ -92,7 +96,13 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   const sections = visitSections(project);
   const current = sections.find((section) => section.id === sectionId);
   const currentIndex = sections.findIndex((section) => section.id === sectionId);
-  const guideStep = nextGuideStep(project, current);
+  const guideStep: GuideStep = guiding ? nextGuideStep(project, current) : {
+    kind: "welcome", key: "welcome", section: current?.id, title: "Ready when you are",
+    prompt: current ? "Say “Start this section” to go one step at a time, or tell me what you need."
+      : "Say “Start the visit” to go one step at a time, or name the section you want to open.",
+  };
+  const electricalRehearsal = project.metadata.mode === "offline"
+    && new URLSearchParams(visitWindow.location.search).get("walkthrough") === "electrical";
   const byId = Object.fromEntries(project.checklist.items.map((item) => [item.id, item]));
   const next = sections.slice(currentIndex + 1).find((section) => !section.complete)
     ?? sections.find((section) => section.id !== sectionId && !section.complete);
@@ -109,8 +119,11 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   }, []);
 
   useEffect(() => {
-    setOpenDisclosure(null);
+    const target = pendingFocus.current;
+    pendingFocus.current = null;
+    setOpenDisclosure(target ? { id: target } : null);
     window.scrollTo(0, 0);
+    if (target) requestAnimationFrame(() => document.getElementById(`item-${target}`)?.scrollIntoView({ block: "nearest" }));
   }, [sectionId]);
 
   function disclosure(id: string) {
@@ -154,17 +167,13 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   }
 
   function guideDestination(nextProject: ProjectState, after: SectionId | null) {
-    const visit = visitSections(nextProject);
-    const index = visit.findIndex((section) => section.id === after);
-    const actionable = (section: typeof visit[number]) => section.pending.some((key) => !nextProject.follow_ups.includes(key));
-    return firstPhotoSection(nextProject, after)   // Lena guides the photos first, questions after
-      ?? visit.slice(index + 1).find(actionable)?.id ?? visit.find(actionable)?.id ?? null;
+    return nextGuideSection(nextProject, after)?.id ?? null;
   }
 
   function startGuide() {
     setGuideOpen(true);
-    const photoFirst = firstPhotoSection(latest.current);
-    if (!current || (photoFirst && nextGuideStep(latest.current, current).kind !== "photo")) goTo(photoFirst ?? guideDestination(latest.current, null));
+    setGuiding(false);
+    setGuidedRetake(undefined);
     setHeaderExpanded(false);
     setGuideExpanded(true);
   }
@@ -179,20 +188,212 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     setPhotoPreview({ file, title, evidence, tone });
   }
 
-  async function runGuideCommand(text: string) {
-    const section = visitSections(latest.current).find((candidate) => candidate.id === sectionId);
-    const step = nextGuideStep(latest.current, section);
-    const reply = understandReply(text, step, section?.items);
+  function openGuideCamera() {
+    if (busyRef.current || capture || redirect || lenaOpen || exportOpen || settings || assignment || photoPreview) return false;
+    const currentStep = nextGuideStep(latest.current, current);
+    const retakeOf = currentStep.kind === "photo" ? currentStep.retakeOf : undefined;
+    const cabinet = electricalRehearsal && sectionId === "electrical"
+      && (retakeOf === "syn_cabinet_blurry.jpg" || (!retakeOf && currentStep.items?.[0]?.title === "Photos of the meter cabinet"));
+    const demoScene = cabinet ? (retakeOf ? "syn_cabinet_old_metal_no_rcd.jpg" : "syn_cabinet_blurry.jpg") : undefined;
+    setGuiding(true);
+    setGuidedRetake(undefined);
+    setCapture({ retakeOf, demoScene, guided: true });
+    return true;
+  }
+
+  function getGuideCommand(text: string) {
+    const visit = visitSections(latest.current);
+    const section = visit.find((candidate) => candidate.id === sectionId);
+    const step = guiding ? nextGuideStep(latest.current, section) : guideStep;
+    const reply = understandReply(text, step, section?.items, visit.flatMap((entry) => entry.items));
+    return { step, reply };
+  }
+
+  function guideProposal(text: string) {
+    const { reply } = getGuideCommand(text);
+    if (reply.kind === "edits") {
+      const changed = reply.edits.filter(({ item, value }) => !isHumanVerified(item)
+        || (value !== undefined && JSON.stringify(value) !== JSON.stringify(item.value)));
+      return changed.length ? changed.map(({ item, value }) => value === undefined
+        ? `Confirm ${item.title}: ${valueText(item)}` : `Set ${item.title} to ${[value].flat().join(", ")}`).join(". ") : null;
+    }
+    if (reply.kind === "field") {
+      const actions = { confirm: "Confirm", dismiss: "Dismiss the suggestion for", flag_conflict: "Report a conflict for",
+        defer: "Follow up on", reopen: "Reopen", show: "Show", evidence: "Show evidence for" };
+      return `${actions[reply.action]} ${reply.item.title}${reply.action === "confirm" ? `: ${valueText(reply.item)}` : ""}`;
+    }
+    if (reply.kind === "metadata") return `Set ${reply.field.replace("_", " ")} to ${reply.value}`;
+    if (reply.kind === "address") return `Set the property address to ${reply.value}`;
+    if (reply.kind === "roof") return `Set ${roofFieldNames[reply.field]} to ${reply.value}`;
+    if (reply.kind === "roof_action" && !["show", "evidence"].includes(reply.action)) {
+      const field = roofFieldNames[reply.field];
+      if (reply.action === "confirm") return `Confirm ${field}: ${latest.current.roof_insights[reply.field].value}`;
+      if (reply.action === "flag_conflict") return `Report a conflict for ${field}`;
+      return reply.action === "reopen" ? `Reopen ${field}` : `Follow up on ${field}`;
+    }
+    if (reply.kind === "link_photo") {
+      const file = latest.current.photos[reply.photo - 1];
+      return file ? `Link visit photo ${reply.photo} (${file}) to ${reply.item.title}` : null;
+    }
+    if (reply.kind === "submit") return "Submit the active visit with its current answers and any open items";
+    if (reply.kind === "download") return "Download the active visit as JSON";
+    return null;
+  }
+
+  async function runGuideNavigation(text: string) {
+    const { reply } = getGuideCommand(text);
+    const mayNavigate = reply.kind === "navigate" || reply.kind === "view" || reply.kind === "start" || reply.kind === "next"
+      || ((reply.kind === "field" || reply.kind === "roof_action") && ["show", "evidence"].includes(reply.action));
+    return mayNavigate && await runGuideCommand(text);
+  }
+
+  async function runGuideAction({ action, section, value }: GuideAction): Promise<boolean> {
+    if (busyRef.current) return false;
+    const activeSection = visitSections(latest.current).find((entry) => entry.id === sectionId);
+    const step = guiding ? nextGuideStep(latest.current, activeSection) : guideStep;
+    if (capture && action !== "take_photo" && action !== "close_camera" && action !== "open_camera") return false;
+
+    switch (action) {
+      case "start_guidance": return runGuideCommand("Start guidance");
+      case "next_section": return runGuideCommand("Next section");
+      case "open_section": {
+        if (section === "hub") return runGuideCommand("Open hub");
+        if (!latest.current.sections.some((entry) => entry.id === section)) return false;
+        return runGuideCommand(`Open ${section}`);
+      }
+      case "open_camera": return Boolean(capture) || openGuideCamera();
+      case "take_photo": return Boolean(capture && camera.current?.shutter(false));
+      case "close_camera": return runGuideCommand("Close camera");
+      case "acknowledge_alert":
+      case "save_alert_note": return Boolean(step.kind === "alert" && step.flag && await resolveFlag(step.flag, action === "save_alert_note"));
+      case "confirm_findings": return Boolean(step.kind === "review" && await confirmFindings(step.items ?? [], step.roof ?? []));
+      case "defer_current_step": return step.kind !== "welcome" && step.kind !== "complete" && runGuideCommand("Follow up later");
+      case "set_address": return step.kind === "address" && typeof value === "string" && runGuideCommand(`Set property address to ${value}`);
+      case "accept_address_suggestion": return step.section === "address" && runGuideCommand("Use the suggested address");
+      case "set_current_answer": {
+        if (step.kind !== "question" || typeof value !== "string") return false;
+        const title = step.items?.[0]?.title ?? (step.roof?.[0] && roofFieldNames[step.roof[0]]);
+        return Boolean(title && await runGuideCommand(`Set ${title} to ${value}`));
+      }
+    }
+    return false;
+  }
+
+  async function runGuideCommand(text: string, approved = false) {
+    const { step, reply } = getGuideCommand(text);
+    if (reply.kind === "end") { setGuideOpen(false); setGuideExpanded(false); return true; }
+    if (capture) {
+      if (reply.kind === "shutter") return camera.current?.shutter(false) ?? false;
+      if (reply.kind === "close_camera" || (reply.kind === "view" && reply.view === "close")) { setCapture(null); return true; }
+      return reply.kind === "camera";
+    }
+    if (reply.kind === "view") {
+      switch (reply.view) {
+        case "projects": onBackToProjects(); return true;
+        case "settings": openSettings(); return true;
+        case "export": setExportOpen(true); return true;
+        case "follow_up": setGuideOpen(false); setGuideExpanded(false); setLenaOpen(true); return true;
+        case "customer_answers": {
+          const destination = visitSections(latest.current).find((section) => section.lena)?.id;
+          if (!destination) return false;
+          goTo(destination);
+          return true;
+        }
+        case "model": if (!latest.current.site_dossier?.has_3d_viewer) return false; setLod2Open(true); return true;
+        case "photo_section": if (!redirect) return false; goTo(redirect); return true;
+        case "stay": setRedirect(null); return true;
+        case "close": {
+          if (photoPreview) setPhotoPreview(null);
+          else if (lod2Open) setLod2Open(false);
+          else if (exportOpen) setExportOpen(false);
+          else if (settings) setSettings(false);
+          else if (assignment) setAssignment(null);
+          else if (redirect) setRedirect(null);
+          else setGuideExpanded(false);
+          return true;
+        }
+      }
+    }
+    if (reply.kind === "submit") return approved ? submit() : false;
+    if (reply.kind === "download") {
+      try { downloadVisitJson(project.id, await copilotApi.exportProject(project.id)); return true; }
+      catch { setError("Could not download the current visit."); return false; }
+    }
+    if (reply.kind === "field") {
+      const { item, action } = reply;
+      if (action === "defer" || action === "reopen") return Boolean(await perform("Updating follow-up…", () => copilotApi.followUp(project.id, item.id, action === "defer")));
+      if (action === "show" || action === "evidence") {
+        if (action === "evidence") {
+          const file = item.evidence.find((evidence) => evidence.file)?.file;
+          if (!file) return false;
+          previewPhoto(file, item.title, item.evidence, isHumanVerified(item) ? "green" : "gold");
+        }
+        if (action === "show") {
+          if (item.section === sectionId) jumpToTask(item.id);
+          else pendingFocus.current = item.id;
+        }
+        goTo(item.section);
+        return true;
+      }
+      return reviewItem({ item_id: item.id, action }, item.version);
+    }
+    if (reply.kind === "roof_action") {
+      const { action, field } = reply;
+      if (!latest.current.sections.some((section) => section.id === "roof")) return false;
+      if (action === "defer" || action === "reopen") return Boolean(await perform("Updating follow-up…", () => copilotApi.followUp(project.id, field, action === "defer")));
+      if (action === "show" || action === "evidence") {
+        if (action === "evidence") {
+          const evidence = latest.current.roof_insights[field].evidence ?? [];
+          const file = evidence.find((entry) => entry.file)?.file;
+          if (!file) return false;
+          previewPhoto(file, roofFieldNames[field], evidence, "gold");
+        } else if (sectionId === "roof") jumpToTask(field);
+        else pendingFocus.current = field;
+        goTo("roof");
+        return true;
+      }
+      return reviewRoof(field, action);
+    }
+    if (reply.kind === "link_photo") {
+      const file = latest.current.photos[reply.photo - 1];
+      return Boolean(file && await perform("Attaching photo…", () => copilotApi.linkPhotoEvidence(project.id, reply.item.id, file)));
+    }
+    if (reply.kind === "metadata") {
+      const type = (Object.entries(visitTypeNames) as [VisitType, string][]).find(([id, name]) => [id, name.toLowerCase()].includes(reply.value.toLowerCase()))?.[0];
+      if (reply.field === "visit_type" && !type) return false;
+      const value = reply.field === "visit_type" ? type : reply.value;
+      const updated = await perform("Saving visit settings…", () => copilotApi.updateMetadata(project.id, { [reply.field]: value }));
+      if (updated && settings) setSettingsDraft(updated.metadata);
+      if (updated && sectionId && !updated.sections.some((section) => section.id === sectionId)) goTo(null);
+      return Boolean(updated);
+    }
+    if (reply.kind === "navigate") {
+      if (reply.section && !latest.current.sections.some((entry) => entry.id === reply.section)) return false;
+      setGuiding(Boolean(reply.section));
+      goTo(reply.section);
+      return true;
+    }
+    if (reply.kind === "start") {
+      if (!current || step.kind === "complete") goTo(guideDestination(latest.current, sectionId));
+      setGuiding(true);
+      return true;
+    }
     if (reply.kind === "next") {
+      setGuiding(true);
       const destination = guideDestination(latest.current, sectionId);
       if (destination !== sectionId) goTo(destination);
       return true;
     }
-    if (reply.kind === "camera" && step.kind === "photo") {
-      setCapture({ retakeOf: step.retakeOf });
-      return true;
+    if (reply.kind === "camera" || reply.kind === "shutter") return openGuideCamera();
+    if ((reply.kind === "save_alert_note" || reply.kind === "acknowledge_alert") && step.flag) {
+      return resolveFlag(step.flag, reply.kind === "save_alert_note");
     }
-    if (reply.kind === "address") return Boolean(await saveAddress(reply.value));
+    if (reply.kind === "address" || reply.kind === "accept_address_suggestion") {
+      const address = reply.kind === "address" ? reply.value : addressFeedback?.suggestion;
+      if (!address) return false;
+      setAddressDraft(address);
+      return Boolean(await saveAddress(address));
+    }
     if (reply.kind === "defer" && step.kind !== "complete") {
       const keys = step.kind === "review" ? [...(step.items ?? []).map((item) => item.id), ...(step.roof ?? [])]
         : step.kind === "photo" && !step.retakeOf ? [step.items?.[0]?.id ?? step.key] : [step.key];
@@ -235,7 +436,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     try {
       const updated = await operation();
       apply(updated);
-      if (guideOpen && sectionId && guideStep.kind !== "complete" && label !== "Analyzing photo…" && label !== "Checking retake…") {
+      if (guideOpen && guiding && sectionId && guideStep.kind !== "complete" && label !== "Analyzing photo…" && label !== "Checking retake…") {
         const updatedSection = visitSections(updated).find((section) => section.id === sectionId);
         if (nextGuideStep(updated, updatedSection).kind === "complete") {
           const destination = guideDestination(updated, sectionId);
@@ -280,6 +481,16 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     })));
   }
 
+  async function resolveFlag(flag: ApiFlag, saveNote: boolean) {
+    const note = saveNote ? flag.append_note : null;
+    if (saveNote && !note) return false;
+    const saved = await reviewItem(note
+      ? { action: "append_note", note_item_id: note.item_id, note_text: note.text, flag_key: flag.key }
+      : { action: "acknowledge_flag", flag_key: flag.key });
+    if (saved && note) jumpToTask(note.item_id);
+    return saved;
+  }
+
   async function reviewRoof(field: RoofField, action: "confirm" | "override" | "flag_conflict", value?: string) {
     return Boolean(await perform("Saving review…", () => copilotApi.reviewRoofSub(project.id, {
       field, action, value, expected: project.roof_insights[field],
@@ -306,7 +517,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
       setAddressDraft(updated.metadata.address);
       setAddressOptions(null);
       setRecent(updated.batch_delta);
-      if (updated.site_dossier?.has_3d_viewer) goTo(null);   // confirmed address with a model: show the house on the hub
+      if (!guideOpen && updated.site_dossier?.has_3d_viewer) goTo(null);
     }
     return updated;
   }
@@ -331,7 +542,11 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     setRecent(null);
     setRedirect(null);
     const updated = await perform(retake ? "Checking retake…" : "Analyzing photo…",
-      () => copilotApi.ingest(project.id, { files: payload.files, demo: payload.demo, voice_note: payload.voice_note, replaces: retake }));
+      async () => {
+        const result = await copilotApi.ingest(project.id, { files: payload.files, demo: payload.demo, voice_note: payload.voice_note, replaces: retake });
+        setGuidedRetake(capture?.guided ? result.batch_delta?.rejected_photos[0]?.file : undefined);
+        return result;
+      });
     if (!updated) return null;
     if (updated.upload.rejected.length) {
       setError(updated.upload.rejected.map((file) => `${file.file}: ${file.reason}`).join(" · "));
@@ -368,6 +583,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   async function submit() {
     const updated = await perform("Submitting visit…", () => copilotApi.finishProject(project.id));
     if (updated) setExportOpen(true);
+    return Boolean(updated);
   }
 
   function renderFlag(flag: ApiFlag) {
@@ -381,9 +597,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
           actionLabel={retake && file ? "Retake photo" : flag.append_note ? "Add note & acknowledge" : "Acknowledge"}
           onAction={() => {
             if (retake && file) setCapture({ retakeOf: file });
-            else if (flag.append_note) void reviewItem({ action: "append_note", note_item_id: flag.append_note.item_id,
-              note_text: flag.append_note.text, flag_key: flag.key });
-            else void reviewItem({ action: "acknowledge_flag", flag_key: flag.key });
+            else void resolveFlag(flag, Boolean(flag.append_note));
           }}
           dismissLabel={project.follow_ups.includes(flag.key) ? "Reopen" : "Follow up later"}
           onDismiss={() => { void defer(flag.key); }} />
@@ -778,16 +992,21 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
           if (event.key === "Escape") { event.stopPropagation(); setGuideExpanded(false); }
         }}>
         <GuideSheet project={project} step={guideStep} liveAvailable={liveGuide}
+          autoRetake={Boolean(guideStep.retakeOf && guideStep.retakeOf === guidedRetake)}
+          addressFeedback={addressFeedback}
+          cameraOpen={Boolean(capture)}
           canOpenCamera={!capture && !redirect && !lenaOpen && !exportOpen && !settings && !assignment && !photoPreview}
           busy={Boolean(busy)} onClose={() => { setGuideOpen(false); setGuideExpanded(false); }}
-          onCamera={() => setCapture({ retakeOf: guideStep.retakeOf })} onCommand={runGuideCommand} onDemoPhoto={simulatePhoto} onNote={saveLenaNote} />
+          onCamera={openGuideCamera} onCommand={runGuideCommand} onPropose={guideProposal} onNavigate={runGuideNavigation} onAction={runGuideAction}
+          onDemoPhoto={simulatePhoto} onNote={saveLenaNote} />
       </div>}
       <ReviewSheet compact open={Boolean(photoPreview)} title={photoPreview?.title ?? "Photo evidence"}
         onCompactToToast={() => setPhotoPreview(null)}>
         {photoPreview && <PhotoWithBoxes file={photoPreview.file} evidence={photoPreview.evidence} tone={photoPreview.tone} />}
       </ReviewSheet>
 
-      <CaptureScreen open={Boolean(capture)} retakeOf={capture?.retakeOf} onClose={() => setCapture(null)} onShot={(payload) => void capturePhoto(payload)} />
+      <CaptureScreen ref={camera} open={Boolean(capture)} retakeOf={capture?.retakeOf} demoScene={capture?.demoScene}
+        onClose={() => setCapture(null)} onShot={(payload) => void capturePhoto(payload)} />
 
       <ReviewSheet compact open={Boolean(redirect)} title="This photo belongs in another section"
         onCompactToToast={() => setRedirect(null)}
