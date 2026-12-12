@@ -6,6 +6,7 @@ import { VoiceNoteButton } from "./VoiceNoteButton";
 import { VoiceConversation } from "@elevenlabs/client";
 import { valueText, type ProjectState } from "../../api/copilotApi";
 import { roofFieldNames } from "../../visitWorkflow";
+import { germanLabel, germanValue } from "./guideGerman";
 import type { GuideStep } from "./visitGuide";
 
 interface Slot {
@@ -15,6 +16,7 @@ interface Slot {
   status?: "open" | "retake" | "done";
   why: string;
   how: string;
+  issues_text?: string[];
 }
 
 interface Props {
@@ -48,7 +50,7 @@ interface Recognition {
 
 type RecognitionFactory = new () => Recognition;
 
-export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, onClose, onCamera, onCommand, onDemoPhoto, onNote }: Props) {
+export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamera, busy, onClose, onCamera, onCommand, onDemoPhoto, onNote }: Props) {
   const [paused, setPaused] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [live, setLive] = useState(false);
@@ -60,7 +62,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   const [hint, setHint] = useState<Slot>();
   const [overview, setOverview] = useState<{ slots: Slot[]; progress: { photos_done: number; photos_total: number; retakes: number } }>();
   const [lines, setLines] = useState<{ who: "lena" | "you"; text: string }[]>([]);
-  const say = (who: "lena" | "you", text: string) => { if (text.trim()) setLines((all) => [...all, { who, text: text.trim() }].slice(-6)); };
+  const say = (who: "lena" | "you", text: string) => { if (text.trim()) setLines((all) => all.at(-1)?.who === who && all.at(-1)?.text === text.trim() ? all : [...all, { who, text: text.trim() }].slice(-6)); };
   const [noting, setNoting] = useState(false);
   const [note, setNote] = useState("");
   const [noteBusy, setNoteBusy] = useState(false);
@@ -70,6 +72,19 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   const langRef = useRef(lang);
   langRef.current = lang;
   const de = lang === "de";
+  const slot = hint?.item_id === rawStep.items?.[0]?.id ? hint : undefined;
+  const step = !de ? rawStep : { ...rawStep,
+    title: rawStep.kind === "photo" ? (rawStep.retakeOf ? "Foto erneut aufnehmen: " : "") + (slot?.label ?? "Fotoaufgabe")
+      : ({ question: germanLabel(rawStep.items?.[0]?.title ?? rawStep.title), review: "Ergebnisse prüfen", alert: "Hinweis prüfen", complete: "Besuch fortsetzen", address: "Adresse" }[rawStep.kind]),
+    prompt: rawStep.kind === "photo" ? (rawStep.retakeOf
+      ? `${slot?.issues_text?.join(", ") || "Das Foto ist nicht ausreichend erkennbar"}. Bitte erneut aufnehmen. ${slot?.how ?? "Halten Sie das Handy ruhig und achten Sie auf gute Beleuchtung."}`
+      : `Bitte ein klares Foto aufnehmen. ${slot?.how ?? ""}`)
+      : rawStep.kind === "review" ? "Bitte prüfen Sie die angezeigten Ergebnisse. Bestätigen Sie sie oder nennen Sie eine Korrektur."
+      : rawStep.kind === "question" ? `${germanLabel(rawStep.items?.[0]?.title ?? rawStep.title)}: Was sollen wir festhalten? Wenn Sie es nicht wissen, klären wir es später.`
+      : rawStep.kind === "alert" ? "Bitte prüfen Sie den Hinweis in den Unterlagen und geben Sie ihn bei Bedarf an den Techniker weiter."
+      : "Sie können im Besuch weitergehen. Offene Punkte bleiben zur Nachverfolgung vorgemerkt.",
+  };
+  const appMessage = (text: string) => `[app] ${text}${langRef.current === "de" ? " Antworte ausschließlich auf Deutsch, übersetze den Schritt. Wiederhole nichts auf Englisch." : " Respond only in English."}`;
   const T = de ? {
     connecting: "Stimme verbindet…", paused: "Mikro pausiert", speaking: "Spricht…", listening: "Hört zu…", connected: "Stimme verbunden",
     disconnected: "Stimme getrennt", noLive: "Live-Stimme ist in dieser Vorschau nicht eingerichtet.",
@@ -79,8 +94,8 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     reply: "Antwort oder Korrektur tippen", send: "Senden", reconnect: "Stimme neu verbinden",
     working: "Wird bearbeitet… ich mache weiter, sobald das Ergebnis da ist.",
     slow: "Dauert länger als üblich. Falls nichts passiert, Seite neu laden. Deine Antworten sind gespeichert.",
-    demoRunning: "Demo läuft: die App spielt den Nutzer – Beispielfotos (einige absichtlich schlecht), Fragen übersprungen.",
-    demoDone: "Demo fertig: alle Fotoaufgaben durchlaufen. Übersprungenes ist als „Nachfassen nötig“ markiert.",
+    demoRunning: "Demo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.",
+    demoDone: "Demo fertig: sechs Beispielaufnahmen. Weitere Aufgaben bleiben offen.",
     demoCamera: "Demo · Lena hat die Kamera geöffnet", taking: "Foto wird aufgenommen…", checking: "Foto wird geprüft…",
     good: "✅ Gut, erledigt", bad: "❌ Neu aufnehmen – Lena erklärt, wie es besser geht",
     you: "Kunde", lena: "Lena", photos: "Fotos", retakes: "neu aufnehmen", demoBad: "Demo: schlechtes Foto", demoGood: "Demo: gutes Foto",
@@ -98,8 +113,8 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     reply: "Type a reply or correction", send: "Send", reconnect: "Reconnect voice",
     working: "Working on it… I'll continue as soon as the result is ready.",
     slow: "Taking longer than usual. If nothing happens, reload the page. Your answers are saved.",
-    demoRunning: "Demo running: the app plays the user — sample photos (some bad on purpose), questions skipped.",
-    demoDone: "Demo finished: all photo tasks walked through. Anything skipped is marked \"Follow-up needed\".",
+    demoRunning: "Demo running: the app plays the customer — sample photos with one intentional retake.",
+    demoDone: "Demo finished: six sample captures. Remaining tasks stay open.",
     demoCamera: "Demo · Lena opened the camera", taking: "Taking the photo…", checking: "Checking the photo…",
     good: "✅ Good, done", bad: "❌ Retake needed — Lena explains how to fix it",
     you: "Customer", lena: "Lena", photos: "Photos", retakes: "to retake", demoBad: "Demo: bad photo", demoGood: "Demo: good photo",
@@ -111,6 +126,8 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   };
   // SIMULATION ("Simulate a visit"): the app plays the user — sample photos (bad ones first), skips questions.
   const [simulating, setSimulating] = useState(false);
+  const [simReady, setSimReady] = useState(false);
+  const simStepRunning = useRef(false);
   const [simShot, setSimShot] = useState<{ file: string; title: string; phase: "shot" | "checking" | "good" | "retake" } | null>(null);
   const [simDone, setSimDone] = useState(false);
   const [, setSimSays] = useState("");   // the customer line is spoken + added to the transcript
@@ -129,14 +146,14 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   state.current = { step, canOpenCamera, onCamera, onCommand, paused, busy };
 
   const values = [
-    ...(step.items ?? []).filter(() => step.kind === "review").map((item) => ({ key: item.id, label: item.title, value: valueText(item) })),
+    ...(step.items ?? []).filter(() => step.kind === "review").map((item) => ({ key: item.id, label: de ? germanLabel(item.title) : item.title, value: de ? germanValue(valueText(item)) : valueText(item) })),
     ...(step.kind === "review" ? step.roof ?? [] : []).map((field) => ({
-      key: field, label: roofFieldNames[field], value: project.roof_insights[field].value,
+      key: field, label: de ? germanLabel(roofFieldNames[field]) : roofFieldNames[field], value: de ? germanValue(project.roof_insights[field].value) : project.roof_insights[field].value,
     })),
   ];
   const prompt = [
     step.prompt,
-    step.kind === "photo" && !step.retakeOf && hint?.item_id === step.items?.[0]?.id ? hint?.how : undefined,
+    step.kind === "photo" && !step.retakeOf && !de && hint?.item_id === step.items?.[0]?.id ? hint?.how : undefined,
     ...values.map(({ label, value }) => `${label}: ${value}`),
   ].filter(Boolean).join(" ");
   const canSpeak = "speechSynthesis" in window;
@@ -193,17 +210,17 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   useEffect(() => {
     if (!live || paused || busy || !canOpenCamera) return;
     listenedStep.current = null;
-    connection.current?.sendUserMessage(`[app] Current visit step: ${step.title}. ${prompt} Use only this step. `
+    connection.current?.sendUserMessage(appMessage(`Current visit step: ${step.title}. ${prompt} Use only this step. `
       + (step.kind === "photo" ? "After the instruction, use open_camera; the app routes the photo." :
-        "Help the salesperson respond to this step. Wait for the app to report the result before continuing."));
-  }, [live, paused, busy, canOpenCamera, step.key]); // One prompt per review, not per render.
+        "Help the salesperson respond to this step. Wait for the app to report the result before continuing.")));
+  }, [live, paused, busy, canOpenCamera, step.key, lang, hint]); // One prompt per review, not per render.
 
   useEffect(() => {
     if (!voice || !canSpeak || paused || live || busy || !canOpenCamera) return;
     const synthesis = window.speechSynthesis;
-    const localVoice = synthesis.getVoices().find((candidate) => candidate.localService && candidate.lang.startsWith("en"));
+    const localVoice = synthesis.getVoices().find((candidate) => candidate.localService && candidate.lang.startsWith(lang));
     if (!localVoice) {
-      setNotice("No local speaking voice is available. You can read the prompt and reply here.");
+      setNotice(langRef.current === "de" ? "Keine lokale Stimme verfügbar. Sie können den Hinweis lesen und hier antworten." : "No local speaking voice is available. You can read the prompt and reply here.");
       return;
     }
     const sentence = new SpeechSynthesisUtterance(prompt);
@@ -224,12 +241,12 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   // Demo photos per task — only our own generated test photos that live in the repo (eval/synthetic/photos), so the
   // demo works on every laptop. Bad photos first for some tasks to show the retake coaching.
   const SIM_FILES: [RegExp, { bad?: string; good: string[] }][] = [
-    [/scaffold/i, { bad: "syn_scaffolding_blurry.jpg", good: ["syn_scaffolding_wall.jpg"] }],
+    [/scaffold/i, { good: ["syn_scaffolding_wall.jpg"] }],
     [/roof surface/i, { bad: "syn_roof_blurry.jpg", good: ["syn_roof_side.jpg", "syn_roof_side_b.jpg"] }],
     [/roof tile/i, { good: ["syn_roof_tile.jpg"] }],
     [/solar thermal/i, { good: ["syn_solar_thermal.jpg"] }],
-    [/meter cabinet/i, { bad: "syn_cabinet_too_dark.jpg", good: ["syn_cabinet_old_metal_no_rcd.jpg", "syn_cabinet_modern_rcd_free_space.jpg"] }],
-    [/1\.8\.0/, { bad: "syn_meter_thumb_over_display.jpg", good: ["syn_meter_digital_readable.jpg", "syn_meter_ferraris_readable.jpg"] }],
+    [/meter cabinet/i, { good: ["syn_cabinet_old_metal_no_rcd.jpg", "syn_cabinet_modern_rcd_free_space.jpg"] }],
+    [/1\.8\.0/, { good: ["syn_meter_digital_readable.jpg", "syn_meter_ferraris_readable.jpg"] }],
     [/2\.8\.0/, { good: ["syn_meter_feed_in_2_8_0.jpg"] }],
     [/service connection/i, { good: ["syn_hak_3x63_readable.jpg", "syn_hak_3x25_readable.jpg"] }],
     [/current heating/i, { good: ["syn_oil_boiler_with_tank.jpg", "syn_combi_gas_boiler_kitchen.jpg"] }],
@@ -297,7 +314,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     if (!item) return null;
     if (item.options?.length) {
       const pick = item.options.find((option) => /^(no|nein)$/i.test(option)) ?? item.options[0];   // "No" is the safe default
-      return pick;
+      return de ? germanValue(pick) : pick;
     }
     if (item.type === "Freetext") return T.uFree;
     return null;
@@ -330,7 +347,12 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     setSimDone(false);
     setPaused(false);
     setSimulating(true);
-    void customerSays(T.uStart);
+    setSimReady(false);
+    for (let n = 0; liveAvailable && !connection.current && sim.current.on && n < 60; n++) {
+      await new Promise((resolve) => window.setTimeout(resolve, 200));
+    }
+    await customerSays(T.uStart);
+    if (sim.current.on) setSimReady(true);
   }
 
   function stopSimulation(done = false) {
@@ -344,12 +366,18 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   }
 
   useEffect(() => {
-    if (!simulating || busy || simShot) return;
+    if (!simulating || !simReady || busy || simShot || speaking) return;
     const timer = window.setTimeout(() => void simulateStep(), 1800);   // give Lena a moment to speak
     return () => window.clearTimeout(timer);
-  }, [simulating, busy, step.key, simShot]);
+  }, [simulating, simReady, busy, step.key, simShot, speaking]);
 
   async function simulateStep() {
+    if (simStepRunning.current) return;
+    simStepRunning.current = true;
+    try { await simulateCurrentStep(); } finally { simStepRunning.current = false; }
+  }
+
+  async function simulateCurrentStep() {
     const current = state.current.step;
     if (!sim.current.on) return;
     const n = ++sim.current.steps;
@@ -360,12 +388,12 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
       if (!file) { await customerSays(T.uCant); await send("Follow up later"); return; }
       sim.current.used.add(file);
       await customerSays(current.retakeOf ? T.uRetake : T.uPhoto);
-      const title = current.title;
+      const title = step.title;
       setSimShot({ file, title, phase: "shot" });
       await new Promise((resolve) => window.setTimeout(resolve, 1100));
       setSimShot({ file, title, phase: "checking" });
       sim.current.shots += 1;
-      try { connection.current?.sendContextualUpdate?.("The customer just took a photo and the app is checking it. This takes about 20 seconds. Wait quietly, don't ask if they are still there."); } catch { /* older client */ }
+      try { connection.current?.sendContextualUpdate?.(appMessage("The app is checking the photo. Wait quietly for the result.")); } catch { /* older client */ }
       const updated = await onDemoPhoto?.(file, current.retakeOf, simTarget(current));
       // verdict = what the photo check found for exactly this photo (quality issues → retake)
       const label = updated?.photo_labels?.find((entry) => entry.file === file);
@@ -382,7 +410,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
       const answer = simAnswer(current);
       if (answer) {
         if (n % 3 === 0) await customerTypes(answer); else await customerSays(answer);
-        if (await state.current.onCommand(answer)) return;
+        if (await state.current.onCommand(current.items?.[0]?.options?.find((option) => (de ? germanValue(option) : option) === answer) ?? answer)) return;
       }
       await customerSays(T.uCant);
       await send("Follow up later");
@@ -404,7 +432,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     setNotice("");
     try {
       if (!await state.current.onCommand(text.trim())) {
-        setNotice("I couldn’t match that to this step. Use the controls here or say the field name and the value.");
+        setNotice(langRef.current === "de" ? "Die Antwort konnte nicht zugeordnet werden. Nutzen Sie die Schaltflächen oder nennen Sie das Feld und den Wert." : "I couldn’t match that to this step. Use the controls here or say the field name and the value.");
       }
     } finally {
       inFlight.current = false;
@@ -416,18 +444,18 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     const browser = window as Window & { SpeechRecognition?: RecognitionFactory; webkitSpeechRecognition?: RecognitionFactory };
     const Engine = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
     if (!Engine) {
-      if (explicit) setNotice("Speech input is unavailable in this browser. You can type or use the controls.");
+      if (explicit) setNotice(langRef.current === "de" ? "Spracheingabe ist in diesem Browser nicht verfügbar. Sie können tippen oder die Schaltflächen nutzen." : "Speech input is unavailable in this browser. You can type or use the controls.");
       return;
     }
     const engine = new Engine();
     if (!("processLocally" in engine) && !explicit) return;
     if ("processLocally" in engine) engine.processLocally = true;
-    engine.lang = "en-US";
+    engine.lang = de ? "de-DE" : "en-US";
     const requestedStep = state.current.step.key;
     engine.onresult = (event) => {
       if (!blocked.current && requestedStep === state.current.step.key) void send(event.results[0]?.[0]?.transcript ?? "");
     };
-    engine.onerror = () => { if (explicit) setNotice("Couldn’t hear a reply. Try again, type, or use the controls."); };
+    engine.onerror = () => { if (explicit) setNotice(langRef.current === "de" ? "Keine Antwort gehört. Bitte erneut versuchen, tippen oder die Schaltflächen nutzen." : "Couldn’t hear a reply. Try again, type, or use the controls."); };
     engine.onend = () => { recognition.current = null; if (active.current) setListening(false); };
     recognition.current = engine;
     try {
@@ -435,7 +463,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
       setListening(true);
     } catch {
       recognition.current = null;
-      if (explicit) setNotice("Voice input could not start. You can type or use the controls.");
+      if (explicit) setNotice(langRef.current === "de" ? "Spracheingabe konnte nicht starten. Sie können tippen oder die Schaltflächen nutzen." : "Voice input could not start. You can type or use the controls.");
     }
   }
 
@@ -447,6 +475,9 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
 
   function switchLanguage(next: "en" | "de") {
     if (next === lang) return;
+    setHint(undefined);
+    setOverview(undefined);
+    setLines([]);
     setLang(next);
     langRef.current = next;
     const open = connection.current;
@@ -468,7 +499,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
         throw new Error(detail ?? "Live Lena is unavailable.");
       }
       const config = await session.json() as { agent_id: string; variables: Record<string, string> };
-      const current = state.current.step;
+      const current = step;
       const result = await VoiceConversation.startSession({
         agentId: config.agent_id,
         connectionType: "websocket",
@@ -476,10 +507,10 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
         dynamicVariables: {
           ...config.variables,
           route: current.section ?? config.variables.route,
-          photo_tasks: current.kind === "photo" ? `[${current.items?.[0]?.id ?? ""}] ${current.title}. ${current.prompt}` : "Use the current in-app step.",
+          photo_tasks: appMessage(current.kind === "photo" ? `[${current.items?.[0]?.id ?? ""}] ${current.title}. ${current.prompt}` : "Use the current in-app step."),
         },
         clientTools: {
-          get_progress: () => `${state.current.step.title}. ${state.current.step.prompt}`,
+          get_progress: () => appMessage(`${state.current.step.title}. ${state.current.step.prompt}`),
           open_camera: () => {
             const context = state.current;
             if (sim.current.on) return "This is a demo: the app takes the photo now. Wait for the result.";
@@ -498,7 +529,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
             setSpeaking(false);
           }
         },
-        onError: () => { if (active.current) setNotice("The live connection was interrupted. You can continue here."); },
+        onError: () => { if (active.current) setNotice(langRef.current === "de" ? "Die Sprachverbindung wurde unterbrochen. Sie können hier fortfahren." : "The live connection was interrupted. You can continue here."); },
         onModeChange: ({ mode }) => {
           if (active.current) {
             setListening(mode === "listening");
@@ -555,13 +586,13 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
           </div>
           <div role="group" aria-label="Language" className="flex rounded-full bg-white/70 p-0.5 ring-1 ring-ink/10">
             {(["en", "de"] as const).map((code) => (
-              <button key={code} type="button" aria-pressed={lang === code} onClick={() => switchLanguage(code)}
+              <button key={code} type="button" aria-pressed={lang === code} disabled={simulating} onClick={() => switchLanguage(code)}
                 className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase transition ${lang === code ? "bg-ink text-white" : "text-ink/60 hover:text-ink"}`}>{code}</button>
             ))}
           </div>
-          <button type="button" className={iconBtn} aria-label="Type a reply" aria-expanded={typing} title="Type a reply" onClick={() => setTyping(!typing)}><Keyboard size={17} /></button>
-          <button type="button" className={iconBtn} aria-label={paused ? "Resume Lena" : "Pause Lena"} title={paused ? "Resume" : "Pause"} onClick={() => setPaused(!paused)}>{paused ? <Play size={17} /> : <Pause size={17} />}</button>
-          <button type="button" className={iconBtn} aria-label="End Lena guidance" title="End" onClick={onClose}><X size={17} /></button>
+          <button type="button" className={iconBtn} aria-label="Type a reply" aria-expanded={typing} title={de ? "Antwort tippen" : "Type a reply"} onClick={() => setTyping(!typing)}><Keyboard size={17} /></button>
+          <button type="button" className={iconBtn} aria-label={paused ? "Resume Lena" : "Pause Lena"} title={paused ? (de ? "Fortsetzen" : "Resume") : (de ? "Pausieren" : "Pause")} onClick={() => setPaused(!paused)}>{paused ? <Play size={17} /> : <Pause size={17} />}</button>
+          <button type="button" className={iconBtn} aria-label="End Lena guidance" title={de ? "Beenden" : "End"} onClick={onClose}><X size={17} /></button>
         </header>
 
         {overview && overview.progress.photos_total > 0 && (
@@ -593,7 +624,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
             {kindLabel}{step.retakeOf ? T.retake : ""}
           </p>
           <h3 className="text-xl leading-tight font-semibold tracking-tight">{paused ? T.guidancePaused : (de && step.kind === "photo" && hint?.item_id === step.items?.[0]?.id && hint?.label ? hint.label : step.title)}</h3>
-          {!paused && <p className="text-sm leading-relaxed text-ink/70">{step.prompt}{hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
+          {!paused && <p className="text-sm leading-relaxed text-ink/70">{step.prompt}{!de && hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
           {!paused && step.kind === "photo" && !step.retakeOf && hint?.item_id === step.items?.[0]?.id && hint?.why && (
             <p className="text-xs leading-relaxed text-subtle"><span className="font-semibold text-[#6d5dfc]">{T.why}</span>{hint.why}</p>
           )}
@@ -655,7 +686,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
             {onNote && !simulating && (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <VoiceNoteButton busy={noteBusy || busy} onRecorded={(audio) => void saveNote({ audio })} onError={(message) => setNotice(message)} />
+                  <VoiceNoteButton lang={lang} busy={noteBusy || busy} onRecorded={(audio) => void saveNote({ audio })} onError={(message) => setNotice(message)} />
                   <button type="button" className={`${pillBtn} !min-h-9 !px-3 !text-xs bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`}
                     aria-expanded={noting} onClick={() => setNoting(!noting)}><NotePencil size={15} />{T.typeNote}</button>
                 </div>
@@ -682,7 +713,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
               <div className="flex flex-wrap items-center gap-2">
                 {liveAvailable && <button type="button" className={`${pillBtn} !min-h-9 !px-3 !text-xs bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`} onClick={() => void connect()}><Microphone size={15} />{T.reconnect}</button>}
                 {!liveAvailable && canSpeak && <button type="button" className={`${pillBtn} !min-h-9 !px-3 !text-xs text-ink/70 hover:bg-ink/5`}
-                  aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? "Device voice on" : "Read aloud on device"}</button>}
+                  aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? (de ? "Gerätestimme an" : "Device voice on") : (de ? "Auf dem Gerät vorlesen" : "Read aloud on device")}</button>}
                 {!liveAvailable && <button type="button" className={iconBtn}
                   aria-label={listening ? "Stop listening" : "Speak to Lena"} disabled={!canOpenCamera || busy}
                   onClick={() => listening ? recognition.current?.abort() : listen(true)}>

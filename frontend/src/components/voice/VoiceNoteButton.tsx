@@ -5,6 +5,7 @@ import { VoiceWaveform } from "./VoiceWaveform";
 
 interface VoiceNoteButtonProps {
   busy?: boolean;
+  lang?: "en" | "de";
   onRecorded: (audio: File) => void;
   onError?: (message: string) => void;
 }
@@ -12,6 +13,7 @@ interface VoiceNoteButtonProps {
 /** Tap to record a live voice note via MediaRecorder, tap again to stop and upload. */
 export const VoiceNoteButton: React.FC<VoiceNoteButtonProps> = ({
   busy = false,
+  lang = "en",
   onRecorded,
   onError,
 }) => {
@@ -75,8 +77,8 @@ export const VoiceNoteButton: React.FC<VoiceNoteButtonProps> = ({
       );
       onError?.(
         denied
-          ? "Allow microphone access to record a voice note."
-          : "Audio recording is not available in this browser."
+          ? (lang === "de" ? "Bitte Mikrofonzugriff für eine Sprachnotiz erlauben." : "Allow microphone access to record a voice note.")
+          : (lang === "de" ? "Tonaufnahme ist in diesem Browser nicht verfügbar." : "Audio recording is not available in this browser.")
       );
     }
   };
@@ -86,12 +88,12 @@ export const VoiceNoteButton: React.FC<VoiceNoteButtonProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="flex items-center gap-2 text-sm font-semibold text-red">
           <span className="size-2.5 rounded-full bg-red" />
-          Recording
+          {lang === "de" ? "Aufnahme läuft" : "Recording"}
         </p>
         <span className="ml-auto pr-1 text-sm font-semibold tabular-nums text-red">
           {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
         </span>
-        <Button size="sm" variant="danger" leftIcon={<Stop size={16} />} onClick={stop}>Stop</Button>
+        <Button size="sm" variant="danger" leftIcon={<Stop size={16} />} onClick={stop}>{lang === "de" ? "Stopp" : "Stop"}</Button>
       </div>
       <VoiceWaveform recording />
     </div>
@@ -103,7 +105,7 @@ export const VoiceNoteButton: React.FC<VoiceNoteButtonProps> = ({
       onClick={start}
       disabled={busy}
     >
-      Record Audio
+      {lang === "de" ? "Ton aufnehmen" : "Record Audio"}
     </Button>
   );
 };
