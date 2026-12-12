@@ -22,6 +22,7 @@ import {
   NotePencil,
   WarningCircle,
   PhoneCall,
+  PersonSimpleWalk,
 } from "@phosphor-icons/react";
 import {
   Button,
@@ -54,6 +55,7 @@ import { CaptureScreen, type CaptureShotPayload } from "../components/CaptureScr
 import { SettingsAddressSheet } from "../components/SettingsAddressSheet";
 import { VoiceMiaSheet } from "../components/VoiceMiaSheet";
 import { SendLenaSheet } from "../components/SendLenaSheet";
+import { GuideSheet, type GuideSlot } from "../components/voice/GuideSheet";
 import { Lod2ViewerModal } from "../components/Lod2ViewerModal";
 import { EngineerExportModal } from "../components/EngineerExportModal";
 import { PhotoWithBoxes } from "../components/PhotoWithBoxes";
@@ -194,6 +196,11 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [lenaOpen, setLenaOpen] = useState(false);
+  // Lena as on-site guide: she opens the camera per photo slot and hears back the result of every guided photo
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideLive, setGuideLive] = useState(false);
+  const [guidePhoto, setGuidePhoto] = useState<{ itemId: string; n: number } | null>(null);
+  const guidedCapture = useRef(false);
   const [lod2Open, setLod2Open] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [capture, setCapture] = useState<{
@@ -996,6 +1003,15 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
 
           <Button
             size="sm"
+            variant={guideLive ? "success" : "gold"}
+            leftIcon={<PersonSimpleWalk size={16} weight="bold" />}
+            onClick={() => { setExpandedToastId(null); setGuideOpen(true); }}
+          >
+            {guideLive ? "Back to Lena (live)" : "Walk with Lena"}
+          </Button>
+
+          <Button
+            size="sm"
             variant="onNavyOutline"
             leftIcon={<UploadSimple size={16} weight="bold" />}
             onClick={() => batchUploadRef.current?.click()}
@@ -1364,13 +1380,41 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       </ReviewSheet>
 
       {/* CAPTURE SCREEN, SETTINGS/ADDRESS, VOICE/MIA, LOD2 VIEWER, EXPORT */}
+      <GuideSheet
+        open={guideOpen && !capture.open}
+        project={project}
+        photoEvent={guidePhoto}
+        onCompact={() => setGuideOpen(false)}
+        onLiveChange={setGuideLive}
+        onProjectUpdate={applyProjectUpdate}
+        onOpenCamera={(slot: GuideSlot) => {
+          guidedCapture.current = true;
+          setCapture({ open: true, target: { itemId: slot.item_id, partId: slot.part_id, label: slot.title } });
+        }}
+        onDemoPhoto={(slot: GuideSlot, file: string) => {
+          const target = { itemId: slot.item_id, partId: slot.part_id, label: slot.title };
+          void runCaptureShot({ demo: [file], target }, { target }).then(() =>
+            setGuidePhoto((p) => ({ itemId: slot.item_id, n: (p?.n ?? 0) + 1 })));
+        }}
+      />
+
       <CaptureScreen
         open={capture.open}
         retakeOf={capture.retakeOf}
         targetLabel={capture.target?.label ?? (capture.side ? `${capture.side} side of the house` : undefined)}
         singlePhoto={Boolean(capture.side || capture.retakeOf)}
         onClose={() => setCapture({ open: false })}
-        onShot={runCaptureShot}
+        onShot={(payload) => {
+          const target = capture.target;
+          const guided = guidedCapture.current && target;
+          guidedCapture.current = false;
+          void runCaptureShot(payload).then(() => {
+            if (guided && target) {
+              setGuidePhoto((p) => ({ itemId: target.itemId, n: (p?.n ?? 0) + 1 }));
+              setGuideOpen(true);
+            }
+          });
+        }}
       />
 
       <SettingsAddressSheet
