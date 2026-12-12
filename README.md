@@ -85,7 +85,11 @@ Each evidence request rechecks the whole visit. The checklist stays usable while
 
 ## Quick start
 
-Use Python 3.11+ and Node.js 22. From the repo root, start the API in your Python environment.
+Install Python 3.11+ and Node.js 22 or later. Run these commands from the repository root.
+
+Create a Python virtual environment with `python -m venv .venv`. Activate it with `source .venv/bin/activate`
+on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in PowerShell.
+Then install the dependencies and start the API.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -96,12 +100,14 @@ Start the frontend from the same directory in a second terminal.
 
 ```bash
 npm --prefix frontend ci
-npm --prefix frontend run dev
+npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174 --strictPort
 ```
 
 At [localhost:5174](http://127.0.0.1:5174/), choose **Create New Customer** and select the visit type. Without API keys the app defaults to offline fixtures. Try the generated meter close-up in the camera filmstrip or pin **Marienplatz 8, 80331 München**. Visits and submissions are stored in `out/projects` by default. Set `REONIC_PROJECT_STORE` to use another local directory.
 
-For **Live** projects, copy the environment template to `.env`. OpenAI handles photo and transcript analysis, Google enables Maps and Solar, and ElevenLabs supports audio and live follow-up. [Environment template](.env.example) · [Maps setup and LoD2 import](docs/MAPS_DEMO_GUIDE.md) · [Lena voice configuration](docs/LENA_SITE_GUIDE.md#voice-configuration)
+If the frontend loads but cannot reach the API, check [the API status](http://127.0.0.1:8010/api/system-status) and confirm both terminals are still running. If either port is in use, stop the other local server on that port before retrying.
+
+For live services, copy `.env.example` to `.env` in the repository root. Fill in the credentials for the services you use and restart the API. OpenAI enables live photo and transcript analysis. Google enables Maps and Solar. Set `ELEVENLABS_GUIDE_AGENT_ID` for the live on-site guide. The offline demo works without a `.env` file. [Environment template](.env.example) · [Maps setup and LoD2 import](docs/MAPS_DEMO_GUIDE.md) · [Lena voice configuration](docs/LENA_SITE_GUIDE.md#voice-configuration)
 
 ## Validation
 
