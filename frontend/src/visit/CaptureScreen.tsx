@@ -123,6 +123,11 @@ export const CaptureScreen: React.FC<Props> = ({ open, retakeOf, onClose, onShot
                 className="group relative aspect-[4/3] cursor-pointer overflow-hidden rounded-xl border-2 border-[#1C36AD] hover:border-[#FFC043]"
               >
                 <img src={photoUrl(p.file)} loading="lazy" className="h-full w-full object-cover" />
+                {p.generated && (
+                  <span className="absolute top-1 left-1 rounded-md bg-[#FFC043] px-1.5 py-0.5 text-[9px] font-extrabold text-[#071B71] uppercase">
+                    Test
+                  </span>
+                )}
                 <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-1.5 py-0.5 text-[10px] font-bold">
                   {p.description || p.category}
                 </span>

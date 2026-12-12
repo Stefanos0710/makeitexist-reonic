@@ -47,7 +47,7 @@ CACHE = Path("out/cache/compare")
 
 
 def photo_set(n_other: int = 6) -> list[Path]:
-    gold = load_golden()
+    gold = load_golden(synthetic=False)
     files = set(gold)
     for case in Path("eval/cases").iterdir():
         txt = case / "photos.txt"
@@ -124,7 +124,7 @@ def main():
     ap.add_argument("--max-usd", type=float, default=8.0)
     a = ap.parse_args()
 
-    gold = load_golden()
+    gold = load_golden(synthetic=False)
     photos = photo_set()
     print(f"{len(photos)} photos ({sum(p.name in gold for p in photos)} electrical), models: {', '.join(a.models)}\n")
     budget = {"spent": 0.0, "max": a.max_usd}

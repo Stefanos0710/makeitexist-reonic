@@ -86,6 +86,7 @@ export interface DemoPhoto {
   file: string;
   category: string;
   description: string;
+  generated?: boolean; // our own generated test photo (eval/synthetic), not Reonic data
 }
 
 async function json<T>(r: Response): Promise<T> {

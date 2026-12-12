@@ -77,3 +77,13 @@ def test_bulk_upload_of_demo_photos_keeps_their_labels():
     d = r.json()["batch_delta"]
     assert d["source"] == "photos_bulk" and d["photos"] == names and d["affected_item_ids"]
     assert any(i["value"] for i in _items(r.json(), "How is hot water supplied?"))
+
+
+def test_generated_test_photos_work_offline():
+    """eval/synthetic photos: in the demo tray (marked generated) and labelled offline (beat 4b meter number)."""
+    photos = c.get("/api/demo-photos").json()
+    syn = [p for p in photos if p["generated"]]
+    assert syn and all(p["file"].startswith("syn_") for p in syn)
+    pid = c.post("/api/projects", json={"name": "Test", "mode": "offline"}).json()["id"]
+    r = _ingest(pid, "syn_meter_digital_readable.jpg")
+    assert {i["value"] for i in _items(r, "Meter number")} == {"1EMH0012345678"}

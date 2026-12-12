@@ -28,7 +28,7 @@ def score(output: dict, expected: dict) -> dict:
     flag_hits = [m for m in must if m.lower() in flag_text]
     n = max(len(exp_items), 1)
     return {"value_acc": val_ok / n, "status_acc": status_ok / n,
-            "flag_recall": len(flag_hits) / max(len(must), 1), "misses": misses,
+            "flag_recall": len(flag_hits) / len(must) if must else 1.0,   # no flag expected: nothing to miss "misses": misses,
             "missed_flags": [m for m in must if m not in flag_hits]}
 
 

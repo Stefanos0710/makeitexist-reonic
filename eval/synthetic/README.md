@@ -10,3 +10,7 @@ prompts and golden labels, so scores on them are optimistic. These photos are ne
 - `score.py`: live photo_sorter + electrical vision + one-photo pipeline flags vs `expect`.
 
 These images are our own (not Reonic data), so they are committed and may be used in the demo.
+
+Human check (12-12): all 15 photos kept. Two labels corrected to what is visible (thumb photo: the meter number
+label stays readable and the display is obstructed; two-meter cabinet: meter_types lists kinds, so [digital]).
+Eval cases 10-13 in eval/cases use these photos; the demo photo tray shows them first, marked "Test".

@@ -8,7 +8,7 @@ Run:  uvicorn copilot.api.app:app --port 8000          (frontend dev server prox
   POST /api/projects/{id}/items/review        {"action": confirm|override|skip|acknowledge_flag|append_note, ...}
   POST /api/projects/{id}/finish                                                                     -> finish_readiness
   GET  /api/projects/{id}/export                                                                     -> handoff JSON
-  GET  /api/demo-photos                       existing photos in data/images (for the demo photo tray)
+  GET  /api/demo-photos                       demo photos: our generated test photos + data/images (photo tray)
   GET  /api/photos/{name}                     a photo (data/images or an upload)
 
 Every ingest re-runs the pipeline on all photos of the project (vision results are cached per photo, so only the
@@ -41,6 +41,7 @@ from copilot.schema import Flag, ItemResult
 
 CHECKLIST = "data/checklist.example.en.json"
 IMAGES = Path("data/images")
+SYNTHETIC = Path("eval/synthetic/photos")   # our generated test photos (copilot/synthetic.py)
 UPLOADS = Path("out/projects")
 LABELS = IMAGES / "LABELS.csv"
 OFFLINE_VARS = ("SORTER_OFFLINE", "ELECTRICAL_OFFLINE", "ROOF_OFFLINE")
@@ -149,7 +150,7 @@ def _get(pid: str) -> Project:
 def _photo_path(name: str) -> Path:
     if not SAFE.match(name):
         raise HTTPException(400, f"bad file name {name!r}")
-    for p in [IMAGES / name, *UPLOADS.glob(f"*/{name}")]:
+    for p in [IMAGES / name, SYNTHETIC / name, *UPLOADS.glob(f"*/{name}")]:
         if p.is_file():
             return p
     raise HTTPException(404, f"no photo {name}")
@@ -191,8 +192,10 @@ async def ingest(pid: str, files: list[UploadFile] = File(default=[]), demo_phot
         data = await f.read()
         # a picked copy of a demo photo (e.g. bulk upload from data/images) keeps its name, so offline labels
         # and the live vision cache still apply to it
-        known = IMAGES / Path(f.filename or "").name
-        if SAFE.match(known.name) and known.is_file() and known.read_bytes() == data:
+        name = Path(f.filename or "").name
+        known = next((d / name for d in (IMAGES, SYNTHETIC) if SAFE.match(name) and (d / name).is_file()
+                      and (d / name).read_bytes() == data), None)
+        if known:
             new.append(known)
             continue
         folder.mkdir(parents=True, exist_ok=True)
@@ -328,10 +331,14 @@ def export(pid: str):
 # ---------------------------------------------------------------- photos
 @app.get("/api/demo-photos")
 def demo_photos():
+    from copilot.synthetic import photos as synthetic
     labels = {r["file"]: r for r in csv.DictReader(LABELS.open())} if LABELS.exists() else {}
-    return [{"file": f.name, "category": labels.get(f.name, {}).get("category", "?"),
-             "description": labels.get(f.name, {}).get("description", "")}
-            for f in sorted(IMAGES.glob("*.jp*g"))]
+    reonic = [{"file": f.name, "category": labels.get(f.name, {}).get("category", "?"),
+               "description": labels.get(f.name, {}).get("description", ""), "generated": False}
+              for f in sorted(IMAGES.glob("*.jp*g"))]
+    ours = [{"file": p["file"], "category": p["sorter"].get("category", "?"), "description": p["desc"],
+             "generated": True} for p in synthetic()]
+    return ours + reonic
 
 
 @app.get("/api/photos/{name}")

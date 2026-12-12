@@ -1,0 +1,20 @@
+{
+ "items": {
+  "9e18fc3f-02f8-4064-bc94-9179ee9393de": {
+   "title": "Meter cabinet replacement",
+   "value": "No",
+   "status": "filled"
+  },
+  "02312763-1094-45f4-89a8-7df62a843f2e": {
+   "title": "Meter number",
+   "value": "1EMH0012345678",
+   "status": "filled"
+  },
+  "8d990f28-3dc4-43fc-9476-e34b06c5bb4f": {
+   "title": "Meter number",
+   "value": "1EMH0012345678",
+   "status": "filled"
+  }
+ },
+ "must_flag": []
+}
