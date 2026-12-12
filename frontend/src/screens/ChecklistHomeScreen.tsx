@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight, BellSimple, Camera, CaretDown, CaretLeft, CheckCircle, DotsThree, FileCode, GearSix, House, ImageSquare,
-  MapPin, PhoneCall, Sparkle, UploadSimple,
+  MapPin, PhoneCall, UploadSimple,
 } from "@phosphor-icons/react";
 import { Button, CalloutBanner, CameraFab, ReviewSheet } from "../design-system";
 import {
@@ -20,6 +20,7 @@ import { completeItem, fileParts, photoSection, roofFieldNames, roofFieldOptions
 import { VisitHub } from "./VisitHub";
 import { fieldPresentation, photoPartLabel, sectionSummaries } from "../visitPresentation";
 import { GuideSheet } from "../components/voice/GuideSheet";
+import { LenaAvatar } from "../components/voice/LenaAvatar";
 import { nextGuideStep, understandReply } from "../components/voice/visitGuide";
 import { visitWindow } from "../visitWindow";
 
@@ -678,7 +679,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
         <Button size="sm" variant="secondary" aria-label={current ? "Ask Lena" : "Guide my visit"}
           aria-expanded={guideExpanded} aria-controls={guideOpen ? guidePanel : undefined}
           className="rounded-full! border-blue-line! bg-paper! px-3! shadow-float"
-          leftIcon={<Sparkle size={18} weight={guideOpen ? "fill" : "regular"} />}
+          leftIcon={<LenaAvatar size={22} />}
           onClick={() => guideOpen ? setGuideExpanded(!guideExpanded) : startGuide()}>Lena</Button>
         <CameraFab onClick={() => { setHeaderExpanded(false); setCapture({}); }} disabled={Boolean(busy)} />
       </div>

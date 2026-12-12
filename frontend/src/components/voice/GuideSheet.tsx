@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Camera, Check, CircleNotch, Keyboard, Microphone, MicrophoneSlash, Pause, Play, Sparkle, Warning, X } from "@phosphor-icons/react";
+import { ArrowRight, Camera, ChatCircleDots, Check, CircleNotch, Keyboard, Microphone, MicrophoneSlash, Pause, Play, Warning, X } from "@phosphor-icons/react";
+import { LenaAvatar } from "./LenaAvatar";
 import { VoiceConversation } from "@elevenlabs/client";
 import { Button } from "../../design-system";
 import { valueText, type ProjectState } from "../../api/copilotApi";
@@ -281,10 +282,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     <section aria-label="Lena visit guide" className="p-3">
       <div className="space-y-2.5">
         <header className="flex items-center gap-2.5">
-          <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-link to-violet-500 text-white shadow-sm" aria-hidden>
-            {(tone === "speaking" || tone === "listening") && <span className="absolute inset-0 animate-ping rounded-full bg-link/30" />}
-            <Sparkle size={20} weight="fill" className="relative" />
-          </span>
+          <LenaAvatar size={44} mood={tone === "speaking" ? "speaking" : tone === "listening" ? "listening" : "idle"} />
           <div className="min-w-0 flex-1">
             <h2 className="text-sm leading-tight font-semibold">Lena <span className="font-normal text-subtle">· site guide</span></h2>
             <p role="status" className={`mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${pill}`}>
@@ -303,7 +301,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
 
         <div role="status" className="space-y-1.5 rounded-xl border border-blue-line bg-paper p-3 shadow-sm">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-link uppercase">
-            {step.kind === "photo" ? <Camera size={14} weight="bold" /> : step.kind === "alert" ? <Warning size={14} weight="bold" /> : <Sparkle size={14} weight="bold" />}
+            {step.kind === "photo" ? <Camera size={14} weight="bold" /> : step.kind === "alert" ? <Warning size={14} weight="bold" /> : <ChatCircleDots size={14} weight="bold" />}
             {kindLabel}{step.retakeOf ? " · retake" : ""}
           </p>
           <h3 className="text-base leading-snug font-semibold">{paused ? "Guidance paused" : step.title}</h3>
