@@ -17,3 +17,11 @@ data/lod2_3d/
 data/images/*.jpg
 data/transcripts/
 docs/CONTEXT.md
+
+# voice / house media (licensed or private, re-created by scripts)
+app/static/house/clips/
+app/static/house/reonic/
+app/static/calls/
+app/static/visits/*/vo/
+app/static/visits/*/house.json
+out/

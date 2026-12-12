@@ -200,7 +200,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
             {/* Native date picker or direct text input */}
             {inputKind !== "select" && (
               <div className="flex items-center gap-2">
-                <div className="relative flex-1">
+                <div className="relative min-w-0 flex-1">
                   <input
                     autoFocus
                     type={inputKind === "date" ? "date" : "text"}
@@ -248,7 +248,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
               type="button"
               disabled={!canDirectEdit}
               onClick={startEdit}
-              className={`group flex min-h-11 flex-1 items-center justify-between gap-2.5 rounded-xl border-2 px-3 py-2 text-left transition ${
+              className={`group flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2.5 rounded-xl border-2 px-3 py-2 text-left transition ${
                 canDirectEdit
                   ? "cursor-pointer border-[#C7D4F5] bg-white hover:border-[#071B71] hover:bg-[#F7F9FF]"
                   : "cursor-default border-[#DCE5FF] bg-white/80"

@@ -1,0 +1,56 @@
+{
+ "views": [
+  {
+   "id": "beforeafter",
+   "tab": "Before / After",
+   "title": "Today <em>vs</em> after.",
+   "before": "/app/static/visits/transcript-1/before.jpg",
+   "img": "/app/static/visits/transcript-1/after.jpg",
+   "chips": [
+    "24 modules · 10.8 kWp (east + west)",
+    "Heat pump on a small foundation in the garden",
+    "Concrete Frankfurt pan tiles"
+   ]
+  },
+  {
+   "id": "roof",
+   "tab": "Roof",
+   "title": "The roof <em>from above.</em>",
+   "img": "/app/static/visits/transcript-1/roof.jpg",
+   "chips": [
+    "East-west faces · 28° (drone)",
+    "Dormers on both faces",
+    "Skylight + antenna: plan around",
+    "Scaffold: hedge side 1.5 m, terrace side"
+   ]
+  },
+  {
+   "id": "basement",
+   "tab": "Basement",
+   "title": "Boiler <em>room.</em>",
+   "img": "/app/static/visits/transcript-1/basement.jpg",
+   "chips": [
+    "Gas boiler 2004 · 24 kW",
+    "Tank 160 l",
+    "Door 72 × 192 cm",
+    "Core hole above the window · ~7 m pipe"
+   ],
+   "warn": [
+    "Ceiling 2.02 m < 2.10 m tank → low tank (+€715)"
+   ]
+  },
+  {
+   "id": "meter",
+   "tab": "Meter",
+   "title": "Meter <em>cabinet.</em>",
+   "img": "/app/static/visits/transcript-1/meter.jpg",
+   "chips": [
+    "3 slots · 2 active meters → merge",
+    "Main fuse box: photographed closed"
+   ],
+   "warn": [
+    "Old cabinet, screw fuses, no space → replacement"
+   ]
+  }
+ ]
+}

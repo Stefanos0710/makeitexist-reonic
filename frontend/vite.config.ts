@@ -8,6 +8,9 @@ export default defineConfig({
     port: 5174,
     host: "127.0.0.1",
     proxy: {
+      // voice agent API (copilot/agents/voice/api.py): Mia, transcript analysis, house view + its static pages
+      "/api/voice": { target: "http://127.0.0.1:8001", changeOrigin: true },
+      "/app/static": { target: "http://127.0.0.1:8001", changeOrigin: true },
       "/api": {
         target: "http://127.0.0.1:8000",
         changeOrigin: true,

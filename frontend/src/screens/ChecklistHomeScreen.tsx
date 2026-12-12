@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   House,
   Buildings,
@@ -41,6 +41,9 @@ import { EngineerExportModal } from "../components/EngineerExportModal";
 import { Roof3DFieldCard } from "../components/roof/Roof3DFieldCard";
 import type { CardId } from "../components/roof/roofTypes";
 import { analyzeRoofLive } from "../api/roofApi";
+import { analyzeTranscript, pullMiaCall, VOICE_VISIT_DEFAULT } from "../api/voiceApi";
+import { MiaCard } from "../components/voice/MiaCard";
+import { HouseViewCard } from "../components/voice/HouseViewCard";
 import type {
   CalloutFlag,
   CameraScenarioId,
@@ -100,6 +103,68 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       ),
     }));
   };
+
+  // Voice agent rows: patch the matching Reonic field, or add it to Section 05 if the demo visit doesn't have it yet.
+  const upsertItems = (rows: ChecklistItemData[]) => {
+    onUpdateVisit((prev) => {
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      const items = prev.items.map((item) => (byId.has(item.id) ? { ...item, ...byId.get(item.id)!, sectionId: item.sectionId } : item));
+      const known = new Set(prev.items.map((i) => i.id));
+      const added = rows.filter((r) => !known.has(r.id));
+      return { ...prev, updatedAt: "Just now", items: [...items, ...added] };
+    });
+  };
+
+  // Which demo transcript belongs to this visit (Reonic's three sample visits; default the first).
+  const voiceVisit = VOICE_VISIT_DEFAULT;
+  const [miaBusy, setMiaBusy] = useState(false);
+
+  const reviewJobFor = (jobId: string, rows: ChecklistItemData[], eyebrow: string) => {
+    const conflicts = rows.filter((r) => r.status === "conflict");
+    const toReview = rows.filter((r) => r.status !== "missing");
+    if (toReview.length === 0) {
+      setToastStack((prev) => prev.filter((j) => j.id !== jobId));
+      return;
+    }
+    supersedeAndResolveJob(jobId, {
+      kind: conflicts.length ? "conflict" : "ready",
+      eyebrow,
+      title: conflicts.length
+        ? `Conflict: ${conflicts.length} · ${toReview.length - conflicts.length} answers to check`
+        : `${toReview.length} answers to check`,
+      subtitle: conflicts.length ? `${conflicts.length} conflict${conflicts.length > 1 ? "s" : ""} · Tap to pick` : "Tap to review",
+      affectedItemIds: toReview.map((r) => r.id),
+    });
+  };
+
+  const pullMia = async (conversationId?: string) => {
+    const jobId = `mia-${Date.now()}`;
+    setMiaBusy(true);
+    pushOrReplaceJob({ id: jobId, kind: "analyzing", eyebrow: "Mia · voice agent", title: "Pulling in Mia's call…",
+                       subtitle: "Matching every answer to its checklist field", affectedItemIds: [] });
+    try {
+      const res = await pullMiaCall(voiceVisit, conversationId);
+      upsertItems(res.items);
+      reviewJobFor(jobId, res.items, "Mia's call · caller's own words");
+    } catch {
+      supersedeAndResolveJob(jobId, { kind: "warning", eyebrow: "Mia · voice agent", title: "No call to pull in yet",
+                                      subtitle: "Talk to Mia first · Tap to dismiss", affectedItemIds: [] });
+    } finally {
+      setMiaBusy(false);
+    }
+  };
+
+  // Back from Mia's call page ("Add to checklist" -> ?mia=<conversation id>): pull it in once.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const cid = params.get("mia");
+    if (cid) {
+      params.delete("mia");
+      window.history.replaceState(null, "", window.location.pathname + (params.toString() ? `?${params}` : ""));
+      void pullMia(cid);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const pushOrReplaceJob = (job: ToastJob) => {
     setToastStack((prev) => [job, ...prev.filter((j) => j.id !== job.id)]);
@@ -578,8 +643,28 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     }, 950);
   };
 
-  const triggerHomeBatchUpload = () => {
+  const triggerHomeBatchUpload = async () => {
     const jobId = `batch-${Date.now()}`;
+    pushOrReplaceJob({
+      id: jobId,
+      kind: "analyzing",
+      eyebrow: "Batch Router · Transcript",
+      title: "Reading the conversation…",
+      subtitle: "Voice agent · every answer with its exact quote",
+      affectedItemIds: [],
+    });
+    try {
+      const res = await analyzeTranscript(voiceVisit);
+      upsertItems(res.items);
+      reviewJobFor(jobId, res.items, "Transcript · voice agent");
+      return;
+    } catch {
+      // voice API not running -> fall back to the scripted demo below
+    }
+    triggerScriptedBatchUpload(jobId);
+  };
+
+  const triggerScriptedBatchUpload = (jobId: string) => {
     pushOrReplaceJob({
       id: jobId,
       kind: "analyzing",
@@ -920,6 +1005,9 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         </div>
       </SectionCard>
 
+      {/* HOUSE VIEW: narrated house video, before/after, 3D model (voice agent + ElevenLabs) */}
+      <HouseViewCard visitKey={voiceVisit} />
+
       {/* SECTION 04: ELECTRICAL & METER CABINET */}
       <SectionCard
         eyebrow="Section 04 · Electrical Bot"
@@ -982,6 +1070,12 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         collapsible
       >
         <div className="space-y-2.5">
+          <MiaCard
+            visitKey={voiceVisit}
+            openCount={itemsBySection.voice_heating.filter((i) => i.status !== "ai_preliminary" && i.status !== "human_confirmed").length}
+            busy={miaBusy}
+            onPull={() => void pullMia()}
+          />
           {itemsBySection.voice_heating.map(renderRow)}
         </div>
       </SectionCard>
