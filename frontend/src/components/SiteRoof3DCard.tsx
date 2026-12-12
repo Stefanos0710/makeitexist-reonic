@@ -29,12 +29,13 @@ export function buildView3dSrc(
   projectId: string,
   dossier: SiteDossierSummary,
   opts?: { mode?: string; compact?: boolean }
-): string {
+): string | undefined {
   const mode = opts?.mode ?? "faces";
   const compact = opts?.compact ?? true ? 1 : 0;
   if (dossier.has_3d_viewer) {
-    return `/api/projects/${projectId}/view3d?mode=${encodeURIComponent(mode)}&compact=${compact}`;
+    return `/api/projects/${projectId}/view3d?mode=${encodeURIComponent(mode)}&compact=${compact}&address=${encodeURIComponent(dossier.address)}`;
   }
+  if (dossier.mode === "mock") return undefined;
   if (dossier.lat && dossier.lng) {
     return `/map3d.html?lat=${dossier.lat}&lon=${dossier.lng}&colour=%23FFC043&title=${encodeURIComponent(
       dossier.formatted || dossier.address
@@ -74,7 +75,7 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
                 : "LoD2 3D"
               : dossier.has_3d_viewer
               ? "Solar 3D"
-              : "OSM 3D"}
+              : embedSrc ? "OSM 3D" : "Measurements"}
           </span>
           {dossier.roof_form && (
             <span className="rounded-lg border-2 border-[#C7D4F5] bg-white px-2.5 py-1 text-xs font-extrabold text-[#071B71]">
@@ -95,13 +96,13 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
             leftIcon={<CubeFocus size={15} weight="bold" />}
             onClick={onExpand}
           >
-            Full 3D + Table
+            {embedSrc ? "Full 3D + Table" : "View measurements"}
           </Button>
         )}
       </div>
 
       {/* Embedded Interactive Three.js 3D Roof Render */}
-      {!hideIframe && (
+      {!hideIframe && embedSrc && (
         <div className="overflow-hidden rounded-2xl border-2 border-[#1C36AD] bg-white">
           <iframe
             title="3D Roof & Solar Model"
@@ -109,6 +110,9 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
             className="h-[370px] w-full"
           />
         </div>
+      )}
+      {!hideIframe && !embedSrc && (
+        <p className="text-xs font-semibold text-[var(--reonic-navy)]">No 3D model is available for this offline address.</p>
       )}
 
       {/* Key Roof & PV Measurements Grid */}

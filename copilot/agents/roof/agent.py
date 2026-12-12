@@ -135,6 +135,7 @@ def decide(ctx: VisitContext, obs: list[RoofObservation]) -> AgentOutput:
         flags.append(
             Flag(
                 level="high",
+                code="retake_photo",
                 text=f"Roof photo '{o.file}' has quality issues ({issues_str}) — retake close-up photo.",
                 item_ids=tile_item_ids,
                 evidence=_photo_ev([o]),

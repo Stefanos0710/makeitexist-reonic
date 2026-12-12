@@ -14,17 +14,18 @@ import { VoiceConversation } from "@elevenlabs/client";
 import { Button, ReviewSheet } from "../design-system";
 import {
   copilotApi,
-  type BatchDelta,
   type LenaOpenItem,
   type LenaSession,
-  type ProjectState,
 } from "../api/copilotApi";
 
 interface SendLenaSheetProps {
   open: boolean;
   projectId: string;
   onClose: () => void;
-  onPulled: (res: ProjectState & { batch_delta: BatchDelta }) => void;
+  onSubmitPull: (payload: {
+    conversation_id?: string;
+    answers?: { item_id?: string; question: string; answer: string }[];
+  }) => void;
 }
 
 type CallState = "idle" | "connecting" | "live" | "ended" | "error";
@@ -55,14 +56,13 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
   open,
   projectId,
   onClose,
-  onPulled,
+  onSubmitPull,
 }) => {
   const [session, setSession] = useState<LenaSession | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [textDraft, setTextDraft] = useState("");
   const [turnIdx, setTurnIdx] = useState(0);
   const [voiceOn, setVoiceOn] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [callState, setCallState] = useState<CallState>("idle");
   const [lang, setLang] = useState<Lang>(
     navigator.language?.toLowerCase().startsWith("de") ? "de" : "en"
@@ -167,34 +167,14 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
     };
   }, [callState]);
 
-  const pullConversationWithRetry = async (cid: string) => {
-    setBusy(true);
-    try {
-      for (let attempt = 0; attempt < 8; attempt++) {
-        const res = await copilotApi.pullLena(projectId, { conversation_id: cid });
-        if ("pending" in res && res.pending) {
-          await new Promise((r) => setTimeout(r, 1400));
-          continue;
-        }
-        onPulled(res as ProjectState & { batch_delta: BatchDelta });
-        onClose();
-        return;
-      }
-      setError("Lena is still finalizing the transcript — try again in a moment.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not pull Lena call results");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const finishLiveCall = () => {
     if (finished.current) return;
     finished.current = true;
     conv.current = null;
     setCallState("ended");
     if (convId.current) {
-      void pullConversationWithRetry(convId.current);
+      onSubmitPull({ conversation_id: convId.current });
+      onClose();
     } else {
       setError("Call ended before connecting.");
     }
@@ -334,24 +314,13 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
       answer: drafts[it.id].trim(),
     }));
 
-  const submitLocalConversation = async () => {
-    if (!answeredList.length || busy) {
+  const submitLocalConversation = () => {
+    if (!answeredList.length) {
       onClose();
       return;
     }
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await copilotApi.pullLena(projectId, { answers: answeredList });
-      if (!("pending" in res)) {
-        onPulled(res);
-        onClose();
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to apply Lena answers");
-    } finally {
-      setBusy(false);
-    }
+    onSubmitPull({ answers: answeredList });
+    onClose();
   };
 
   const live = callState === "live";
@@ -382,13 +351,11 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
             <Button
               variant="gold"
               size="md"
-              disabled={busy || answeredList.length === 0}
+              disabled={answeredList.length === 0}
               leftIcon={<PaperPlaneRight size={18} weight="bold" />}
               onClick={submitLocalConversation}
             >
-              {busy
-                ? "Applying…"
-                : answeredList.length > 0
+              {answeredList.length > 0
                 ? `Apply ${answeredList.length} & Verify`
                 : "Answer Above First"}
             </Button>

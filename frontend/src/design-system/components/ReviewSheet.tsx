@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { CaretDown, Camera } from "@phosphor-icons/react";
 import { Button } from "./Button";
 
@@ -28,10 +28,35 @@ export const ReviewSheet: React.FC<ReviewSheetProps> = ({
   footer,
   children,
 }) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+    headingRef.current?.focus();
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [open]);
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#071B71]/55 p-0 backdrop-blur-[2px] sm:p-4">
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onCompactToToast();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onCompactToToast();
+      }}
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none items-end justify-center bg-transparent p-0 open:flex backdrop:bg-[#071B71]/55 backdrop:backdrop-blur-[2px] sm:p-4"
+    >
       <div className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-t-[26px] border-2 border-[#1C36AD] bg-[#F2F5FC] shadow-[0_-12px_40px_rgba(7,27,113,0.38)] sm:rounded-[26px]">
         {/* Reonic Navy Sheet Header */}
         <div className="bg-[#071B71] px-4 pt-3 pb-4 text-white sm:px-5">
@@ -44,7 +69,8 @@ export const ReviewSheet: React.FC<ReviewSheetProps> = ({
                   {eyebrow}
                 </p>
               )}
-              <h2 className="truncate text-lg font-extrabold tracking-tight">{title}</h2>
+              <h2 ref={headingRef} id={titleId} tabIndex={-1}
+                className="break-words text-lg leading-tight font-extrabold tracking-tight">{title}</h2>
               {subtitle && (
                 <p className="mt-0.5 text-xs font-semibold text-[#B7C6F5]">{subtitle}</p>
               )}
@@ -83,6 +109,6 @@ export const ReviewSheet: React.FC<ReviewSheetProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   );
 };

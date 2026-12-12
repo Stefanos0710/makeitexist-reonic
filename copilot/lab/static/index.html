@@ -156,6 +156,7 @@ const GROUPS = {
   "Roof": ["roof_overview","roof_tile","roof_asbestos_fibre_cement","existing_pv","scaffolding_area"],
 };
 let PHOTOS = [], SEL = new Set(), MODE = "offline", FILTER = "All", LAST = null, TAB = "result";
+let SELECTED_CASE = null;
 let MINE_ONLY = true, SHOW_MISSING = false, CONFIRMED = new Set(), NOTES = {};
 
 function groupOf(cat) {
@@ -169,10 +170,11 @@ async function init() {
   PHOTOS = photos;
   if (!st.live_available) { $("#liveBtn").disabled = true; $("#liveBtn").title = "No OPENAI_API_KEY in .env"; }
   else $("#liveBtn").textContent = `Live (${st.model})`;
-  $("#cases").innerHTML = cases.map(c => `<button class="case" data-photos='${esc(JSON.stringify(c.photos))}'>
+  $("#cases").innerHTML = cases.map(c => `<button class="case" data-case="${esc(c.name)}" data-photos='${esc(JSON.stringify(c.photos))}'>
     <b>${esc(c.name.replace(/^case_/, ""))} · ${c.photos.length} photos</b><span>${esc(c.story)}</span></button>`).join("");
   $("#cases").onclick = e => {
     const b = e.target.closest(".case"); if (!b) return;
+    SELECTED_CASE = b.dataset.case;
     SEL = new Set(JSON.parse(b.dataset.photos)); FILTER = "All"; renderGrid();
   };
   const groups = ["All", "Electrical", "Heating & HP", "Roof", "Other"];
@@ -191,10 +193,12 @@ function renderGrid() {
 }
 $("#grid").onclick = e => {
   const d = e.target.closest(".ph"); if (!d) return;
+  SELECTED_CASE = null;
   const f = d.dataset.f; SEL.has(f) ? SEL.delete(f) : SEL.add(f); renderGrid();
 };
-$("#clearSel").onclick = () => { SEL.clear(); renderGrid(); };
+$("#clearSel").onclick = () => { SELECTED_CASE = null; SEL.clear(); renderGrid(); };
 $("#upload").onchange = async e => {
+  SELECTED_CASE = null;
   for (const file of e.target.files) {
     const fd = new FormData(); fd.append("file", file);
     const r = await fetch("/api/upload", {method: "POST", body: fd}).then(r => r.json());
@@ -211,18 +215,22 @@ $("#modes").onclick = e => {
 
 $("#runBtn").onclick = async () => {
   if (!SEL.size) { $("#status").textContent = "Select at least one photo."; return; }
+  const caseName = SELECTED_CASE;
   $("#runBtn").disabled = true;
+  LAST = null;
+  $("#out").innerHTML = '<div class="empty" role="status">Waiting for results…</div>';
   $("#status").innerHTML = `<span class="spinner"></span>${MODE === "live" ? "Calling the model… (first run of a photo takes ~10–30 s, then cached)" : "Running offline…"}`;
   try {
     const r = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({photos: [...SEL], mode: MODE})});
+      body: JSON.stringify({photos: [...SEL], mode: MODE, case: caseName})});
     const data = await r.json();
     if (!r.ok) throw new Error(data.detail || r.statusText);
     LAST = data; CONFIRMED = new Set(); NOTES = {};
-    $("#status").textContent = `Done in ${data.seconds}s · ${data.model}`;
+    $("#status").textContent = [caseName, `Done in ${data.seconds}s`, data.model, data.transcript_notice].filter(Boolean).join(" · ");
     render();
   } catch (err) {
     $("#status").textContent = "Error: " + err.message;
+    $("#out").innerHTML = '<div class="empty">This run has no results. Check the selection and run it again.</div>';
   } finally { $("#runBtn").disabled = false; }
 };
 

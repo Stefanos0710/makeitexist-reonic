@@ -8,7 +8,12 @@ from __future__ import annotations
 from collections import defaultdict
 
 from copilot.checklist import FlatItem, is_visible
-from copilot.schema import Flag, ItemResult
+from copilot.schema import CONFIDENCE_GATE, Flag, ItemResult
+
+
+def _answer_key(value):
+    return repr(sorted(value) if isinstance(value, list) else value)
+
 
 def merge(candidates: list[ItemResult], items: list[FlatItem], flags: list[Flag] | None = None) -> dict[str, ItemResult]:
     """flags (optional): conflict flags are appended to this list."""
@@ -18,12 +23,25 @@ def merge(candidates: list[ItemResult], items: list[FlatItem], flags: list[Flag]
 
     merged: dict[str, ItemResult] = {}
     for item_id, cands in by_item.items():
-        user = [c for c in cands if c.source_agent == "user"]
-        if user:  # human correction always wins
-            merged[item_id] = user[-1]
-            continue
         answered = [c for c in cands if c.value not in (None, "", [], {})]
-        values = {repr(sorted(c.value) if isinstance(c.value, list) else c.value) for c in answered}
+        user = [c for c in cands if c.source_agent == "user"]
+        if user:
+            verified = user[-1]
+            old_refs = set(verified.acknowledged_evidence_refs)
+            new_conflicts = [
+                candidate for candidate in answered
+                if candidate.source_agent != "user" and _answer_key(candidate.value) != _answer_key(verified.value)
+                and candidate.status == "filled" and candidate.confidence >= CONFIDENCE_GATE
+                and not isinstance(candidate.value, dict) and any(
+                    (ev.file or f"segment:{ev.segment}") not in old_refs
+                    for ev in candidate.evidence if ev.file or ev.segment is not None
+                )
+            ]
+            if not old_refs or verified.value is None or not new_conflicts:
+                merged[item_id] = verified
+                continue
+            answered = [verified, *new_conflicts]
+        values = {_answer_key(c.value) for c in answered}
         ev = [e for c in cands for e in c.evidence]
         if len(values) > 1:
             note = "Sources disagree, human decision needed: " + "; ".join(

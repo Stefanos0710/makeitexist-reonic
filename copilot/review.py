@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from copilot.checklist import FlatItem
+from copilot.checklist import FlatItem, is_visible
 from copilot.schema import CONFIDENCE_GATE, Flag, ItemResult  # noqa: F401  (one threshold for the whole team)
 
 
@@ -30,18 +30,25 @@ def confidence_gate(items: list[ItemResult], gate: float = CONFIDENCE_GATE) -> l
 
 
 def finish_readiness(items: dict[str, ItemResult], checklist: list[FlatItem], flags: list[Flag],
-                     acknowledged_flags: set[str] = frozenset(), only_item_ids: set[str] | None = None) -> dict:
+                     acknowledged_flags: set[str] = frozenset(), only_item_ids: set[str] | None = None,
+                     flag_keys: list[str] | None = None) -> dict:
     """-> {ready, blocking_sections: [{segment, item_ids, reasons}]} (same shape as POST /api/projects/{id}/finish)."""
     by_id = {i.id: i for i in checklist}
-    scope = only_item_ids if only_item_ids is not None else set(by_id)
-    blocks: dict[str, dict] = defaultdict(lambda: {"item_ids": [], "reasons": []})
+    values = {iid: r.value for iid, r in items.items() if r.status == "filled"}
+    scope = {i.id for i in checklist if is_visible(i, values, by_id)}
+    if only_item_ids is not None:
+        scope &= only_item_ids
+    blocks: dict[str, dict] = defaultdict(lambda: {"item_ids": [], "reasons": [], "blockers": []})
 
-    def block(iid, reason):
+    def block(iid, reason, *, flag_key=None, part_id=None, segment=None):
         it = by_id.get(iid)
-        seg = (it.segment if it.segment.startswith(it.block) else f"{it.block}: {it.segment}") if it else "Other"
+        seg = segment or ((it.segment if it.segment.startswith(it.block) else f"{it.block}: {it.segment}")
+                          if it else "Visit alerts")
         if iid not in blocks[seg]["item_ids"]:
             blocks[seg]["item_ids"].append(iid)
-        blocks[seg]["reasons"].append(f"{it.title if it else iid}: {reason}")
+        label = it.title if it else "Visit alert"
+        blocks[seg]["reasons"].append(f"{label}: {reason}")
+        blocks[seg]["blockers"].append({"item_id": iid, "reason": reason, "flag_key": flag_key, "part_id": part_id})
 
     for iid in sorted(scope):
         r, it = items.get(iid), by_id.get(iid)
@@ -50,12 +57,20 @@ def finish_readiness(items: dict[str, ItemResult], checklist: list[FlatItem], fl
             block(iid, "unresolved conflict")
         elif status == "needs_human":
             block(iid, "needs a human check")
-        elif status == "missing" and it is not None and it.required:
-            block(iid, "required, still missing")
-    for f in flags:
-        if f.level == "high" and f.text not in acknowledged_flags:
-            for iid in (f.item_ids or ["flag"]):
-                if iid == "flag" or iid in scope:
-                    block(iid, f"critical flag not acknowledged: {f.text}")
+        elif it.type == "Image":
+            photos = values.get(iid)
+            for part in it.parts:
+                if part.get("required") and not (isinstance(photos, dict) and photos.get(part["id"])):
+                    label = part.get("title") or part.get("text") or "Photo"
+                    block(iid, f"Required photo: {label}", part_id=part["id"])
+        elif it.required and values.get(iid) in (None, "", [], {}):
+            block(iid, "Required answer")
+    for index, f in enumerate(flags):
+        key = flag_keys[index] if flag_keys is not None else f.text
+        if f.level != "high" or key in acknowledged_flags:
+            continue
+        linked = [iid for iid in f.item_ids if iid in scope]
+        if linked or not f.item_ids or only_item_ids is None:
+            block(linked[0] if linked else "flag", f.text, flag_key=key)
     return {"ready": not blocks,
             "blocking_sections": [{"segment": s, **v} for s, v in sorted(blocks.items())]}

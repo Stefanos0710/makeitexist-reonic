@@ -17,6 +17,7 @@ export interface ApiItem {
   block: string;
   segment: string;
   required: boolean;
+  version: string;
   options: string[];
   parts: Record<string, string>;
   value: string | string[] | Record<string, string[]> | null;
@@ -105,8 +106,16 @@ export interface SiteDossierSummary {
 
 export interface FinishReadiness {
   ready: boolean;
-  blocking_sections: { segment: string; item_ids: string[]; reasons: string[] }[];
+  blocking_sections: {
+    segment: string;
+    item_ids: string[];
+    reasons: string[];
+    blockers: { item_id: string; reason: string; flag_key?: string | null; part_id?: string | null }[];
+  }[];
 }
+
+export const EXTERIOR_SIDES = ["front", "left", "back", "right"] as const;
+export type ExteriorSide = (typeof EXTERIOR_SIDES)[number];
 
 export interface PhotoLabel {
   file: string;
@@ -117,6 +126,7 @@ export interface PhotoLabel {
 
 export interface ProjectState {
   id: string;
+  revision: number;
   metadata: {
     name: string;
     mode: "offline" | "live";
@@ -129,6 +139,8 @@ export interface ProjectState {
   voice_notes: string[];
   transcript_label?: string | null;
   roof_insights: RoofInsights;
+  capture_360: { sides: Partial<Record<ExteriorSide, string>>; skipped: boolean };
+  review_batches: BatchDelta[];
   site_dossier?: SiteDossierSummary | null;
   checklist: {
     items: ApiItem[];
@@ -149,7 +161,13 @@ export interface BatchDelta {
   rejected_photos: { file: string; reason: string; flag_key: string; quality_issues: string[] }[];
   new_conflicts: string[];
   exterior_angles?: number;
+  review_roof?: boolean;
   finish_readiness: FinishReadiness;
+}
+
+export interface UploadResult extends ProjectState {
+  upload: { accepted: string[]; rejected: { file: string; reason: string }[] };
+  transcript_notice?: string;
 }
 
 export interface ProjectSummary {
@@ -220,17 +238,23 @@ export interface LenaSession {
   live_enabled: boolean;
 }
 
+export class RequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 async function reqJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
     let msg = res.statusText || `HTTP ${res.status}`;
     try {
       const body = await res.json();
-      if (body?.detail) msg = String(body.detail);
+      if (typeof body?.detail === "string") msg = body.detail;
     } catch {
       // ignore non-json error body
     }
-    throw new Error(msg);
+    throw new RequestError(msg, res.status);
   }
   return res.json() as Promise<T>;
 }
@@ -267,6 +291,8 @@ export const copilotApi = {
       replaces?: string;
       voice_note?: string;
       transcript_preset?: string;
+      target?: { itemId: string; partId: string };
+      side?: ExteriorSide;
     }
   ) => {
     const fd = new FormData();
@@ -275,7 +301,12 @@ export const copilotApi = {
     if (opts.replaces) fd.append("replaces", opts.replaces);
     if (opts.voice_note) fd.append("voice_note", opts.voice_note);
     if (opts.transcript_preset) fd.append("transcript_preset", opts.transcript_preset);
-    return reqJson<ProjectState & { batch_delta: BatchDelta }>(`/api/projects/${pid}/ingest`, {
+    if (opts.target) {
+      fd.append("target_item_id", opts.target.itemId);
+      fd.append("target_part_id", opts.target.partId);
+    }
+    if (opts.side) fd.append("side", opts.side);
+    return reqJson<UploadResult>(`/api/projects/${pid}/ingest`, {
       method: "POST",
       body: fd,
     });
@@ -324,6 +355,7 @@ export const copilotApi = {
       field: "mossiness" | "roof_condition";
       action: "confirm" | "override" | "dismiss";
       value?: string;
+      expected?: RoofSubInsight;
     }
   ) =>
     reqJson<ProjectState>(`/api/projects/${pid}/roof/review`, {
@@ -337,8 +369,22 @@ export const copilotApi = {
       headers: JSON_HDR,
       body: JSON.stringify(body),
     }),
+  confirmItems: (pid: string, items: ApiItem[]) =>
+    reqJson<ProjectState>(`/api/projects/${pid}/items/confirm`, {
+      method: "POST",
+      headers: JSON_HDR,
+      body: JSON.stringify(items.map((item) => ({
+        action: "confirm", item_id: item.id, expected_version: item.version,
+      }))),
+    }),
+  keepEstimates: (pid: string, batchId: string) =>
+    reqJson<ProjectState>(`/api/projects/${pid}/review-queue/${batchId}/keep`, { method: "POST" }),
+  discardRejectedPhoto: (pid: string, file: string) =>
+    reqJson<ProjectState>(`/api/projects/${pid}/rejected-photos/${encodeURIComponent(file)}`, { method: "DELETE" }),
+  exteriorGuide: (pid: string, action: "skip" | "resume") =>
+    reqJson<ProjectState>(`/api/projects/${pid}/capture-360/${action}`, { method: "POST" }),
   finishProject: (pid: string) =>
-    reqJson<FinishReadiness & { finished: boolean }>(`/api/projects/${pid}/finish`, {
+    reqJson<ProjectState>(`/api/projects/${pid}/finish`, {
       method: "POST",
     }),
   exportProject: (pid: string) => reqJson<Record<string, unknown>>(`/api/projects/${pid}/export`),
@@ -367,15 +413,17 @@ export function isHumanVerified(it: ApiItem): boolean {
 }
 
 export function valueText(it: ApiItem): string {
+  if (it.type === "Image" && it.status !== "filled") return "";
   const v = it.value;
   if (v == null || v === "") return "";
   if (typeof v === "string") return v;
   if (Array.isArray(v)) return v.join(", ");
   const n = Object.values(v).reduce((acc, files) => acc + files.length, 0);
-  return `${n} photo${n === 1 ? "" : "s"} attached`;
+  return n ? `${n} photo${n === 1 ? "" : "s"} attached` : "";
 }
 
 export function photosOf(it: ApiItem): string[] {
+  if (it.type === "Image" && it.status !== "filled") return [];
   const v = it.value;
   if (v && typeof v === "object" && !Array.isArray(v)) {
     return [...new Set(Object.values(v).flat())];

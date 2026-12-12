@@ -35,6 +35,8 @@ import {
 } from "../design-system";
 import {
   copilotApi,
+  EXTERIOR_SIDES,
+  RequestError,
   extractSuggestion,
   isHumanVerified,
   parseConflictChoices,
@@ -45,6 +47,7 @@ import {
   type ApiFlag,
   type ApiItem,
   type BatchDelta,
+  type ExteriorSide,
   type ProjectState,
 } from "../api/copilotApi";
 import { CaptureScreen, type CaptureShotPayload } from "../components/CaptureScreen";
@@ -56,16 +59,6 @@ import { EngineerExportModal } from "../components/EngineerExportModal";
 import { PhotoWithBoxes } from "../components/PhotoWithBoxes";
 import { Roof3DFieldCard } from "../components/roof/Roof3DFieldCard";
 import { SiteRoof3DCard } from "../components/SiteRoof3DCard";
-
-function hasConcreteAiPrediction(it?: ApiItem): boolean {
-  if (!it || it.title === "Photo quality check") return false;
-  if (it.status === "conflict") return true;
-  if (it.status === "missing") return false;
-  const hasVal = Array.isArray(it.value)
-    ? it.value.length > 0
-    : it.value !== null && String(it.value).trim() !== "";
-  return hasVal ? !isHumanVerified(it) : false;
-}
 
 type DomainSectionId = "building" | "site_geo" | "roof" | "electrical" | "voice_heating";
 
@@ -79,6 +72,14 @@ interface ToastJob {
   includesRoofSubInsights?: boolean;
   delta?: BatchDelta;
   finishBlocking?: ProjectState["finish_readiness"]["blocking_sections"];
+  exteriorGuide?: boolean;
+}
+
+interface UploadFeedback {
+  accepted: number;
+  rejected: { file: string; reason: string; retryable?: boolean }[];
+  notice?: string;
+  retry: CaptureShotPayload[];
 }
 
 const CORE_TITLES = new Set([
@@ -175,21 +176,14 @@ function evidenceSummary(it: ApiItem): string | undefined {
   return parts.join(" — ") || undefined;
 }
 
-function toToastKind(kind: BatchDelta["toast_kind"]): ToastItem["kind"] {
-  if (kind === "retake") return "warning";
-  if (kind === "alert" || kind === "conflict") return "conflict";
-  if (kind === "guide_360") return "angle_360";
-  return "ready";
-}
-
 interface ChecklistHomeScreenProps {
   initialProject: ProjectState;
-  onUpdateSummary?: () => void;
+  onProjectUpdate?: (next: ProjectState) => void;
 }
 
 export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   initialProject,
-  onUpdateSummary,
+  onProjectUpdate,
 }) => {
   const batchUploadRef = useRef<HTMLInputElement | null>(null);
   const [project, setProject] = useState<ProjectState>(initialProject);
@@ -202,125 +196,121 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   const [lenaOpen, setLenaOpen] = useState(false);
   const [lod2Open, setLod2Open] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [capture, setCapture] = useState<{ open: boolean; retakeOf?: string }>({
+  const [capture, setCapture] = useState<{
+    open: boolean;
+    retakeOf?: string;
+    target?: { itemId: string; partId: string; label: string };
+    side?: ExteriorSide;
+  }>({
     open: false,
   });
 
-  // Finish Gate UI feedback
-  const [blockingSegments, setBlockingSegments] = useState<Set<string>>(new Set());
-
-  // Expandable Step-by-Step Toast Stack (live-synced against project state!)
+  const [finishRequested, setFinishRequested] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [bulkConfirming, setBulkConfirming] = useState(false);
+  const [discardPhoto, setDiscardPhoto] = useState<string | null>(null);
   const [rawJobs, setRawJobs] = useState<ToastJob[]>([]);
   const [expandedToastId, setExpandedToastId] = useState<string | null>(null);
+  const [uploadFeedback, setUploadFeedback] = useState<UploadFeedback | null>(null);
 
   const byId = useMemo(
     () => Object.fromEntries(project.checklist.items.map((i) => [i.id, i])),
-    [project]
+    [project.checklist.items]
   );
 
   const applyProjectUpdate = (next: ProjectState) => {
-    setProject(next);
-    if (next.finish_readiness.ready) {
-      setBlockingSegments(new Set());
-    }
-    onUpdateSummary?.();
+    setProject((current) => current.revision > next.revision ? current : next);
+    onProjectUpdate?.(next);
   };
 
-  /**
-   * Pushes a finished batch_delta into Toast Stack AND automatically supersedes any older
-   * pending review toast whose items were updated or replaced by a newer batch/conflict.
-   */
-  const pushDeltaJob = (
-    tempId: string,
-    res: ProjectState & { batch_delta: BatchDelta },
-    opts?: { replaces?: string }
+  const clearPendingJob = (id: string) => {
+    setRawJobs((jobs) => jobs.filter((job) => job.id !== id));
+  };
+
+  const runCaptureShot = async (
+    payload: CaptureShotPayload,
+    context: Omit<typeof capture, "open"> = capture,
+    resume?: UploadFeedback,
   ) => {
-    const d = res.batch_delta;
-    const resById = Object.fromEntries(res.checklist.items.map((i) => [i.id, i]));
-    const affected = d.affected_item_ids.filter((id) => hasConcreteAiPrediction(resById[id]));
-    const touchesRoofTile = affected.some(
-      (id) => resById[id]?.title === "Tile type" || res.roof_insights?.tile_item_id === id
-    );
-    const hasUnconfirmedRoofSub =
-      Boolean(res.roof_insights?.mossiness?.value && res.roof_insights.mossiness.review_state !== "confirmed_by_user" && res.roof_insights.mossiness.review_state !== "corrected_by_user") ||
-      Boolean(res.roof_insights?.roof_condition?.value && res.roof_insights.roof_condition.review_state !== "confirmed_by_user" && res.roof_insights.roof_condition.review_state !== "corrected_by_user");
-
-    const highFlags = d.new_flags.filter((f) => f.level === "high");
-    const nothingNew =
-      !affected.length &&
-      !highFlags.length &&
-      !d.rejected_photos.length &&
-      !d.new_conflicts.length &&
-      d.toast_kind !== "guide_360" &&
-      !(touchesRoofTile && hasUnconfirmedRoofSub);
-
-    const claimed = new Set(affected);
-
-    setRawJobs((prev) => {
-      const cleaned = prev
-        .filter((j) => j.id !== tempId)
-        .filter((j) => !(opts?.replaces && j.delta?.rejected_photos.some((r) => r.file === opts.replaces)))
-        .map((j) => {
-          if (j.kind === "analyzing" || j.finishBlocking || !j.affectedItemIds.length) return j;
-          const remaining = j.affectedItemIds.filter((id) => !claimed.has(id));
-          if (remaining.length === 0 && !(j.delta?.new_flags.some((f) => f.level === "high"))) {
-            return null;
-          }
-          return { ...j, affectedItemIds: remaining };
-        })
-        .filter((j): j is ToastJob => j !== null);
-
-      if (nothingNew) return cleaned;
-
-      const nextJob: ToastJob = {
-        id: d.batch_id,
-        kind: toToastKind(d.toast_kind),
-        title: d.toast_title,
-        subtitle: d.toast_subtitle,
-        eyebrow:
-          d.source === "address"
-            ? "Google Maps + LoD2 Agent"
-            : d.source === "voice"
-            ? "Voice & Mia Agent"
-            : "Vision Pipeline",
-        affectedItemIds: affected,
-        includesRoofSubInsights:
-          touchesRoofTile || affected.some((id) => id === res.roof_insights?.tile_item_id),
-        delta: d,
-      };
-      return [nextJob, ...cleaned];
-    });
-  };
-
-  // --- ASYNC NON-BLOCKING PIPELINE TRIGGERS ---
-
-  const runCaptureShot = async (payload: CaptureShotPayload) => {
-    const replaces = payload.replaces ?? capture.retakeOf;
+    const shot = { ...payload, replaces: payload.replaces ?? context.retakeOf,
+                   target: payload.target ?? context.target, side: payload.side ?? context.side };
     setCapture({ open: false });
-    const tmpId = `analyzing-cam-${Date.now()}`;
-    setRawJobs((prev) => [
-      {
-        id: tmpId,
-        kind: "analyzing",
-        eyebrow: "Vision Pipeline",
-        title: replaces ? "Analyzing retake…" : "Analyzing photo…",
-        subtitle: "Sorting, OCR & cross-checking checklist",
-        affectedItemIds: [],
-      },
-      ...prev.filter((j) => !(replaces && j.delta?.rejected_photos.some((r) => r.file === replaces))),
-    ]);
-
+    setError(null);
+    const tmpId = `capture-${crypto.randomUUID()}`;
+    const rejected = resume?.rejected.filter((file) => !file.retryable) ?? [];
+    const retry: CaptureShotPayload[] = [];
+    let accepted = resume?.accepted ?? 0;
+    let notice = resume?.notice;
+    const requests = resume?.retry.flatMap((request) =>
+      (request.files?.length ?? 0) > 1 && !request.voice_note && !request.replaces
+        ? request.files!.map((file) => ({ ...request, files: [file] }))
+        : [request]
+    ) ?? [];
+    if (!resume) {
+      // Keep requests small enough to retry one group without sending the whole visit again.
+      // A single photo may be larger than the group budget and travels on its own.
+      if ((shot.files?.length ?? 0) > 1 && !shot.replaces && !shot.side && !shot.voice_note) {
+        let group: File[] = [];
+        let size = 0;
+        let hasTranscript = false;
+        for (const file of shot.files ?? []) {
+          const isTranscript = /\.json$/i.test(file.name);
+          if (isTranscript && hasTranscript) {
+            rejected.push({ file: file.name, reason: "Choose one transcript per upload" });
+            continue;
+          }
+          hasTranscript ||= isTranscript;
+          if (group.length && (group.length >= 10 || size + file.size > 2 * 1024 * 1024)) {
+            requests.push({ ...shot, files: group });
+            group = [];
+            size = 0;
+          }
+          group.push(file);
+          size += file.size;
+        }
+        if (group.length) requests.push({ ...shot, files: group });
+      } else {
+        requests.push(shot);
+      }
+    }
+    const total = requests.reduce((n, request) => n + (request.files?.length ?? request.demo?.length ?? 0), 0);
+    const job: ToastJob = {
+      id: tmpId, kind: "analyzing", eyebrow: "Capture & upload",
+      title: shot.replaces ? "Analyzing retake…" : `Processing ${total} file${total === 1 ? "" : "s"}…`,
+      subtitle: "You can keep working on the visit", affectedItemIds: [],
+    };
+    setRawJobs((prev) => [job, ...prev]);
     try {
-      const res = await copilotApi.ingest(project.id, { ...payload, replaces });
-      applyProjectUpdate(res);
-      pushDeltaJob(tmpId, res, { replaces });
-    } catch (err) {
-      setRawJobs((prev) => prev.filter((j) => j.id !== tmpId));
-      setError(err instanceof Error ? err.message : "Photo ingest failed");
+      for (const request of requests) {
+        try {
+          const result = await copilotApi.ingest(project.id, request);
+          applyProjectUpdate(result);
+          accepted += result.upload.accepted.length;
+          rejected.push(...result.upload.rejected);
+          notice = result.transcript_notice ?? notice;
+          if (request.target && result.upload.accepted.length) {
+            const item = result.checklist.items.find((row) => row.id === request.target?.itemId);
+            const files = item && photosOf(item);
+            if (!files?.length) notice = "This slot still needs a usable photo. Check the retake instructions.";
+          }
+        } catch (err) {
+          const names = request.files?.map((file) => file.name) ?? request.demo ?? [];
+          const reason = err instanceof RequestError
+            ? err.status === 413 ? "This request was too large" : err.message
+            : "Could not send this file to the app";
+          const retryable = !(err instanceof RequestError) || err.status === 413 || err.status >= 500;
+          rejected.push(...(names.length ? names : ["Capture"]).map((file) => ({ file, reason, retryable })));
+          if (retryable) retry.push(request);
+        }
+      }
+      if (rejected.length || notice || total > 1) setUploadFeedback({ accepted, rejected, notice, retry });
+    } finally {
+      clearPendingJob(tmpId);
     }
   };
 
   const runAddressPin = async (address: string) => {
+    setError(null);
     const tmpId = `analyzing-addr-${Date.now()}`;
     setRawJobs((prev) => [
       {
@@ -336,7 +326,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     try {
       const res = await copilotApi.setAddress(project.id, address);
       applyProjectUpdate(res);
-      pushDeltaJob(tmpId, res);
+      clearPendingJob(tmpId);
     } catch (err) {
       setRawJobs((prev) => prev.filter((j) => j.id !== tmpId));
       setError(err instanceof Error ? err.message : "Address lookup failed");
@@ -364,10 +354,46 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     try {
       const res = await copilotApi.ingestVoice(project.id, payload);
       applyProjectUpdate(res);
-      pushDeltaJob(tmpId, res);
+      clearPendingJob(tmpId);
     } catch (err) {
       setRawJobs((prev) => prev.filter((j) => j.id !== tmpId));
       setError(err instanceof Error ? err.message : "Voice extraction failed");
+    }
+  };
+
+  const runLenaPull = async (payload: {
+    conversation_id?: string;
+    answers?: { item_id?: string; question: string; answer: string }[];
+  }) => {
+    const tmpId = `analyzing-lena-${Date.now()}`;
+    setRawJobs((prev) => [
+      {
+        id: tmpId,
+        kind: "analyzing",
+        eyebrow: "Lena · Follow-Up Agent",
+        title: "Pulling Lena call answers…",
+        subtitle: "Transcribing & cross-checking against your checklist",
+        affectedItemIds: [],
+      },
+      ...prev,
+    ]);
+    try {
+      for (let attempt = 0; attempt < 15; attempt++) {
+        const res = await copilotApi.pullLena(project.id, payload);
+        if ("pending" in res && res.pending) {
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+        const finalRes = res as ProjectState & { batch_delta: BatchDelta };
+        applyProjectUpdate(finalRes);
+        clearPendingJob(tmpId);
+        return;
+      }
+      setRawJobs((prev) => prev.filter((j) => j.id !== tmpId));
+      setError("Lena transcript took too long to finalize — please try Send Lena again.");
+    } catch (err) {
+      setRawJobs((prev) => prev.filter((j) => j.id !== tmpId));
+      setError(err instanceof Error ? err.message : "Could not pull Lena call results");
     }
   };
 
@@ -387,7 +413,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     try {
       const res = await copilotApi.answerMia(project.id, { question, answer });
       applyProjectUpdate(res);
-      pushDeltaJob(tmpId, res);
+      clearPendingJob(tmpId);
     } catch (err) {
       setRawJobs((prev) => prev.filter((j) => j.id !== tmpId));
       setError(err instanceof Error ? err.message : "Mia update failed");
@@ -396,12 +422,26 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
 
   // --- REVIEW ACTIONS ---
 
-  const reviewItem = async (body: Record<string, unknown>) => {
+  const showReviewError = async (err: unknown) => {
+    if (err instanceof RequestError && err.status === 409) {
+      try {
+        applyProjectUpdate(await copilotApi.getProject(project.id));
+      } catch {
+        // The current visit stays visible when the refresh is unavailable.
+      }
+    }
+    setError(err instanceof Error ? err.message : "Review update failed");
+  };
+
+  const reviewItem = async (body: Record<string, unknown>, version?: string) => {
     try {
-      const next = await copilotApi.reviewItem(project.id, body);
-      applyProjectUpdate(next);
+      const expected = version ?? (typeof body.item_id === "string" ? byId[body.item_id]?.version : undefined);
+      applyProjectUpdate(await copilotApi.reviewItem(project.id, { ...body, expected_version: expected }));
+      setError(null);
+      return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Review update failed");
+      await showReviewError(err);
+      return false;
     }
   };
 
@@ -411,139 +451,111 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     value?: string
   ) => {
     try {
-      const next = await copilotApi.reviewRoofSub(project.id, { field, action, value });
-      applyProjectUpdate(next);
+      applyProjectUpdate(await copilotApi.reviewRoofSub(project.id, {
+        field, action, value, expected: project.roof_insights[field],
+      }));
+      return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Roof update failed");
+      await showReviewError(err);
+      return false;
     }
   };
 
   const handleFinish = async () => {
+    setFinishing(true);
     try {
-      const r = await copilotApi.finishProject(project.id);
-      const updated = { ...project, finished: r.finished, finish_readiness: r };
-      applyProjectUpdate(updated);
-      if (r.finished) {
-        setRawJobs((prev) => prev.filter((j) => !j.finishBlocking));
-        setExportOpen(true);
-        return;
-      }
-      const segs = new Set(
-        r.blocking_sections.flatMap((b) =>
-          b.item_ids.map((id) => (byId[id] ? classifySection(byId[id]) : ""))
-        )
-      );
-      setBlockingSegments(segs);
-      setRawJobs((prev) => [
-        {
-          id: `finish-${Date.now()}`,
-          kind: "warning",
-          eyebrow: "Finish Gate",
-          title: `Finish blocked · ${r.blocking_sections.length} sections`,
-          subtitle: "Tap to jump to missing required items",
-          affectedItemIds: r.blocking_sections.flatMap((b) =>
-            b.item_ids.filter((id) => Boolean(byId[id]))
-          ),
-          finishBlocking: r.blocking_sections,
-        },
-        ...prev.filter((j) => !j.finishBlocking),
-      ]);
+      const next = await copilotApi.finishProject(project.id);
+      applyProjectUpdate(next);
+      setError(null);
+      setFinishRequested(!next.finished);
+      setExpandedToastId(next.finished ? null : "finish");
+      if (next.finished) setExportOpen(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Finish check failed");
+      await showReviewError(err);
+    } finally {
+      setFinishing(false);
     }
   };
 
-  // --- LIVE TWO-WAY SYNC BETWEEN ROOT CHECKLIST & TOAST STACK ---
+  const finishBlocking = project.finish_readiness.blocking_sections;
+  const blockingSegments = new Set(
+    finishRequested ? finishBlocking.flatMap((b) =>
+      b.item_ids.filter((id) => byId[id]).map((id) => classifySection(byId[id]))) : []
+  );
+  const capturedSides = project.capture_360.sides;
+  const exteriorCount = Object.keys(capturedSides).length;
+  const exteriorGuide: ToastJob = {
+    id: "exterior", kind: "angle_360", eyebrow: "Exterior capture", title: `360° Exterior · ${exteriorCount}/4 sides`,
+    subtitle: "Choose the next side", affectedItemIds: [], exteriorGuide: true,
+  };
+  const finishJob: ToastJob = {
+    id: "finish", kind: "warning", eyebrow: "Finish Gate",
+    title: project.finish_readiness.ready ? "Ready to finish" :
+      `Finish blocked · ${finishBlocking.length} ${finishBlocking.length === 1 ? "section" : "sections"}`,
+    subtitle: project.finish_readiness.ready ? "Open to finish the visit" : "Review requirements and alerts",
+    affectedItemIds: [], finishBlocking,
+  };
 
-  const syncedJobs = useMemo<ToastJob[]>(() => {
-    const flagsByKey = new Map(project.checklist.flags.map((f) => [f.key, f]));
-    const ri = project.roof_insights;
+  const syncedJobs: ToastJob[] = [
+    ...(finishRequested ? [finishJob] : []),
+    ...rawJobs,
+    ...project.review_batches.map((delta): ToastJob => {
+      const ids = delta.affected_item_ids.filter((id) => byId[id]);
+      const rows = uniqueByTitle(ids.map((id) => byId[id]));
+      const conflictCount = rows.filter((item) => item.status === "conflict").length;
+      const flag = delta.new_flags.find((f) => f.code !== "retake_photo");
+      const retake = delta.rejected_photos[0];
+      const count = rows.length + (delta.review_roof ? 1 : 0);
+      return {
+        id: delta.batch_id,
+        kind: retake ? "warning" : conflictCount || flag ? "conflict" : "ready",
+        title: retake ? "Photo needs a retake" : conflictCount
+          ? `${conflictCount} ${conflictCount === 1 ? "conflict" : "conflicts"}`
+          : flag?.text ?? `${count} ${count === 1 ? "item" : "items"} to review`,
+        subtitle: retake?.reason ?? (flag ? "Review the alert and its evidence" : "Tap to review"),
+        eyebrow: delta.source === "address" ? "Site & Maps" : delta.source === "voice" ? "Transcript & Notes" : "Photo Review",
+        affectedItemIds: ids,
+        includesRoofSubInsights: delta.review_roof,
+        delta,
+      };
+    }),
+    ...(exteriorCount > 0 && exteriorCount < 4 && !project.capture_360.skipped ? [exteriorGuide] : []),
+  ];
+  const expandedJob = expandedToastId === "exterior" ? exteriorGuide :
+    syncedJobs.find((job) => job.id === expandedToastId) ?? null;
 
-    return rawJobs
-      .map((job) => {
-        if (job.kind === "analyzing") return job;
-        if (job.finishBlocking) {
-          return project.finish_readiness.ready ? null : job;
-        }
-        if (job.delta?.rejected_photos.length) {
-          // Stays until replacement photo clears it or user dismisses
-          const stillRejected = job.delta.rejected_photos.some((r) =>
-            project.photos.includes(r.file)
-          );
-          return stillRejected ? job : null;
-        }
-        if (job.delta?.toast_kind === "guide_360") {
-          return (ri?.exterior_angles ?? 0) >= 4 ? null : job;
-        }
+  const dismissJob = async (id: string) => {
+    if (id === "finish") setFinishRequested(false);
+    const job = syncedJobs.find((job) => job.id === id);
+    if (job?.delta) {
+      try {
+        applyProjectUpdate(await copilotApi.keepEstimates(project.id, id));
+      } catch (err) {
+        await showReviewError(err);
+        return;
+      }
+    }
+    setExpandedToastId((current) => current === id ? null : current);
+  };
 
-        const unresolvedIds = job.affectedItemIds.filter((id) => hasConcreteAiPrediction(byId[id]));
+  const setExteriorGuide = async (action: "skip" | "resume") => {
+    try {
+      applyProjectUpdate(await copilotApi.exteriorGuide(project.id, action));
+      setExpandedToastId(action === "skip" ? null : "exterior");
+    } catch (err) {
+      await showReviewError(err);
+    }
+  };
 
-        const activeFlags = (job.delta?.new_flags ?? []).filter((f) => {
-          const liveFlag = flagsByKey.get(f.key);
-          return liveFlag && liveFlag.level === "high" && !liveFlag.acknowledged;
-        });
-
-        const unconfirmedMoss =
-          Boolean(job.includesRoofSubInsights && ri?.mossiness?.value) &&
-          ri.mossiness.review_state !== "confirmed_by_user" &&
-          ri.mossiness.review_state !== "corrected_by_user";
-        const unconfirmedCond =
-          Boolean(job.includesRoofSubInsights && ri?.roof_condition?.value) &&
-          ri.roof_condition.review_state !== "confirmed_by_user" &&
-          ri.roof_condition.review_state !== "corrected_by_user";
-
-        if (
-          unresolvedIds.length === 0 &&
-          activeFlags.length === 0 &&
-          !unconfirmedMoss &&
-          !unconfirmedCond
-        ) {
-          return null; // Resolved directly in Root Checklist -> vanish cleanly!
-        }
-
-        const conflicts = unresolvedIds.filter((id) => byId[id]?.status === "conflict");
-        const nextKind: ToastItem["kind"] =
-          conflicts.length > 0 || activeFlags.length > 0 ? "conflict" : job.kind;
-
-        const uniqueUnresolved = uniqueByTitle(
-          unresolvedIds.map((id) => byId[id]).filter((it): it is ApiItem => Boolean(it))
-        );
-        const remainingCount =
-          uniqueUnresolved.length + (unconfirmedMoss ? 1 : 0) + (unconfirmedCond ? 1 : 0);
-
-        const nextTitle =
-          conflicts.length > 0
-            ? `${conflicts.length} conflict${conflicts.length === 1 ? "" : "s"}`
-            : activeFlags.length > 0
-            ? activeFlags[0].text
-            : job.delta?.source === "address"
-            ? `Address lookup · ${remainingCount} filled`
-            : job.delta?.source === "voice"
-            ? `Voice & Transcript · ${remainingCount} filled`
-            : `${remainingCount} item${remainingCount === 1 ? "" : "s"} filled`;
-
-        const nextSubtitle = conflicts.length
-          ? `${conflicts.length} conflict · Tap to pick`
-          : activeFlags.length
-          ? `${activeFlags[0].text}`
-          : `${remainingCount} item${remainingCount === 1 ? "" : "s"} left · Tap to review`;
-
-        return {
-          ...job,
-          kind: nextKind,
-          title: nextTitle,
-          affectedItemIds: unresolvedIds,
-          subtitle: nextSubtitle,
-        };
-      })
-      .filter((j): j is ToastJob => j !== null);
-  }, [rawJobs, byId, project]);
-
-  const expandedJob = syncedJobs.find((j) => j.id === expandedToastId) ?? null;
-
-  const dismissJob = (id: string) => {
-    setRawJobs((prev) => prev.filter((j) => j.id !== id));
-    setExpandedToastId((curr) => (curr === id ? null : curr));
+  const startSlotCapture = (item: ApiItem, partId?: string | null) => {
+    const first = Object.keys(item.parts)[0];
+    const part = partId ?? first;
+    if (!part) return;
+    setExpandedToastId(null);
+    setCapture({
+      open: true,
+      target: { itemId: item.id, partId: part, label: item.parts[part] || item.title },
+    });
   };
 
   // --- SECTION GROUPING (DEDUPED & DECLUTTERED) ---
@@ -570,7 +582,8 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       if (!showAllItems && it.title === "Photo quality check") continue;
       // In Focused View, avoid listing empty photo upload slots as "missing photo" cards;
       // filled/flagged photo slots always show, and Camera FAB routes photos automatically.
-      if (!showAllItems && it.type === "Image" && photosOf(it).length === 0 && it.status === "missing") {
+      if (!showAllItems && it.type === "Image" && !it.required && !CORE_TITLES.has(it.title) &&
+          photosOf(it).length === 0 && it.status === "missing") {
         continue;
       }
       const sec = classifySection(it);
@@ -604,7 +617,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
 
   // --- SHARED ROW RENDERER (WITH ROTATING 3D ROOF SWATCHES!) ---
 
-  const renderChecklistItem = (it: ApiItem) => {
+  const renderChecklistItem = (it: ApiItem, partId?: string | null) => {
     if (it.title === "Tile type") {
       return (
         <Roof3DFieldCard
@@ -624,7 +637,8 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           conflictChoices={parseConflictChoices(it)}
           onSelect={(opt) => reviewItem({ action: "override", item_id: it.id, value: opt })}
           onConfirm={() => reviewItem({ action: "confirm", item_id: it.id })}
-          onDismiss={() => reviewItem({ action: "dismiss", item_id: it.id })}
+          onDismiss={it.status === "filled" && !isHumanVerified(it)
+            ? () => reviewItem({ action: "dismiss", item_id: it.id }) : undefined}
           onResolveConflict={(chosen) =>
             reviewItem({ action: "override", item_id: it.id, value: chosen })
           }
@@ -642,6 +656,8 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         : status;
     const kind = inputKindFor(it);
     const attachedPhotos = photosOf(it);
+    const dateOfBirth = it.title === "Customer's date of birth";
+    const photoParts = Object.entries(it.parts);
     const asValue = (v: string) =>
       it.type === "Checkbox" ? v.split(", ").filter(Boolean) : v;
 
@@ -655,12 +671,16 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           inputKind={kind}
           options={
             kind === "date"
-              ? ["ASAP", "In 1–3 months", "In 3–6 months", "Later"]
+              ? dateOfBirth ? undefined : ["ASAP", "In 1–3 months", "In 3–6 months", "Later"]
               : it.options.length
               ? it.options
               : undefined
           }
           status={displayStatus}
+          version={it.version}
+          selectedValues={Array.isArray(it.value) ? it.value : undefined}
+          placeholder={dateOfBirth ? "Choose date of birth…" : undefined}
+          dateMax={dateOfBirth ? new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10) : undefined}
           confidence={
             it.confidence >= 0.5 && (displayStatus === "ai_preliminary" || displayStatus === "needs_review")
               ? it.confidence
@@ -669,21 +689,36 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           evidenceSummary={evidenceSummary(it)}
           editableValue={it.type !== "Image"}
           conflictChoices={parseConflictChoices(it)}
-          onSnapPhoto={it.type === "Image" ? () => setCapture({ open: true }) : undefined}
+          onSnapPhoto={it.type === "Image" && (partId || photoParts.length === 1)
+            ? () => startSlotCapture(it, partId) : undefined}
           onConfirm={
-            it.value != null && it.value !== ""
+            it.status === "filled" && Boolean(valueText(it))
               ? () => reviewItem({ action: "confirm", item_id: it.id })
               : undefined
           }
-          onDismiss={() => reviewItem({ action: "dismiss", item_id: it.id })}
-          onChangeValue={(v) =>
-            reviewItem({ action: "override", item_id: it.id, value: asValue(v) })
+          onDismiss={it.status === "filled" && !isHumanVerified(it)
+            ? () => reviewItem({ action: "dismiss", item_id: it.id }) : undefined}
+          onChangeValue={(v, version) =>
+            reviewItem({ action: "override", item_id: it.id, value: asValue(v) }, version)
           }
+          onChangeSelection={it.type === "Checkbox"
+            ? (values, version) => reviewItem({ action: "override", item_id: it.id, value: values }, version)
+            : undefined}
           onResolveConflict={(v) =>
             reviewItem({ action: "override", item_id: it.id, value: asValue(v) })
           }
         />
 
+        {it.type === "Image" && photoParts.length > 1 && !partId && (
+          <div className="flex flex-wrap gap-2">
+            {photoParts.map(([id, label]) => (
+              <Button key={id} size="sm" variant="gold" leftIcon={<Camera size={16} weight="bold" />}
+                onClick={() => startSlotCapture(it, id)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+        )}
         {attachedPhotos.length > 0 && (
           <div className="grid grid-cols-1 gap-2 rounded-xl border-2 border-[#E6ECFF] bg-white p-2 sm:grid-cols-2">
             {attachedPhotos.slice(0, 4).map((f) => (
@@ -763,12 +798,12 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             details={flag.explanation ?? undefined}
             actionLabel={
               flag.append_note
-                ? `Add to ${flag.append_note.item_title}`
+                ? "Add note & acknowledge"
                 : !flag.acknowledged
                 ? "Acknowledge"
                 : undefined
             }
-            actionDoneLabel="Added & Resolved"
+            actionDoneLabel="Acknowledged"
             onAction={async () => {
               if (flag.append_note) {
                 await reviewItem({
@@ -781,8 +816,9 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
                 await reviewItem({ action: "acknowledge_flag", flag_key: flag.key });
               }
             }}
+            dismissLabel="Acknowledge without note"
             onDismiss={
-              !flag.acknowledged
+              !flag.acknowledged && flag.append_note
                 ? () => reviewItem({ action: "acknowledge_flag", flag_key: flag.key })
                 : undefined
             }
@@ -793,6 +829,39 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         </div>
       );
     });
+
+  const renderAlert = (flag: ApiFlag) => {
+    if (flag.code !== "retake_photo") return renderFlags([flag]);
+    const files = [...new Set(flag.evidence.flatMap((e) => e.file ? [e.file] : []))];
+    return (
+      <div key={flag.key} className="space-y-2">
+        <CalloutBanner tone="gold" title={flag.text} tags={["Retake required"]} details={flag.explanation ?? undefined} />
+        {files.map((file) => (
+          <div key={file} className="space-y-2">
+            <PhotoWithBoxes file={file} evidence={flag.evidence} tone="gold" />
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="gold" onClick={() => {
+                setExpandedToastId(null);
+                setCapture({ open: true, retakeOf: file });
+              }}>Retake photo</Button>
+              <Button size="sm" variant="outline" onClick={async () => {
+                if (discardPhoto !== file) {
+                  setDiscardPhoto(file);
+                  return;
+                }
+                try {
+                  applyProjectUpdate(await copilotApi.discardRejectedPhoto(project.id, file));
+                  setDiscardPhoto(null);
+                } catch (err) {
+                  await showReviewError(err);
+                }
+              }}>{discardPhoto === file ? "Confirm removal from visit" : "Remove rejected photo"}</Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   const highFlagsBySection = useMemo(() => {
     const out: Record<DomainSectionId, ApiFlag[]> = {
@@ -824,6 +893,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     kind: j.kind,
     title: j.title,
     subtitle: j.subtitle,
+    canDismiss: j.kind === "ready" && j.affectedItemIds.every((id) => byId[id]?.status === "filled"),
   }));
 
   return (
@@ -831,9 +901,30 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       {error && (
         <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#DC2626] bg-[#FEE8E8] px-3.5 py-2.5 text-xs font-extrabold text-[#991B1B]">
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} className="cursor-pointer underline">
-            Dismiss
-          </button>
+          <Button size="sm" variant="ghost" onClick={() => setError(null)}>Dismiss</Button>
+        </div>
+      )}
+
+      {uploadFeedback && (
+        <div role="status" className="space-y-2 rounded-2xl border-2 border-[var(--reonic-blue-border)] bg-white p-3 text-sm text-[var(--reonic-navy)]">
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-extrabold">{uploadFeedback.accepted} accepted · {uploadFeedback.rejected.length} rejected</p>
+            <Button size="sm" variant="ghost" onClick={() => setUploadFeedback(null)}>Dismiss</Button>
+          </div>
+          {uploadFeedback.notice && <p>{uploadFeedback.notice}</p>}
+          {uploadFeedback.rejected.length > 0 && (
+            <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-5 text-xs">
+              {uploadFeedback.rejected.map(({ file, reason }, index) => (
+                <li key={`${file}-${index}`}><strong>{file}</strong> · {reason}</li>
+              ))}
+            </ul>
+          )}
+          {uploadFeedback.retry.length > 0 && (
+            <Button size="sm" variant="outline" onClick={() => {
+              setUploadFeedback(null);
+              void runCaptureShot({}, {}, uploadFeedback);
+            }}>Retry failed files</Button>
+          )}
         </div>
       )}
 
@@ -865,13 +956,13 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         <input
           ref={batchUploadRef}
           type="file"
-          accept="image/jpeg,image/png,image/*"
+          accept=".jpg,.jpeg,.png,.json"
           multiple
           hidden
           onChange={(e) => {
             const files = Array.from(e.target.files ?? []);
             e.target.value = "";
-            if (files.length) runCaptureShot({ files });
+            if (files.length) void runCaptureShot({ files }, {});
           }}
         />
 
@@ -909,7 +1000,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             leftIcon={<UploadSimple size={16} weight="bold" />}
             onClick={() => batchUploadRef.current?.click()}
           >
-            Upload
+            Upload photos or transcript
           </Button>
 
           {project.finished ? (
@@ -927,8 +1018,9 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
               variant="success"
               leftIcon={<CheckCircle size={16} weight="bold" />}
               onClick={handleFinish}
+              disabled={finishing}
             >
-              Finish
+              {finishing ? "Checking…" : "Finish"}
             </Button>
           )}
         </div>
@@ -964,7 +1056,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           attentionBadge
         >
           <div className="space-y-2.5">
-            {conflictItems.map(renderChecklistItem)}
+            {conflictItems.map((item) => renderChecklistItem(item))}
           </div>
         </SectionCard>
       )}
@@ -996,7 +1088,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       >
         <div className="space-y-2.5">
           {renderFlags(highFlagsBySection.building)}
-          {sectionItems.building.map(renderChecklistItem)}
+          {sectionItems.building.map((item) => renderChecklistItem(item))}
         </div>
       </SectionCard>
 
@@ -1013,7 +1105,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       >
         <div className="space-y-3">
           {renderFlags(highFlagsBySection.site_geo)}
-          {sectionItems.site_geo.map(renderChecklistItem)}
+          {sectionItems.site_geo.map((item) => renderChecklistItem(item))}
         </div>
       </SectionCard>
 
@@ -1023,7 +1115,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         title="Roof Tiles & Condition"
         subtitle={
           project.roof_insights?.exterior_angles
-            ? `360° Exterior: ${project.roof_insights.exterior_angles}/4 angles`
+            ? `360° Exterior: ${exteriorCount}/4 sides`
             : "Snap roof photo or tap 3D swatch directly"
         }
         icon={<CubeFocus size={22} weight="bold" />}
@@ -1034,9 +1126,13 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       >
         <div className="space-y-3">
           {renderFlags(highFlagsBySection.roof)}
-          {sectionItems.roof.filter((i) => i.title === "Tile type").map(renderChecklistItem)}
+          <Button size="sm" variant="outline" leftIcon={<Compass size={18} weight="bold" />}
+            onClick={() => project.capture_360.skipped ? void setExteriorGuide("resume") : setExpandedToastId("exterior")}>
+            {exteriorCount === 4 ? "View exterior photos" : exteriorCount > 0 ? "Resume exterior capture" : "Capture exterior sides"}
+          </Button>
+          {sectionItems.roof.filter((i) => i.title === "Tile type").map((item) => renderChecklistItem(item))}
           {renderRoofSubCards()}
-          {sectionItems.roof.filter((i) => i.title !== "Tile type").map(renderChecklistItem)}
+          {sectionItems.roof.filter((i) => i.title !== "Tile type").map((item) => renderChecklistItem(item))}
         </div>
       </SectionCard>
 
@@ -1052,7 +1148,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       >
         <div className="space-y-2.5">
           {renderFlags(highFlagsBySection.electrical)}
-          {sectionItems.electrical.map(renderChecklistItem)}
+          {sectionItems.electrical.map((item) => renderChecklistItem(item))}
         </div>
       </SectionCard>
 
@@ -1073,7 +1169,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       >
         <div className="space-y-2.5">
           {renderFlags(highFlagsBySection.voice_heating)}
-          {sectionItems.voice_heating.map(renderChecklistItem)}
+          {sectionItems.voice_heating.map((item) => renderChecklistItem(item))}
 
           {project.voice_notes.length > 0 && (
             <div className="rounded-2xl border-2 border-[#C7D4F5] bg-[#F2F5FC] p-3">
@@ -1123,6 +1219,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
               size="md"
               leftIcon={<CheckCircle size={18} weight="bold" />}
               onClick={handleFinish}
+              disabled={finishing}
             >
               Finish Project
             </Button>
@@ -1139,14 +1236,13 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             setExpandedToastId(t.id);
           }
         }}
-        onDismissToast={dismissJob}
+        onDismissToast={(id) => void dismissJob(id)}
         onCameraClick={() => {
           setExpandedToastId(null);
           setCapture({ open: true });
         }}
       />
 
-      {/* EXPANDABLE REVIEW SHEET FROM TOAST QUEUE */}
       <ReviewSheet
         open={Boolean(expandedJob)}
         eyebrow={expandedJob?.eyebrow}
@@ -1156,168 +1252,101 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           setExpandedToastId(null);
           setCapture({ open: true });
         }}
-        footer={
-          expandedJob && (() => {
-            const hasConfirmableAi =
-              expandedJob.affectedItemIds.some((id) => {
-                const it = byId[id];
-                return Boolean(it && it.status === "filled" && !isHumanVerified(it));
-              }) ||
-              Boolean(
-                expandedJob.includesRoofSubInsights &&
-                  ((project.roof_insights?.mossiness?.value &&
-                    project.roof_insights.mossiness.review_state !== "confirmed_by_user" &&
-                    project.roof_insights.mossiness.review_state !== "corrected_by_user") ||
-                    (project.roof_insights?.roof_condition?.value &&
-                      project.roof_insights.roof_condition.review_state !== "confirmed_by_user" &&
-                      project.roof_insights.roof_condition.review_state !== "corrected_by_user"))
-              );
-            const hasHighAlerts = (expandedJob.delta?.new_flags ?? []).some(
-              (f) => f.level === "high" && !f.acknowledged
-            );
-
-            return (
-              <div className="flex items-center justify-between gap-2">
-                <Button variant="outline" size="md" onClick={() => dismissJob(expandedJob.id)}>
-                  {expandedJob.finishBlocking
-                    ? "Back to Checklist"
-                    : hasConfirmableAi
-                    ? "Keep AI"
-                    : "Close"}
+        footer={expandedJob && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {expandedJob.finishBlocking ? (
+              <>
+                <Button variant="outline" onClick={() => setExpandedToastId(null)}>Back to Checklist</Button>
+                {project.finish_readiness.ready && (
+                  <Button variant="success" disabled={finishing} onClick={handleFinish}>
+                    {finishing ? "Checking…" : "Finish Project"}
+                  </Button>
+                )}
+              </>
+            ) : expandedJob.exteriorGuide ? (
+              <Button variant="outline" onClick={() => exteriorCount === 4
+                ? setExpandedToastId(null) : void setExteriorGuide("skip")}>
+                {exteriorCount === 4 ? "Done" : "Skip exterior capture"}
+              </Button>
+            ) : (
+              <>
+                <Button variant="outline" disabled={bulkConfirming} onClick={() => void dismissJob(expandedJob.id)}>
+                  Keep estimates
                 </Button>
-
-                {expandedJob.delta?.rejected_photos.length ? (
-                  <Button
-                    variant="gold"
-                    size="md"
-                    leftIcon={<Camera size={18} weight="bold" />}
-                    onClick={() => {
-                      const file = expandedJob.delta!.rejected_photos[0].file;
-                      setExpandedToastId(null);
-                      setCapture({ open: true, retakeOf: file });
-                    }}
-                  >
-                    Retake Photo
-                  </Button>
-                ) : expandedJob.delta?.toast_kind === "guide_360" ? (
-                  <Button
-                    variant="gold"
-                    size="md"
-                    leftIcon={<Camera size={18} weight="bold" />}
-                    onClick={() => {
-                      setExpandedToastId(null);
-                      setCapture({ open: true });
-                    }}
-                  >
-                    Snap Next Angle
-                  </Button>
-                ) : expandedJob.finishBlocking ? (
-                  <Button
-                    variant="gold"
-                    size="md"
-                    leftIcon={<PhoneCall size={18} weight="bold" />}
-                    onClick={() => {
-                      dismissJob(expandedJob.id);
-                      setLenaOpen(true);
-                    }}
-                  >
-                    Send Lena to Tidy Up
-                  </Button>
-                ) : hasConfirmableAi || hasHighAlerts ? (
-                  <Button
-                    variant="success"
-                    size="md"
-                    leftIcon={<CheckCircle size={18} weight="bold" />}
-                    onClick={async () => {
-                      for (const id of expandedJob.affectedItemIds) {
-                        const it = byId[id];
-                        if (it && it.status === "filled" && !isHumanVerified(it)) {
-                          await reviewItem({ action: "confirm", item_id: id });
-                        }
-                      }
+                {(expandedJob.affectedItemIds.some((id) => byId[id]?.status === "filled") ||
+                  expandedJob.includesRoofSubInsights) && (
+                  <Button variant="success" disabled={bulkConfirming} onClick={async () => {
+                    setBulkConfirming(true);
+                    setError(null);
+                    try {
+                      const estimates = expandedJob.affectedItemIds.map((id) => byId[id])
+                        .filter((item) => item?.status === "filled" && !isHumanVerified(item));
+                      if (estimates.length) applyProjectUpdate(await copilotApi.confirmItems(project.id, estimates));
                       if (expandedJob.includesRoofSubInsights) {
-                        if (project.roof_insights?.mossiness?.value) {
-                          await reviewRoofSub("mossiness", "confirm");
-                        }
-                        if (project.roof_insights?.roof_condition?.value) {
-                          await reviewRoofSub("roof_condition", "confirm");
+                        for (const field of ["mossiness", "roof_condition"] as const) {
+                          if (project.roof_insights[field].review_state === "ai_estimate" &&
+                              !(await reviewRoofSub(field, "confirm"))) return;
                         }
                       }
-                      for (const f of expandedJob.delta?.new_flags ?? []) {
-                        if (f.level === "high" && !f.acknowledged) {
-                          await reviewItem({ action: "acknowledge_flag", flag_key: f.key });
-                        }
-                      }
-                      dismissJob(expandedJob.id);
-                    }}
-                  >
-                    {hasConfirmableAi ? "Confirm All" : "Acknowledge & Close"}
+                    } catch (err) {
+                      await showReviewError(err);
+                    } finally {
+                      setBulkConfirming(false);
+                    }
+                  }}>
+                    {bulkConfirming ? "Saving…" : "Confirm estimates"}
                   </Button>
-                ) : null}
-              </div>
-            );
-          })()
-        }
+                )}
+              </>
+            )}
+          </div>
+        )}
       >
-        {/* Blurry / Unusable Retake Cards */}
-        {expandedJob?.delta?.rejected_photos.map((rej) => {
-          const flag = project.checklist.flags.find((f) => f.key === rej.flag_key);
-          return (
-            <div key={rej.file} className="space-y-2.5">
-              <CalloutBanner
-                tone="gold"
-                title={rej.reason}
-                tags={rej.quality_issues.length ? rej.quality_issues : ["Blurry"]}
-                details={flag?.explanation ?? "Retake sharp, well-lit photo."}
-              />
-              <PhotoWithBoxes file={rej.file} evidence={flag?.evidence ?? []} tone="gold" />
-            </div>
-          );
-        })}
-
-        {/* 360° Exterior Guide */}
-        {expandedJob?.delta?.toast_kind === "guide_360" && (
-          <div className="space-y-3">
-            <CalloutBanner
-              tone="gold"
-              title={`360° House View (${project.roof_insights?.exterior_angles ?? 1}/4 sides)`}
-              tags={["3D Roof Model", "All Sides Needed"]}
-              details="Snap Front, Left, Back, and Right house angles so the 3D reconstruction captures dormers and shading."
-            />
-            <div className="grid grid-cols-4 gap-2">
-              {["Front", "Left", "Back", "Right"].map((side, idx) => {
-                const done = idx < (project.roof_insights?.exterior_angles ?? 0);
+        {error && <p className="text-sm font-bold text-[var(--status-danger)]" role="alert">{error}</p>}
+        {expandedJob?.finishBlocking && (
+          project.finish_readiness.ready ? (
+            <p className="text-sm font-bold">Required answers and alerts are complete.</p>
+          ) : finishBlocking.map((section) => (
+            <section key={section.segment} className="space-y-2">
+              <h3 className="text-sm font-extrabold text-[var(--reonic-navy)]">{section.segment}</h3>
+              {section.blockers.map((blocker) => {
+                const flag = project.checklist.flags.find((f) => f.key === blocker.flag_key);
+                const item = byId[blocker.item_id];
+                const key = blocker.flag_key ?? `${blocker.item_id}-${blocker.part_id ?? ""}`;
                 return (
-                  <div
-                    key={side}
-                    className={`rounded-2xl border-2 p-2.5 text-center ${
-                      done
-                        ? "border-[#16A34A] bg-[#E7F9EE] text-[#117A37]"
-                        : "border-dashed border-[#C7D4F5] bg-white text-[#586A9C]"
-                    }`}
-                  >
-                    <p className="text-xs font-extrabold">{side}</p>
-                    <p className="mt-0.5 text-[11px] font-bold">{done ? "Done ✓" : "Snap"}</p>
+                  <div key={key} className="space-y-2">
+                    {flag ? renderAlert(flag) : (
+                      <>
+                        <p className="text-xs font-bold text-[var(--status-danger)]">{blocker.reason}</p>
+                        {item && renderChecklistItem(item, blocker.part_id)}
+                      </>
+                    )}
                   </div>
                 );
               })}
-            </div>
+            </section>
+          ))
+        )}
+
+        {expandedJob?.exteriorGuide && (
+          <div className="grid grid-cols-2 gap-3">
+            {EXTERIOR_SIDES.map((side) => (
+              <div key={side} className="space-y-2 rounded-xl border-2 border-[var(--reonic-blue-border)] bg-white p-3">
+                <p className="text-sm font-extrabold capitalize">{side}</p>
+                {capturedSides[side] ? (
+                  <PhotoWithBoxes file={capturedSides[side]} evidence={[]} tone="green" />
+                ) : (
+                  <Button size="sm" variant="gold" onClick={() => {
+                    setExpandedToastId(null);
+                    setCapture({ open: true, side });
+                  }}>Take {side} photo</Button>
+                )}
+              </div>
+            ))}
           </div>
         )}
 
-        {/* Critical High Flags & Bounding Boxes */}
-        {expandedJob?.delta?.new_flags
-          .filter((f) => {
-            if (f.code === "retake_photo" || f.level !== "high") return false;
-            const liveFlag = project.checklist.flags.find((x) => x.key === f.key) ?? f;
-            return !liveFlag.acknowledged;
-          })
-          .map((f) => {
-            const liveFlag = project.checklist.flags.find((x) => x.key === f.key) ?? f;
-            return renderFlags([liveFlag]);
-          })}
-
-        {/* Compact 3D Roof Parameters Summary inside Address ReviewSheet (live interactive 3D sits in Section 02) */}
+        {expandedJob?.delta?.new_flags.map((flag) => renderAlert(flag))}
         {expandedJob?.delta?.source === "address" && project.site_dossier && (
           <SiteRoof3DCard
             projectId={project.id}
@@ -1329,25 +1358,17 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             }}
           />
         )}
-
-        {/* Rotating 3D Roof Swatches inside Review Sheet if Roof was updated */}
         {expandedJob?.includesRoofSubInsights && renderRoofSubCards()}
-
-        {/* Affected Checklist Items (deduplicated across PV/HP twins; QA & unfilled items omitted unless Finish Gate) */}
-        {expandedJob &&
-          uniqueByTitle(
-            expandedJob.affectedItemIds
-              .map((id) => byId[id])
-              .filter((it): it is ApiItem =>
-                expandedJob.finishBlocking ? Boolean(it) && it.title !== "Photo quality check" : hasConcreteAiPrediction(it)
-              )
-          ).map(renderChecklistItem)}
+        {expandedJob && uniqueByTitle(expandedJob.affectedItemIds
+          .map((id) => byId[id]).filter(Boolean)).map((item) => renderChecklistItem(item))}
       </ReviewSheet>
 
       {/* CAPTURE SCREEN, SETTINGS/ADDRESS, VOICE/MIA, LOD2 VIEWER, EXPORT */}
       <CaptureScreen
         open={capture.open}
         retakeOf={capture.retakeOf}
+        targetLabel={capture.target?.label ?? (capture.side ? `${capture.side} side of the house` : undefined)}
+        singlePhoto={Boolean(capture.side || capture.retakeOf)}
         onClose={() => setCapture({ open: false })}
         onShot={runCaptureShot}
       />
@@ -1379,10 +1400,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         open={lenaOpen}
         projectId={project.id}
         onClose={() => setLenaOpen(false)}
-        onPulled={(res) => {
-          applyProjectUpdate(res);
-          pushDeltaJob(`lena-${Date.now()}`, res);
-        }}
+        onSubmitPull={runLenaPull}
       />
 
       <Lod2ViewerModal

@@ -36,12 +36,16 @@ export interface ChecklistRowProps {
   inputKind?: FieldInputKind;
   /** Quick-tap options for select or date presets */
   options?: string[];
+  version?: string;
+  dateMax?: string;
+  selectedValues?: string[];
   editableValue?: boolean;
   conflictChoices?: [ConflictChoice, ConflictChoice];
   onConfirm?: () => void;
   onDismiss?: () => void;
   onSnapPhoto?: () => void;
-  onChangeValue?: (nextValue: string) => void;
+  onChangeValue?: (nextValue: string, version?: string) => void | boolean | Promise<boolean>;
+  onChangeSelection?: (nextValues: string[], version?: string) => boolean | Promise<boolean>;
   onResolveConflict?: (chosenValue: string) => void;
   className?: string;
 }
@@ -75,21 +79,28 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
   evidenceSummary,
   inputKind = "text",
   options,
+  version,
+  dateMax,
+  selectedValues,
   editableValue = true,
   conflictChoices,
   onConfirm,
   onDismiss,
   onSnapPhoto,
   onChangeValue,
+  onChangeSelection,
   onResolveConflict,
   className = "",
 }) => {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
+  const [basis, setBasis] = useState(version);
+  const [saving, setSaving] = useState(false);
+  const [selection, setSelection] = useState<string[]>(selectedValues ?? []);
 
   const canDirectEdit =
-    inputKind !== "image" && editableValue && Boolean(onChangeValue) && status !== "conflict";
+    inputKind !== "image" && editableValue && Boolean(onChangeValue || onChangeSelection);
 
   const rowBg =
     status === "conflict"
@@ -115,12 +126,19 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
   const startEdit = () => {
     if (!canDirectEdit) return;
     setDraft(value ?? "");
+    setSelection(selectedValues ?? []);
+    setBasis(version);
     setEditing(true);
   };
 
-  const commitDraft = (nextVal: string) => {
-    onChangeValue?.(nextVal);
-    setEditing(false);
+  const commitDraft = async (nextVal: string) => {
+    if (saving || (inputKind === "date" && dateMax && nextVal > dateMax)) return;
+    setSaving(true);
+    try {
+      if (await onChangeValue?.(nextVal, basis) !== false) setEditing(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -144,7 +162,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
           >
             {icon}
           </IconBadge>
-          <span className="truncate text-sm font-extrabold tracking-tight text-[#071B71]">
+          <span className="break-words text-sm font-extrabold tracking-tight text-[#071B71]">
             {label}
           </span>
         </div>
@@ -152,23 +170,24 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
         <div className="flex shrink-0 items-center gap-1.5">
           {typeof confidence === "number" && <ConfidenceChip confidence={confidence} />}
           <StatusBadge status={status} compact />
-          {onDismiss && status !== "missing" && (
-            <button
+          {onDismiss && (status === "ai_preliminary" || status === "transcript_preliminary") && (
+            <Button
+              size="sm"
+              variant="ghost"
               type="button"
               onClick={onDismiss}
-              title="Dismiss & clear AI result"
-              aria-label={`Dismiss AI result for ${label}`}
-              className="reonic-tactile inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border-2 border-[#C7D4F5] bg-white text-[#586A9C] hover:border-[#DC2626] hover:bg-[#FEE8E8] hover:text-[#DC2626]"
+              title="Discard estimate"
+              aria-label={`Discard estimate for ${label}`}
             >
               <X size={14} weight="bold" />
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
       {/* PART 2: EXPLICIT VALUE / INTERACTION WELL (What is filled — tap directly!) */}
       <div className="mt-2.5">
-        {status === "conflict" && conflictChoices ? (
+        {status === "conflict" && conflictChoices && !editing ? (
           /* Visual Side-by-Side VS Picker + Custom Fallback */
           <div className="space-y-2">
             <p className="text-[11px] font-extrabold tracking-wide text-[#B91C1C] uppercase">
@@ -203,10 +222,19 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                 </React.Fragment>
               ))}
             </div>
+            {canDirectEdit && (
+              <Button size="sm" variant="outline" onClick={startEdit}>Enter a different answer</Button>
+            )}
           </div>
         ) : editing ? (
           /* Active Direct-Tap Editor */
           <div className="space-y-2 rounded-xl border-2 border-[#071B71] bg-white p-2.5 shadow-xs">
+            {basis !== version && (
+              <div role="status" className="space-y-1 text-xs">
+                <p>Current answer changed to <strong>{value || "unfilled"}</strong>.</p>
+                <Button size="sm" variant="outline" onClick={() => setBasis(version)}>Keep my draft</Button>
+              </div>
+            )}
             {/* Quick-pick option pills (for select or date quarters) */}
             {options && options.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
@@ -214,9 +242,14 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                   <button
                     key={opt}
                     type="button"
-                    onClick={() => commitDraft(opt)}
+                    disabled={saving || basis !== version}
+                    aria-pressed={onChangeSelection ? selection.includes(opt) : undefined}
+                    onClick={() => onChangeSelection
+                      ? setSelection((selected) => selected.includes(opt)
+                        ? selected.filter((value) => value !== opt) : [...selected, opt])
+                      : void commitDraft(opt)}
                     className={`reonic-tactile cursor-pointer rounded-xl border-2 border-b-[3px] px-3 py-1.5 text-xs font-extrabold active:border-b-2 ${
-                      value === opt
+                      (onChangeSelection ? selection.includes(opt) : value === opt)
                         ? "border-[#16A34A] bg-[#E7F9EE] text-[#117A37]"
                         : "border-[#C7D4F5] bg-[#F2F5FC] text-[#071B71] hover:bg-[#E6ECFF]"
                     }`}
@@ -235,11 +268,15 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                     <input
                       autoFocus
                       type="date"
+                      max={dateMax}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && draft.trim()) commitDraft(draft.trim());
-                        if (e.key === "Escape") setEditing(false);
+                        if (e.key === "Escape") {
+                          e.stopPropagation();
+                          setEditing(false);
+                        }
                       }}
                       placeholder={defaultPlaceholder}
                       className="h-11 flex-1 rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-3 text-sm font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
@@ -249,6 +286,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                       variant="success"
                       leftIcon={<Check size={16} weight="bold" />}
                       onClick={() => draft.trim() && commitDraft(draft.trim())}
+                      disabled={saving || basis !== version || !draft.trim() || Boolean(dateMax && draft > dateMax)}
                     >
                       Save
                     </Button>
@@ -281,7 +319,10 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                         if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && draft.trim()) {
                           commitDraft(draft.trim());
                         }
-                        if (e.key === "Escape") setEditing(false);
+                        if (e.key === "Escape") {
+                          e.stopPropagation();
+                          setEditing(false);
+                        }
                       }}
                       placeholder={defaultPlaceholder}
                       className="w-full resize-y rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] p-3 text-sm leading-relaxed font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
@@ -300,6 +341,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                         variant="success"
                         leftIcon={<Check size={16} weight="bold" />}
                         onClick={() => draft.trim() && commitDraft(draft.trim())}
+                        disabled={saving || basis !== version || !draft.trim()}
                       >
                         Save
                       </Button>
@@ -310,10 +352,21 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
             )}
 
             {inputKind === "select" && (
-              <div className="flex justify-end">
+              <div className="flex justify-end gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
                   Cancel
                 </Button>
+                {onChangeSelection && (
+                  <Button size="sm" variant="success" disabled={saving || basis !== version || !selection.length}
+                    onClick={async () => {
+                      setSaving(true);
+                      try {
+                        if (await onChangeSelection(selection, basis)) setEditing(false);
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}>Save selection</Button>
+                )}
               </div>
             )}
           </div>
@@ -361,7 +414,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
               )}
             </button>
 
-            {inputKind === "image" && onSnapPhoto && !value && (
+            {inputKind === "image" && onSnapPhoto && (
               <Button
                 size="sm"
                 variant="gold"
@@ -369,13 +422,12 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                 onClick={onSnapPhoto}
                 className="h-auto shrink-0 px-3"
               >
-                Take Photo
+                {value ? "Add Photo" : "Take Photo"}
               </Button>
             )}
 
             {(status === "ai_preliminary" ||
-              status === "transcript_preliminary" ||
-              status === "needs_review") &&
+              status === "transcript_preliminary") &&
               onConfirm && (
               <Button
                 size="sm"

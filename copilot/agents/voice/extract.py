@@ -101,6 +101,8 @@ def system_prompt(items: list[FlatItem]) -> tuple[str, str]:
     versioned and A/B-evaluated in the Langfuse UI. Falls back to the in-repo SYSTEM prompt (no keys / not pushed).
     Returns (prompt text, version tag used in traces, dataset runs and the cache key)."""
     cat = catalogue(items)
+    if offline():
+        return SYSTEM.format(catalogue=cat), f"local-{PROMPT_VERSION}"
     try:
         from copilot.tracing import get_client
 

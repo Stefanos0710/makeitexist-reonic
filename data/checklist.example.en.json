@@ -197,6 +197,14 @@
               "type": "Image",
               "title": "Scaffolding area",
               "description": "Take a photo of the area where the scaffolding will stand",
+              "conditionalAction": {
+                "action": "hide",
+                "condition": {
+                  "itemId": "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13",
+                  "partId": "bcb32ab1-d9a1-43c3-a7cf-13c175d5e192",
+                  "filled": true
+                }
+              },
               "parts": [
                 {
                   "id": "806a352f-7026-44bc-9101-d8dc8f9bd449",
