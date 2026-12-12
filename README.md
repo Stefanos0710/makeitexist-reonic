@@ -174,7 +174,7 @@ or 150 seconds. No calls to real homeowners are made.
   (a conflict shows both moments). One-tap correction.
 - **House**: a "Before / after" drag compare (`app/static/compare.html`, keyboard accessible) next to the
   stock-footage sequence and the 3D model.
-- **Website**: `http://localhost:8502/app/static/site/`, a one-page pitch site. Every number on it is measured:
+- **Website**: `http://localhost:8502/app/static/site/index.html`, a one-page pitch site. Every number on it is measured:
   15/16 (`eval/voice_eval.py`), 10/10 (`eval/voice_persona_suite.py`), 6/6 (`scripts/live_audio_smoke.py`).
 - Design references: `docs/DESIGN_REFERENCES.md` (Awwwards moodboard: patterns only, nothing copied).
 
