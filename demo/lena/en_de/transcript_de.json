@@ -1,0 +1,132 @@
+[
+  {
+    "t": 12.315,
+    "speaker": "Lena",
+    "text": "Hallo, hier ist Lena. Sorgen wir dafür, dass der Planer beim ersten Besuch alles hat — es fehlen noch 13 Fotos. Sagen Sie Bescheid, wenn Sie bereit sind."
+  },
+  {
+    "t": 13.979,
+    "speaker": "Lena",
+    "text": "Bitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind."
+  },
+  {
+    "t": 21.685,
+    "speaker": "Customer",
+    "text": "Ich bin bereit, fangen wir an."
+  },
+  {
+    "t": 25.828,
+    "speaker": "Lena",
+    "text": "Gern, bitte machen Sie jetzt das nächste klare Foto von der Dachfläche vom Boden oder aus dem Fenster, mit Gauben, Fenstern und Kamin im Bild."
+  },
+  {
+    "t": 41.327,
+    "speaker": "Customer",
+    "text": "Okay, ich mache das Foto jetzt."
+  },
+  {
+    "t": 45.24,
+    "speaker": "Lena",
+    "text": "Perfekt, bitte jetzt aufnehmen und kurz warten, bis das nächste Bild verarbeitet ist."
+  },
+  {
+    "t": 49.159,
+    "speaker": "Lena",
+    "text": "Bitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind."
+  },
+  {
+    "t": 52.652,
+    "speaker": "Customer",
+    "text": "Okay, ich mache es noch einmal, diesmal besser."
+  },
+  {
+    "t": 56.37,
+    "speaker": "Lena",
+    "text": "Gut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind."
+  },
+  {
+    "t": 61.944,
+    "speaker": "Lena",
+    "text": "Bitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden."
+  },
+  {
+    "t": 63.551,
+    "speaker": "Customer",
+    "text": "Okay, ich mache das Foto jetzt."
+  },
+  {
+    "t": 66.804,
+    "speaker": "Lena",
+    "text": "Bitte machen Sie das Foto jetzt, am besten als scharfe Nahaufnahme eines Dachziegels vom Fenster aus oder von einem Ersatzziegel am Boden."
+  },
+  {
+    "t": 67.727,
+    "speaker": "Lena",
+    "text": "Bitte nennen Sie den Ziegeltyp, falls Sie ihn kennen. Wenn Sie es nicht wissen, sagen Sie einfach, dass wir das später klären."
+  },
+  {
+    "t": 78.432,
+    "speaker": "Customer",
+    "text": "Biberschwanz"
+  },
+  {
+    "t": 81.021,
+    "speaker": "Lena",
+    "text": "Bitte machen Sie ein klares Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen."
+  },
+  {
+    "t": 95.154,
+    "speaker": "Customer",
+    "text": "Okay, ich mache das Foto jetzt."
+  },
+  {
+    "t": 98.495,
+    "speaker": "Lena",
+    "text": "Bitte machen Sie jetzt das Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen."
+  },
+  {
+    "t": 99.901,
+    "speaker": "Lena",
+    "text": "Bitte machen Sie jetzt eine Nahaufnahme des Zählers, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden."
+  },
+  {
+    "t": 112.486,
+    "speaker": "Customer",
+    "text": "Okay, ich mache das Foto jetzt."
+  },
+  {
+    "t": 116.296,
+    "speaker": "Lena",
+    "text": "Bitte machen Sie die Nahaufnahme des Zählers jetzt noch einmal, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden."
+  },
+  {
+    "t": 117.734,
+    "speaker": "Lena",
+    "text": "Bitte machen Sie jetzt auch vom zweiten Zähler eine klare Nahaufnahme, damit Zählernummer und Stand lesbar sind. Bitte wie beim ersten Zähler ruhig halten."
+  },
+  {
+    "t": 131.255,
+    "speaker": "Customer",
+    "text": "Okay, ich mache das Foto jetzt."
+  },
+  {
+    "t": 134.711,
+    "speaker": "Lena",
+    "text": "Bitte machen Sie jetzt das Foto vom zweiten Zähler, damit Zählernummer und Stand gut lesbar sind."
+  },
+  {
+    "t": 136.116,
+    "speaker": "Lena",
+    "text": "Bitte machen Sie jetzt das Foto vom zweiten Zähler, damit Zählernummer und Stand gut lesbar sind."
+  },
+  {
+    "t": 147.036,
+    "speaker": "Customer",
+    "text": "Das war alles, danke für die Hilfe. Auf Wiederhören!"
+  },
+  {
+    "t": 150.772,
+    "speaker": "Lena",
+    "text": "Gern, auf Wiederhören!"
+  }
+]

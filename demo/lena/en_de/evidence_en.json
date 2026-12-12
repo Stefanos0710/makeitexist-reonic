@@ -1,0 +1,396 @@
+[
+  {
+    "t": 12.951,
+    "kind": "started"
+  },
+  {
+    "t": 12.992,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 0/13\nPhotos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof surfaces to cover\n\nTake a clear photo of roof surfaces to cover. Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.\n\nWhy · Shows usable area, obstacles and condition for the panel layout.\n\nLENA\nHi, it's Lena. Let's make sure the engineer gets everything on the first visit — there are 13 photos to take. Ready when you are.\nOpen camera\nFollow up later\nDemo: bad photo\nDemo: good photo\nRecord Audio\nType a note\nSimulate a visit"
+  },
+  {
+    "t": 13.383,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 0/13\nPhotos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof surfaces to cover\n\nTake a clear photo of roof surfaces to cover. Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.\n\nWhy · Shows usable area, obstacles and condition for the panel layout.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nHi, it's Lena. Let's make sure the engineer gets everything on the first visit — there are 13 photos to take. Ready when you are.\nCUSTOMER\nI'm ready, let's start.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 16.479,
+    "kind": "customer_audio",
+    "file": "customer-000.mp3",
+    "text": "I'm ready, let's start."
+  },
+  {
+    "t": 16.553,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 0/13\nPhotos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof surfaces to cover\n\nTake a clear photo of roof surfaces to cover. Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.\n\nWhy · Shows usable area, obstacles and condition for the panel layout.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nHi, it's Lena. Let's make sure the engineer gets everything on the first visit — there are 13 photos to take. Ready when you are.\nCUSTOMER\nI'm ready, let's start.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 17.322,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 0/13\nPhotos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof surfaces to cover\n\nTake a clear photo of roof surfaces to cover. Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.\n\nWhy · Shows usable area, obstacles and condition for the panel layout.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nHi, it's Lena. Let's make sure the engineer gets everything on the first visit — there are 13 photos to take. Ready when you are.\nCUSTOMER\nI'm ready, let's start.\nLENA\nPlease take a clear photo of the roof surfaces from the ground or a window, and make sure the full roof faces are visible, including any dormers, skylights, and the chimney.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 22.678,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 0/13\nPhotos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof surfaces to cover\n\nTake a clear photo of roof surfaces to cover. Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.\n\nWhy · Shows usable area, obstacles and condition for the panel layout.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nHi, it's Lena. Let's make sure the engineer gets everything on the first visit — there are 13 photos to take. Ready when you are.\nCUSTOMER\nI'm ready, let's start.\nLENA\nPlease take a clear photo of the roof surfaces from the ground or a window, and make sure the full roof faces are visible, including any dormers, skylights, and the chimney.\nLENA\nGreat, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 23.061,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 0/13\nPhotos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof surfaces to cover\n\nTake a clear photo of roof surfaces to cover. Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.\n\nWhy · Shows usable area, obstacles and condition for the panel layout.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nHi, it's Lena. Let's make sure the engineer gets everything on the first visit — there are 13 photos to take. Ready when you are.\nCUSTOMER\nI'm ready, let's start.\nLENA\nPlease take a clear photo of the roof surfaces from the ground or a window, and make sure the full roof faces are visible, including any dormers, skylights, and the chimney.\nLENA\nGreat, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 23.827,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 0/13\nPhotos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof surfaces to cover\n\nTake a clear photo of roof surfaces to cover. Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.\n\nWhy · Shows usable area, obstacles and condition for the panel layout.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nHi, it's Lena. Let's make sure the engineer gets everything on the first visit — there are 13 photos to take. Ready when you are.\nCUSTOMER\nI'm ready, let's start.\nLENA\nPlease take a clear photo of the roof surfaces from the ground or a window, and make sure the full roof faces are visible, including any dormers, skylights, and the chimney.\nLENA\nGreat, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 32.599,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 0/13\nPhotos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof surfaces to cover\n\nTake a clear photo of roof surfaces to cover. Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.\n\nWhy · Shows usable area, obstacles and condition for the panel layout.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nHi, it's Lena. Let's make sure the engineer gets everything on the first visit — there are 13 photos to take. Ready when you are.\nCUSTOMER\nI'm ready, let's start.\nLENA\nPlease take a clear photo of the roof surfaces from the ground or a window, and make sure the full roof faces are visible, including any dormers, skylights, and the chimney.\nLENA\nGreat, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 34.48,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 0/13\nPhotos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof surfaces to cover\n\nTake a clear photo of roof surfaces to cover. Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.\n\nWhy · Shows usable area, obstacles and condition for the panel layout.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nI'm ready, let's start.\nLENA\nPlease take a clear photo of the roof surfaces from the ground or a window, and make sure the full roof faces are visible, including any dormers, skylights, and the chimney.\nLENA\nGreat, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney.\nCUSTOMER\nOkay, taking the photo now.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 37.355,
+    "kind": "customer_audio",
+    "file": "customer-001.mp3",
+    "text": "Okay, taking the photo now."
+  },
+  {
+    "t": 40.297,
+    "kind": "screen",
+    "text": "Lena\n\nMic paused\n\nEN\nDE\nPhotos 0/13\nPhotos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof surfaces to cover\n\nTake a clear photo of roof surfaces to cover. Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.\n\nWhy · Shows usable area, obstacles and condition for the panel layout.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nI'm ready, let's start.\nLENA\nPlease take a clear photo of the roof surfaces from the ground or a window, and make sure the full roof faces are visible, including any dormers, skylights, and the chimney.\nLENA\nGreat, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney.\nCUSTOMER\nOkay, taking the photo now.\n\nWorking on it… I'll continue as soon as the result is ready.\n\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 40.516,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_blurry.jpg",
+        "quality_issues": [
+          "blur"
+        ]
+      }
+    ]
+  },
+  {
+    "t": 40.686,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 0/13\n· 1 to retake\n! Photos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO · RETAKE\n\nRetake the photo\n\nThis photo is not usable. Hold the phone steady, avoid glare, and try again.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease take a clear photo of the roof surfaces from the ground or a window, and make sure the full roof faces are visible, including any dormers, skylights, and the chimney.\nLENA\nGreat, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nThanks, I’m waiting for the photo result.\nRetake photo\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 41.076,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 0/13\n· 1 to retake\n! Photos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO · RETAKE\n\nRetake the photo\n\nThis photo is not usable. Hold the phone steady, avoid glare, and try again.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease take a clear photo of the roof surfaces from the ground or a window, and make sure the full roof faces are visible, including any dormers, skylights, and the chimney.\nLENA\nGreat, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nThanks, I’m waiting for the photo result.\nRetake photo\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 42.626,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 0/13\n· 1 to retake\n! Photos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO · RETAKE\n\nRetake the photo\n\nThis photo is not usable. Hold the phone steady, avoid glare, and try again.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nGreat, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nThanks, I’m waiting for the photo result.\nLENA\nPlease try again with the phone held steady and avoid glare, so the roof faces are clear.\nRetake photo\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 47.924,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 0/13\n· 1 to retake\n! Photos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO · RETAKE\n\nRetake the photo\n\nThis photo is not usable. Hold the phone steady, avoid glare, and try again.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nGreat, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nThanks, I’m waiting for the photo result.\nLENA\nPlease try again with the phone held steady and avoid glare, so the roof faces are clear.\nRetake photo\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 49.823,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 0/13\n· 1 to retake\n! Photos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO · RETAKE\n\nRetake the photo\n\nThis photo is not usable. Hold the phone steady, avoid glare, and try again.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, taking the photo now.\nLENA\nThanks, I’m waiting for the photo result.\nLENA\nPlease try again with the phone held steady and avoid glare, so the roof faces are clear.\nCUSTOMER\nOkay, I'll take it again, better this time.\nRetake photo\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 52.246,
+    "kind": "customer_audio",
+    "file": "customer-002.mp3",
+    "text": "Okay, I'll take it again, better this time."
+  },
+  {
+    "t": 55.543,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 0/13\n· 1 to retake\n! Photos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO · RETAKE\n\nRetake the photo\n\nThis photo is not usable. Hold the phone steady, avoid glare, and try again.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nThanks, I’m waiting for the photo result.\nLENA\nPlease try again with the phone held steady and avoid glare, so the roof faces are clear.\nCUSTOMER\nOkay, I'll take it again, better this time.\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\nRetake photo\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 55.926,
+    "kind": "screen",
+    "text": "Lena\n\nMic paused\n\nEN\nDE\nPhotos 0/13\n· 1 to retake\n! Photos of the roof surfaces\nPhoto of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO · RETAKE\n\nRetake the photo\n\nThis photo is not usable. Hold the phone steady, avoid glare, and try again.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nThanks, I’m waiting for the photo result.\nLENA\nPlease try again with the phone held steady and avoid glare, so the roof faces are clear.\nCUSTOMER\nOkay, I'll take it again, better this time.\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\n\nWorking on it… I'll continue as soon as the result is ready.\n\nRetake photo\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 56.085,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_side.jpg",
+        "quality_issues": []
+      }
+    ]
+  },
+  {
+    "t": 56.299,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 1/13\nPhoto of a roof tile\n✓ Photos of the roof surfaces\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof tile\n\nTake a clear photo of roof tile. Close-up of one tile, sharp, from a window or a spare tile on the ground.\n\nWhy · The tile type decides the mounting hooks.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nThanks, I’m waiting for the photo result.\nLENA\nPlease try again with the phone held steady and avoid glare, so the roof faces are clear.\nCUSTOMER\nOkay, I'll take it again, better this time.\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 58.957,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 1/13\nPhoto of a roof tile\n✓ Photos of the roof surfaces\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof tile\n\nTake a clear photo of roof tile. Close-up of one tile, sharp, from a window or a spare tile on the ground.\n\nWhy · The tile type decides the mounting hooks.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease try again with the phone held steady and avoid glare, so the roof faces are clear.\nCUSTOMER\nOkay, I'll take it again, better this time.\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\nLENA\nPlease take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 65.809,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 1/13\nPhoto of a roof tile\n✓ Photos of the roof surfaces\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof tile\n\nTake a clear photo of roof tile. Close-up of one tile, sharp, from a window or a spare tile on the ground.\n\nWhy · The tile type decides the mounting hooks.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease try again with the phone held steady and avoid glare, so the roof faces are clear.\nCUSTOMER\nOkay, I'll take it again, better this time.\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\nLENA\nPlease take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 67.714,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 1/13\nPhoto of a roof tile\n✓ Photos of the roof surfaces\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof tile\n\nTake a clear photo of roof tile. Close-up of one tile, sharp, from a window or a spare tile on the ground.\n\nWhy · The tile type decides the mounting hooks.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, I'll take it again, better this time.\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\nLENA\nPlease take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground.\nCUSTOMER\nOkay, taking the photo now.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 70.093,
+    "kind": "customer_audio",
+    "file": "customer-003.mp3",
+    "text": "Okay, taking the photo now."
+  },
+  {
+    "t": 73.016,
+    "kind": "screen",
+    "text": "Lena\n\nMic paused\n\nEN\nDE\nPhotos 1/13\nPhoto of a roof tile\n✓ Photos of the roof surfaces\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nRoof tile\n\nTake a clear photo of roof tile. Close-up of one tile, sharp, from a window or a spare tile on the ground.\n\nWhy · The tile type decides the mounting hooks.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, I'll take it again, better this time.\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\nLENA\nPlease take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground.\nCUSTOMER\nOkay, taking the photo now.\n\nWorking on it… I'll continue as soon as the result is ready.\n\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 73.222,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_side.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_roof_tile.jpg",
+        "quality_issues": []
+      }
+    ]
+  },
+  {
+    "t": 73.393,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 2/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nQUESTION\n\nTile type\n\nWhat should we record for tile type? Not sure? Say \"I don't know\" and we'll follow up later.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, I'll take it again, better this time.\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\nLENA\nPlease take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground.\nCUSTOMER\nOkay, taking the photo now.\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 74.526,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 2/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nQUESTION\n\nTile type\n\nWhat should we record for tile type? Not sure? Say \"I don't know\" and we'll follow up later.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, I'll take it again, better this time.\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\nLENA\nPlease take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground.\nCUSTOMER\nOkay, taking the photo now.\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 74.999,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 2/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nQUESTION\n\nTile type\n\nWhat should we record for tile type? Not sure? Say \"I don't know\" and we'll follow up later.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\nLENA\nPlease take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease tell me the tile type, or say I do not know and we will follow up later.\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 79.926,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 2/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nQUESTION\n\nTile type\n\nWhat should we record for tile type? Not sure? Say \"I don't know\" and we'll follow up later.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nThanks, go ahead and take it now from the ground or a window, with the whole roof surface in view.\nLENA\nPlease take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease tell me the tile type, or say I do not know and we will follow up later.\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 81.454,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 2/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nQUESTION\n\nTile type\n\nWhat should we record for tile type? Not sure? Say \"I don't know\" and we'll follow up later.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease tell me the tile type, or say I do not know and we will follow up later.\nCUSTOMER\nBeaver tail\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 91.878,
+    "kind": "customer_audio",
+    "file": "customer-004.mp3",
+    "text": "Beaver tail"
+  },
+  {
+    "t": 93.253,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 2/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nOpen meter cabinet\n\nTake a clear photo of open meter cabinet. Whole cabinet with the door open, from about one metre, no flash glare. Don't remove covers — that's for the electrician.\n\nWhy · Decides whether PV can be connected or the cabinet must be replaced.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease tell me the tile type, or say I do not know and we will follow up later.\nCUSTOMER\nBeaver tail\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 95.172,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 2/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nOpen meter cabinet\n\nTake a clear photo of open meter cabinet. Whole cabinet with the door open, from about one metre, no flash glare. Don't remove covers — that's for the electrician.\n\nWhy · Decides whether PV can be connected or the cabinet must be replaced.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease tell me the tile type, or say I do not know and we will follow up later.\nCUSTOMER\nBeaver tail\nLENA\nPlease take the whole cabinet with the door open, from about one metre, and avoid flash glare.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 100.819,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 2/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nOpen meter cabinet\n\nTake a clear photo of open meter cabinet. Whole cabinet with the door open, from about one metre, no flash glare. Don't remove covers — that's for the electrician.\n\nWhy · Decides whether PV can be connected or the cabinet must be replaced.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease tell me the tile type, or say I do not know and we will follow up later.\nCUSTOMER\nBeaver tail\nLENA\nPlease take the whole cabinet with the door open, from about one metre, and avoid flash glare.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 102.692,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 2/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nOpen meter cabinet\n\nTake a clear photo of open meter cabinet. Whole cabinet with the door open, from about one metre, no flash glare. Don't remove covers — that's for the electrician.\n\nWhy · Decides whether PV can be connected or the cabinet must be replaced.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease tell me the tile type, or say I do not know and we will follow up later.\nCUSTOMER\nBeaver tail\nLENA\nPlease take the whole cabinet with the door open, from about one metre, and avoid flash glare.\nCUSTOMER\nOkay, taking the photo now.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 106.191,
+    "kind": "customer_audio",
+    "file": "customer-005.mp3",
+    "text": "Okay, taking the photo now."
+  },
+  {
+    "t": 109.182,
+    "kind": "screen",
+    "text": "Lena\n\nMic paused\n\nEN\nDE\nPhotos 2/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhotos of the meter cabinet\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nOpen meter cabinet\n\nTake a clear photo of open meter cabinet. Whole cabinet with the door open, from about one metre, no flash glare. Don't remove covers — that's for the electrician.\n\nWhy · Decides whether PV can be connected or the cabinet must be replaced.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease tell me the tile type, or say I do not know and we will follow up later.\nCUSTOMER\nBeaver tail\nLENA\nPlease take the whole cabinet with the door open, from about one metre, and avoid flash glare.\nCUSTOMER\nOkay, taking the photo now.\n\nWorking on it… I'll continue as soon as the result is ready.\n\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 109.494,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_side.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_roof_tile.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_cabinet_old_metal_no_rcd.jpg",
+        "quality_issues": []
+      }
+    ]
+  },
+  {
+    "t": 109.606,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 3/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nMeter 1.8.0 (readable meter number and reading)\n\nTake a clear photo of meter 1.8.0 (readable meter number and reading). Close-up of the meter: number and reading must be readable — hold steady, no flash.\n\nWhy · The meter number is needed for the grid registration.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease tell me the tile type, or say I do not know and we will follow up later.\nCUSTOMER\nBeaver tail\nLENA\nPlease take the whole cabinet with the door open, from about one metre, and avoid flash glare.\nCUSTOMER\nOkay, taking the photo now.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 111.552,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 3/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nMeter 1.8.0 (readable meter number and reading)\n\nTake a clear photo of meter 1.8.0 (readable meter number and reading). Close-up of the meter: number and reading must be readable — hold steady, no flash.\n\nWhy · The meter number is needed for the grid registration.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nBeaver tail\nLENA\nPlease take the whole cabinet with the door open, from about one metre, and avoid flash glare.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease take a close-up of the meter so the number and reading are both readable, and hold the phone steady with no flash.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 118.857,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 3/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nMeter 1.8.0 (readable meter number and reading)\n\nTake a clear photo of meter 1.8.0 (readable meter number and reading). Close-up of the meter: number and reading must be readable — hold steady, no flash.\n\nWhy · The meter number is needed for the grid registration.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nBeaver tail\nLENA\nPlease take the whole cabinet with the door open, from about one metre, and avoid flash glare.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease take a close-up of the meter so the number and reading are both readable, and hold the phone steady with no flash.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 120.746,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 3/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of meter 1.8.0\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nMeter 1.8.0 (readable meter number and reading)\n\nTake a clear photo of meter 1.8.0 (readable meter number and reading). Close-up of the meter: number and reading must be readable — hold steady, no flash.\n\nWhy · The meter number is needed for the grid registration.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease take the whole cabinet with the door open, from about one metre, and avoid flash glare.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease take a close-up of the meter so the number and reading are both readable, and hold the phone steady with no flash.\nCUSTOMER\nOkay, taking the photo now.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 123.037,
+    "kind": "customer_audio",
+    "file": "customer-006.mp3",
+    "text": "Okay, taking the photo now."
+  },
+  {
+    "t": 126.338,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_side.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_roof_tile.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_cabinet_old_metal_no_rcd.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_meter_digital_readable.jpg",
+        "quality_issues": []
+      }
+    ]
+  },
+  {
+    "t": 126.409,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 4/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\n✓ Photo of meter 1.8.0\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nMeter 2.8.0\n\nTake a clear photo of meter 2.8.0. Same as the first meter: number and reading readable.\n\nWhy · Second (feed-in) meter, if there is one.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease take the whole cabinet with the door open, from about one metre, and avoid flash glare.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease take a close-up of the meter so the number and reading are both readable, and hold the phone steady with no flash.\nCUSTOMER\nOkay, taking the photo now.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 126.799,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 4/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\n✓ Photo of meter 1.8.0\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nMeter 2.8.0\n\nTake a clear photo of meter 2.8.0. Same as the first meter: number and reading readable.\n\nWhy · Second (feed-in) meter, if there is one.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease take a close-up of the meter so the number and reading are both readable, and hold the phone steady with no flash.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease send the close-up of the meter number and reading now, with the phone held steady and no flash.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 128.354,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 4/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\n✓ Photo of meter 1.8.0\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nMeter 2.8.0\n\nTake a clear photo of meter 2.8.0. Same as the first meter: number and reading readable.\n\nWhy · Second (feed-in) meter, if there is one.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease take a close-up of the meter so the number and reading are both readable, and hold the phone steady with no flash.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease send the close-up of the meter number and reading now, with the phone held steady and no flash.\nLENA\nPlease take the close-up of the meter number and reading now, with the phone held steady and no flash.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 134.121,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 4/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\n✓ Photo of meter 1.8.0\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nMeter 2.8.0\n\nTake a clear photo of meter 2.8.0. Same as the first meter: number and reading readable.\n\nWhy · Second (feed-in) meter, if there is one.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease take a close-up of the meter so the number and reading are both readable, and hold the phone steady with no flash.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease send the close-up of the meter number and reading now, with the phone held steady and no flash.\nLENA\nPlease take the close-up of the meter number and reading now, with the phone held steady and no flash.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 136.028,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 4/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\n✓ Photo of meter 1.8.0\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nMeter 2.8.0\n\nTake a clear photo of meter 2.8.0. Same as the first meter: number and reading readable.\n\nWhy · Second (feed-in) meter, if there is one.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease send the close-up of the meter number and reading now, with the phone held steady and no flash.\nLENA\nPlease take the close-up of the meter number and reading now, with the phone held steady and no flash.\nCUSTOMER\nOkay, taking the photo now.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 138.454,
+    "kind": "customer_audio",
+    "file": "customer-007.mp3",
+    "text": "Okay, taking the photo now."
+  },
+  {
+    "t": 141.555,
+    "kind": "screen",
+    "text": "Lena\n\nMic paused\n\nEN\nDE\nPhotos 4/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of meter 2.8.0\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\n✓ Photo of meter 1.8.0\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nMeter 2.8.0\n\nTake a clear photo of meter 2.8.0. Same as the first meter: number and reading readable.\n\nWhy · Second (feed-in) meter, if there is one.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease send the close-up of the meter number and reading now, with the phone held steady and no flash.\nLENA\nPlease take the close-up of the meter number and reading now, with the phone held steady and no flash.\nCUSTOMER\nOkay, taking the photo now.\n\nWorking on it… I'll continue as soon as the result is ready.\n\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 141.965,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_side.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_roof_tile.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_cabinet_old_metal_no_rcd.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_meter_digital_readable.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_meter_feed_in_2_8_0.jpg",
+        "quality_issues": []
+      }
+    ]
+  },
+  {
+    "t": 142.047,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 5/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\n✓ Photo of meter 1.8.0\n✓ Photo of meter 2.8.0\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nService connection box\n\nTake a clear photo of service connection box. The house connection box with its label. If it's sealed or behind a cover, don't open it — flag it for the electrician.\n\nWhy · Main fuse size limits the PV and heat pump.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease send the close-up of the meter number and reading now, with the phone held steady and no flash.\nLENA\nPlease take the close-up of the meter number and reading now, with the phone held steady and no flash.\nCUSTOMER\nOkay, taking the photo now.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 143.673,
+    "kind": "screen",
+    "text": "Lena\n\nSpeaking…\n\nEN\nDE\nPhotos 5/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\n✓ Photo of meter 1.8.0\n✓ Photo of meter 2.8.0\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nService connection box\n\nTake a clear photo of service connection box. The house connection box with its label. If it's sealed or behind a cover, don't open it — flag it for the electrician.\n\nWhy · Main fuse size limits the PV and heat pump.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease send the close-up of the meter number and reading now, with the phone held steady and no flash.\nLENA\nPlease take the close-up of the meter number and reading now, with the phone held steady and no flash.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease take a clear photo of the house connection box and its label. If it is sealed or behind a cover, do not open it.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 151.711,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 5/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\n✓ Photo of meter 1.8.0\n✓ Photo of meter 2.8.0\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nService connection box\n\nTake a clear photo of service connection box. The house connection box with its label. If it's sealed or behind a cover, don't open it — flag it for the electrician.\n\nWhy · Main fuse size limits the PV and heat pump.\n\nDemo running: the app plays the customer — sample photos with one intentional retake.\n\nLENA\nPlease send the close-up of the meter number and reading now, with the phone held steady and no flash.\nLENA\nPlease take the close-up of the meter number and reading now, with the phone held steady and no flash.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease take a clear photo of the house connection box and its label. If it is sealed or behind a cover, do not open it.\nOpen camera\nFollow up later\nStop the demo"
+  },
+  {
+    "t": 153.637,
+    "kind": "screen",
+    "text": "Lena\n\nListening…\n\nEN\nDE\nPhotos 5/13\n✓ Photos of the roof surfaces\n✓ Photo of a roof tile\nPhoto of the service connection box\nPhoto or file of the power of attorney\n✓ Photos of the meter cabinet\n✓ Photo of meter 1.8.0\n✓ Photo of meter 2.8.0\nPhotos of the solar thermal system\nPhotos of the current heating system\nLocation of the new heat pump's indoor unit\nWall penetration, inside\nHeat pump location outdoors\nWall penetration, outside\n\nPHOTO\n\nService connection box\n\nTake a clear photo of service connection box. The house connection box with its label. If it's sealed or behind a cover, don't open it — flag it for the electrician.\n\nWhy · Main fuse size limits the PV and heat pump.\n\nLENA\nPlease take the close-up of the meter number and reading now, with the phone held steady and no flash.\nCUSTOMER\nOkay, taking the photo now.\nLENA\nPlease take a clear photo of the house connection box and its label. If it is sealed or behind a cover, do not open it.\nCUSTOMER\nThat was everything, thanks for your help. Goodbye!\n\nDemo finished: six sample captures. Remaining tasks stay open.\n\nOpen camera\nFollow up later\nDemo: good photo\nRecord Audio\nType a note\nSimulate a visit"
+  },
+  {
+    "t": 153.637,
+    "kind": "finished"
+  },
+  {
+    "t": 156.093,
+    "kind": "customer_audio",
+    "file": "customer-008.mp3",
+    "text": "That was everything, thanks for your help. Goodbye!"
+  }
+]

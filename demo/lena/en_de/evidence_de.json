@@ -1,0 +1,406 @@
+[
+  {
+    "t": 12.91,
+    "kind": "started"
+  },
+  {
+    "t": 12.993,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 0/13\nFotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos der Dachflächen\n\nBitte ein klares Foto aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nWarum · Zeigt Fläche, Hindernisse und Zustand für die Modulplanung.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nHallo, hier ist Lena. Sorgen wir dafür, dass der Planer beim ersten Besuch alles hat — es fehlen noch 13 Fotos. Sagen Sie Bescheid, wenn Sie bereit sind.\nKUNDE\nIch bin bereit, fangen wir an.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 14.145,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 0/13\nFotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos der Dachflächen\n\nBitte ein klares Foto aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nWarum · Zeigt Fläche, Hindernisse und Zustand für die Modulplanung.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nHallo, hier ist Lena. Sorgen wir dafür, dass der Planer beim ersten Besuch alles hat — es fehlen noch 13 Fotos. Sagen Sie Bescheid, wenn Sie bereit sind.\nKUNDE\nIch bin bereit, fangen wir an.\nLENA\nBitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 21.685,
+    "kind": "customer_audio",
+    "file": "customer-000.mp3",
+    "text": "Ich bin bereit, fangen wir an."
+  },
+  {
+    "t": 23.832,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 0/13\nFotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos der Dachflächen\n\nBitte ein klares Foto aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nWarum · Zeigt Fläche, Hindernisse und Zustand für die Modulplanung.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nHallo, hier ist Lena. Sorgen wir dafür, dass der Planer beim ersten Besuch alles hat — es fehlen noch 13 Fotos. Sagen Sie Bescheid, wenn Sie bereit sind.\nKUNDE\nIch bin bereit, fangen wir an.\nLENA\nBitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 24.581,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 0/13\nFotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos der Dachflächen\n\nBitte ein klares Foto aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nWarum · Zeigt Fläche, Hindernisse und Zustand für die Modulplanung.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nHallo, hier ist Lena. Sorgen wir dafür, dass der Planer beim ersten Besuch alles hat — es fehlen noch 13 Fotos. Sagen Sie Bescheid, wenn Sie bereit sind.\nKUNDE\nIch bin bereit, fangen wir an.\nLENA\nBitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 25.926,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 0/13\nFotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos der Dachflächen\n\nBitte ein klares Foto aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nWarum · Zeigt Fläche, Hindernisse und Zustand für die Modulplanung.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nHallo, hier ist Lena. Sorgen wir dafür, dass der Planer beim ersten Besuch alles hat — es fehlen noch 13 Fotos. Sagen Sie Bescheid, wenn Sie bereit sind.\nKUNDE\nIch bin bereit, fangen wir an.\nLENA\nBitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGern, bitte machen Sie jetzt das nächste klare Foto von der Dachfläche vom Boden oder aus dem Fenster, mit Gauben, Fenstern und Kamin im Bild.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 33.861,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 0/13\nFotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos der Dachflächen\n\nBitte ein klares Foto aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nWarum · Zeigt Fläche, Hindernisse und Zustand für die Modulplanung.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nHallo, hier ist Lena. Sorgen wir dafür, dass der Planer beim ersten Besuch alles hat — es fehlen noch 13 Fotos. Sagen Sie Bescheid, wenn Sie bereit sind.\nKUNDE\nIch bin bereit, fangen wir an.\nLENA\nBitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGern, bitte machen Sie jetzt das nächste klare Foto von der Dachfläche vom Boden oder aus dem Fenster, mit Gauben, Fenstern und Kamin im Bild.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 35.57,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 0/13\nFotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos der Dachflächen\n\nBitte ein klares Foto aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nWarum · Zeigt Fläche, Hindernisse und Zustand für die Modulplanung.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nIch bin bereit, fangen wir an.\nLENA\nBitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGern, bitte machen Sie jetzt das nächste klare Foto von der Dachfläche vom Boden oder aus dem Fenster, mit Gauben, Fenstern und Kamin im Bild.\nKUNDE\nOkay, ich mache das Foto jetzt.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 41.327,
+    "kind": "customer_audio",
+    "file": "customer-001.mp3",
+    "text": "Okay, ich mache das Foto jetzt."
+  },
+  {
+    "t": 44.44,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 0/13\nFotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos der Dachflächen\n\nBitte ein klares Foto aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nWarum · Zeigt Fläche, Hindernisse und Zustand für die Modulplanung.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nIch bin bereit, fangen wir an.\nLENA\nBitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGern, bitte machen Sie jetzt das nächste klare Foto von der Dachfläche vom Boden oder aus dem Fenster, mit Gauben, Fenstern und Kamin im Bild.\nKUNDE\nOkay, ich mache das Foto jetzt.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 44.833,
+    "kind": "screen",
+    "text": "Lena\n\nMikro pausiert\n\nEN\nDE\nFotos 0/13\nFotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos der Dachflächen\n\nBitte ein klares Foto aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nWarum · Zeigt Fläche, Hindernisse und Zustand für die Modulplanung.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nIch bin bereit, fangen wir an.\nLENA\nBitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGern, bitte machen Sie jetzt das nächste klare Foto von der Dachfläche vom Boden oder aus dem Fenster, mit Gauben, Fenstern und Kamin im Bild.\nKUNDE\nOkay, ich mache das Foto jetzt.\n\nWird bearbeitet… ich mache weiter, sobald das Ergebnis da ist.\n\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 45.057,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_blurry.jpg",
+        "quality_issues": [
+          "blur"
+        ]
+      }
+    ]
+  },
+  {
+    "t": 45.342,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 0/13\n· 1 neu aufnehmen\n! Fotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO · NEU AUFNEHMEN\n\nFotos der Dachflächen\n\nes ist unscharf. Bitte erneut aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGern, bitte machen Sie jetzt das nächste klare Foto von der Dachfläche vom Boden oder aus dem Fenster, mit Gauben, Fenstern und Kamin im Bild.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nPerfekt, bitte jetzt aufnehmen und kurz warten, bis das nächste Bild verarbeitet ist.\nNeu aufnehmen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 45.742,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 0/13\n· 1 neu aufnehmen\n! Fotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO · NEU AUFNEHMEN\n\nFotos der Dachflächen\n\nes ist unscharf. Bitte erneut aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie ein klares Foto der Dachflächen vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen. Bitte achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGern, bitte machen Sie jetzt das nächste klare Foto von der Dachfläche vom Boden oder aus dem Fenster, mit Gauben, Fenstern und Kamin im Bild.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nPerfekt, bitte jetzt aufnehmen und kurz warten, bis das nächste Bild verarbeitet ist.\nNeu aufnehmen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 48.9,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 0/13\n· 1 neu aufnehmen\n! Fotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO · NEU AUFNEHMEN\n\nFotos der Dachflächen\n\nes ist unscharf. Bitte erneut aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nGern, bitte machen Sie jetzt das nächste klare Foto von der Dachfläche vom Boden oder aus dem Fenster, mit Gauben, Fenstern und Kamin im Bild.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nPerfekt, bitte jetzt aufnehmen und kurz warten, bis das nächste Bild verarbeitet ist.\nKUNDE\nOkay, ich mache es noch einmal, diesmal besser.\nNeu aufnehmen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 49.281,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 0/13\n· 1 neu aufnehmen\n! Fotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO · NEU AUFNEHMEN\n\nFotos der Dachflächen\n\nes ist unscharf. Bitte erneut aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nPerfekt, bitte jetzt aufnehmen und kurz warten, bis das nächste Bild verarbeitet ist.\nKUNDE\nOkay, ich mache es noch einmal, diesmal besser.\nLENA\nBitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nNeu aufnehmen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 52.652,
+    "kind": "customer_audio",
+    "file": "customer-002.mp3",
+    "text": "Okay, ich mache es noch einmal, diesmal besser."
+  },
+  {
+    "t": 55.988,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 0/13\n· 1 neu aufnehmen\n! Fotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO · NEU AUFNEHMEN\n\nFotos der Dachflächen\n\nes ist unscharf. Bitte erneut aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nPerfekt, bitte jetzt aufnehmen und kurz warten, bis das nächste Bild verarbeitet ist.\nKUNDE\nOkay, ich mache es noch einmal, diesmal besser.\nLENA\nBitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nNeu aufnehmen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 56.447,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 0/13\n· 1 neu aufnehmen\n! Fotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO · NEU AUFNEHMEN\n\nFotos der Dachflächen\n\nes ist unscharf. Bitte erneut aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nPerfekt, bitte jetzt aufnehmen und kurz warten, bis das nächste Bild verarbeitet ist.\nKUNDE\nOkay, ich mache es noch einmal, diesmal besser.\nLENA\nBitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind.\nNeu aufnehmen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 56.848,
+    "kind": "screen",
+    "text": "Lena\n\nMikro pausiert\n\nEN\nDE\nFotos 0/13\n· 1 neu aufnehmen\n! Fotos der Dachflächen\nFoto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO · NEU AUFNEHMEN\n\nFotos der Dachflächen\n\nes ist unscharf. Bitte erneut aufnehmen. Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nPerfekt, bitte jetzt aufnehmen und kurz warten, bis das nächste Bild verarbeitet ist.\nKUNDE\nOkay, ich mache es noch einmal, diesmal besser.\nLENA\nBitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind.\n\nWird bearbeitet… ich mache weiter, sobald das Ergebnis da ist.\n\nNeu aufnehmen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 57.15,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_side.jpg",
+        "quality_issues": []
+      }
+    ]
+  },
+  {
+    "t": 57.339,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 1/13\nFoto eines Dachziegels\n✓ Fotos der Dachflächen\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto eines Dachziegels\n\nBitte ein klares Foto aufnehmen. Nahaufnahme eines Ziegels, scharf — vom Fenster aus oder ein Ersatzziegel am Boden.\n\nWarum · Der Ziegeltyp bestimmt die Dachhaken.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nPerfekt, bitte jetzt aufnehmen und kurz warten, bis das nächste Bild verarbeitet ist.\nKUNDE\nOkay, ich mache es noch einmal, diesmal besser.\nLENA\nBitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 57.726,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 1/13\nFoto eines Dachziegels\n✓ Fotos der Dachflächen\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto eines Dachziegels\n\nBitte ein klares Foto aufnehmen. Nahaufnahme eines Ziegels, scharf — vom Fenster aus oder ein Ersatzziegel am Boden.\n\nWarum · Der Ziegeltyp bestimmt die Dachhaken.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nPerfekt, bitte jetzt aufnehmen und kurz warten, bis das nächste Bild verarbeitet ist.\nKUNDE\nOkay, ich mache es noch einmal, diesmal besser.\nLENA\nBitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 60.851,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 1/13\nFoto eines Dachziegels\n✓ Fotos der Dachflächen\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto eines Dachziegels\n\nBitte ein klares Foto aufnehmen. Nahaufnahme eines Ziegels, scharf — vom Fenster aus oder ein Ersatzziegel am Boden.\n\nWarum · Der Ziegeltyp bestimmt die Dachhaken.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nOkay, ich mache es noch einmal, diesmal besser.\nLENA\nBitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind.\nKUNDE\nOkay, ich mache das Foto jetzt.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 62.015,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 1/13\nFoto eines Dachziegels\n✓ Fotos der Dachflächen\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto eines Dachziegels\n\nBitte ein klares Foto aufnehmen. Nahaufnahme eines Ziegels, scharf — vom Fenster aus oder ein Ersatzziegel am Boden.\n\nWarum · Der Ziegeltyp bestimmt die Dachhaken.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 63.551,
+    "kind": "customer_audio",
+    "file": "customer-003.mp3",
+    "text": "Okay, ich mache das Foto jetzt."
+  },
+  {
+    "t": 65.85,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 1/13\nFoto eines Dachziegels\n✓ Fotos der Dachflächen\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto eines Dachziegels\n\nBitte ein klares Foto aufnehmen. Nahaufnahme eines Ziegels, scharf — vom Fenster aus oder ein Ersatzziegel am Boden.\n\nWarum · Der Ziegeltyp bestimmt die Dachhaken.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 66.718,
+    "kind": "screen",
+    "text": "Lena\n\nMikro pausiert\n\nEN\nDE\nFotos 1/13\nFoto eines Dachziegels\n✓ Fotos der Dachflächen\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto eines Dachziegels\n\nBitte ein klares Foto aufnehmen. Nahaufnahme eines Ziegels, scharf — vom Fenster aus oder ein Ersatzziegel am Boden.\n\nWarum · Der Ziegeltyp bestimmt die Dachhaken.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte nehmen Sie das Foto der Dachflächen noch einmal auf, weil es unscharf ist. Bitte fotografieren Sie wieder vom Boden oder aus dem Fenster, ohne aufs Dach zu steigen, und achten Sie darauf, dass Gauben, Fenster und der Kamin mit drauf sind.\nLENA\nGut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden.\n\nWird bearbeitet… ich mache weiter, sobald das Ergebnis da ist.\n\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 66.949,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_side.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_roof_tile.jpg",
+        "quality_issues": []
+      }
+    ]
+  },
+  {
+    "t": 67.095,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFRAGE\n\nZiegeltyp\n\nZiegeltyp: Was sollen wir festhalten? Wenn Sie es nicht wissen, klären wir es später.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nGut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte machen Sie das Foto jetzt, am besten als scharfe Nahaufnahme eines Dachziegels vom Fenster aus oder von einem Ersatzziegel am Boden.\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 67.462,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFRAGE\n\nZiegeltyp\n\nZiegeltyp: Was sollen wir festhalten? Wenn Sie es nicht wissen, klären wir es später.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nGut, bitte jetzt noch einmal klar und ruhig fotografieren, am besten vom Boden oder aus dem Fenster, damit die Dachflächen, Gauben, Fenster und der Kamin gut zu sehen sind.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte machen Sie das Foto jetzt, am besten als scharfe Nahaufnahme eines Dachziegels vom Fenster aus oder von einem Ersatzziegel am Boden.\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 67.834,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFRAGE\n\nZiegeltyp\n\nZiegeltyp: Was sollen wir festhalten? Wenn Sie es nicht wissen, klären wir es später.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte machen Sie das Foto jetzt, am besten als scharfe Nahaufnahme eines Dachziegels vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte nennen Sie den Ziegeltyp, falls Sie ihn kennen. Wenn Sie es nicht wissen, sagen Sie einfach, dass wir das später klären.\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 75.037,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFRAGE\n\nZiegeltyp\n\nZiegeltyp: Was sollen wir festhalten? Wenn Sie es nicht wissen, klären wir es später.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte machen Sie das Foto jetzt, am besten als scharfe Nahaufnahme eines Dachziegels vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte nennen Sie den Ziegeltyp, falls Sie ihn kennen. Wenn Sie es nicht wissen, sagen Sie einfach, dass wir das später klären.\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 76.546,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFRAGE\n\nZiegeltyp\n\nZiegeltyp: Was sollen wir festhalten? Wenn Sie es nicht wissen, klären wir es später.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte machen Sie das Foto jetzt, am besten als scharfe Nahaufnahme eines Dachziegels vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte nennen Sie den Ziegeltyp, falls Sie ihn kennen. Wenn Sie es nicht wissen, sagen Sie einfach, dass wir das später klären.\nKUNDE\nBiberschwanz\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 78.432,
+    "kind": "customer_audio",
+    "file": "customer-004.mp3",
+    "text": "Biberschwanz"
+  },
+  {
+    "t": 79.707,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotoaufgabe\n\nBitte ein klares Foto aufnehmen.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte machen Sie das Foto jetzt, am besten als scharfe Nahaufnahme eines Dachziegels vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte nennen Sie den Ziegeltyp, falls Sie ihn kennen. Wenn Sie es nicht wissen, sagen Sie einfach, dass wir das später klären.\nKUNDE\nBiberschwanz\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 80.081,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos des Zählerschranks\n\nBitte ein klares Foto aufnehmen. Ganzer Schrank mit offener Tür, ca. ein Meter Abstand, ohne Blitz-Reflexion. Keine Abdeckungen abnehmen — das macht der Elektriker.\n\nWarum · Entscheidet, ob PV angeschlossen werden kann oder der Schrank ersetzt werden muss.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie ein klares Nahfoto eines Dachziegels, scharf und gut erkennbar. Am besten vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte machen Sie das Foto jetzt, am besten als scharfe Nahaufnahme eines Dachziegels vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte nennen Sie den Ziegeltyp, falls Sie ihn kennen. Wenn Sie es nicht wissen, sagen Sie einfach, dass wir das später klären.\nKUNDE\nBiberschwanz\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 81.219,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos des Zählerschranks\n\nBitte ein klares Foto aufnehmen. Ganzer Schrank mit offener Tür, ca. ein Meter Abstand, ohne Blitz-Reflexion. Keine Abdeckungen abnehmen — das macht der Elektriker.\n\nWarum · Entscheidet, ob PV angeschlossen werden kann oder der Schrank ersetzt werden muss.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie das Foto jetzt, am besten als scharfe Nahaufnahme eines Dachziegels vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte nennen Sie den Ziegeltyp, falls Sie ihn kennen. Wenn Sie es nicht wissen, sagen Sie einfach, dass wir das später klären.\nKUNDE\nBiberschwanz\nLENA\nBitte machen Sie ein klares Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 91.718,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos des Zählerschranks\n\nBitte ein klares Foto aufnehmen. Ganzer Schrank mit offener Tür, ca. ein Meter Abstand, ohne Blitz-Reflexion. Keine Abdeckungen abnehmen — das macht der Elektriker.\n\nWarum · Entscheidet, ob PV angeschlossen werden kann oder der Schrank ersetzt werden muss.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie das Foto jetzt, am besten als scharfe Nahaufnahme eines Dachziegels vom Fenster aus oder von einem Ersatzziegel am Boden.\nLENA\nBitte nennen Sie den Ziegeltyp, falls Sie ihn kennen. Wenn Sie es nicht wissen, sagen Sie einfach, dass wir das später klären.\nKUNDE\nBiberschwanz\nLENA\nBitte machen Sie ein klares Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 93.589,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotos des Zählerschranks\n\nBitte ein klares Foto aufnehmen. Ganzer Schrank mit offener Tür, ca. ein Meter Abstand, ohne Blitz-Reflexion. Keine Abdeckungen abnehmen — das macht der Elektriker.\n\nWarum · Entscheidet, ob PV angeschlossen werden kann oder der Schrank ersetzt werden muss.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte nennen Sie den Ziegeltyp, falls Sie ihn kennen. Wenn Sie es nicht wissen, sagen Sie einfach, dass wir das später klären.\nKUNDE\nBiberschwanz\nLENA\nBitte machen Sie ein klares Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nKUNDE\nOkay, ich mache das Foto jetzt.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 95.154,
+    "kind": "customer_audio",
+    "file": "customer-005.mp3",
+    "text": "Okay, ich mache das Foto jetzt."
+  },
+  {
+    "t": 98.493,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_side.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_roof_tile.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_cabinet_old_metal_no_rcd.jpg",
+        "quality_issues": []
+      }
+    ]
+  },
+  {
+    "t": 98.541,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 2/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFotos des Zählerschranks\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotoaufgabe\n\nBitte ein klares Foto aufnehmen.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nBiberschwanz\nLENA\nBitte machen Sie ein klares Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 98.911,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 3/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto Zähler 1.8.0 (Zählernummer und Stand lesbar)\n\nBitte ein klares Foto aufnehmen. Nahaufnahme des Zählers: Nummer und Stand lesbar — ruhig halten, kein Blitz.\n\nWarum · Die Zählernummer braucht der Netzbetreiber.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nBiberschwanz\nLENA\nBitte machen Sie ein klares Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 100.038,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 3/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto Zähler 1.8.0 (Zählernummer und Stand lesbar)\n\nBitte ein klares Foto aufnehmen. Nahaufnahme des Zählers: Nummer und Stand lesbar — ruhig halten, kein Blitz.\n\nWarum · Die Zählernummer braucht der Netzbetreiber.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie ein klares Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nLENA\nBitte machen Sie jetzt eine Nahaufnahme des Zählers, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 109.018,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 3/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto Zähler 1.8.0 (Zählernummer und Stand lesbar)\n\nBitte ein klares Foto aufnehmen. Nahaufnahme des Zählers: Nummer und Stand lesbar — ruhig halten, kein Blitz.\n\nWarum · Die Zählernummer braucht der Netzbetreiber.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie ein klares Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nLENA\nBitte machen Sie jetzt eine Nahaufnahme des Zählers, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 110.885,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 3/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto Zähler 1.8.0 (Zählernummer und Stand lesbar)\n\nBitte ein klares Foto aufnehmen. Nahaufnahme des Zählers: Nummer und Stand lesbar — ruhig halten, kein Blitz.\n\nWarum · Die Zählernummer braucht der Netzbetreiber.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nLENA\nBitte machen Sie jetzt eine Nahaufnahme des Zählers, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nKUNDE\nOkay, ich mache das Foto jetzt.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 112.486,
+    "kind": "customer_audio",
+    "file": "customer-006.mp3",
+    "text": "Okay, ich mache das Foto jetzt."
+  },
+  {
+    "t": 115.786,
+    "kind": "screen",
+    "text": "Lena\n\nMikro pausiert\n\nEN\nDE\nFotos 3/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto Zähler 1.8.0 (Zählernummer und Stand lesbar)\n\nBitte ein klares Foto aufnehmen. Nahaufnahme des Zählers: Nummer und Stand lesbar — ruhig halten, kein Blitz.\n\nWarum · Die Zählernummer braucht der Netzbetreiber.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nLENA\nBitte machen Sie jetzt eine Nahaufnahme des Zählers, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nKUNDE\nOkay, ich mache das Foto jetzt.\n\nWird bearbeitet… ich mache weiter, sobald das Ergebnis da ist.\n\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 116.292,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_side.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_roof_tile.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_cabinet_old_metal_no_rcd.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_meter_digital_readable.jpg",
+        "quality_issues": []
+      }
+    ]
+  },
+  {
+    "t": 116.37,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 3/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 1.8.0\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotoaufgabe\n\nBitte ein klares Foto aufnehmen.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie jetzt das Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nLENA\nBitte machen Sie jetzt eine Nahaufnahme des Zählers, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie die Nahaufnahme des Zählers jetzt noch einmal, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 116.762,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 4/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\n✓ Foto Zähler 1.8.0\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto Zähler 2.8.0 (Zählernummer und Stand lesbar)\n\nBitte ein klares Foto aufnehmen. Wie beim ersten Zähler: Nummer und Stand lesbar.\n\nWarum · Zweiter (Einspeise-)Zähler, falls vorhanden.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie jetzt das Foto des Zählerschranks mit offener Tür, aus etwa einem Meter Abstand und ohne Blitzreflexion. Bitte keine Abdeckungen abnehmen.\nLENA\nBitte machen Sie jetzt eine Nahaufnahme des Zählers, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie die Nahaufnahme des Zählers jetzt noch einmal, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 117.898,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 4/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\n✓ Foto Zähler 1.8.0\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto Zähler 2.8.0 (Zählernummer und Stand lesbar)\n\nBitte ein klares Foto aufnehmen. Wie beim ersten Zähler: Nummer und Stand lesbar.\n\nWarum · Zweiter (Einspeise-)Zähler, falls vorhanden.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie jetzt eine Nahaufnahme des Zählers, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie die Nahaufnahme des Zählers jetzt noch einmal, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nLENA\nBitte machen Sie jetzt auch vom zweiten Zähler eine klare Nahaufnahme, damit Zählernummer und Stand lesbar sind. Bitte wie beim ersten Zähler ruhig halten.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 127.807,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 4/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\n✓ Foto Zähler 1.8.0\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto Zähler 2.8.0 (Zählernummer und Stand lesbar)\n\nBitte ein klares Foto aufnehmen. Wie beim ersten Zähler: Nummer und Stand lesbar.\n\nWarum · Zweiter (Einspeise-)Zähler, falls vorhanden.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie jetzt eine Nahaufnahme des Zählers, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie die Nahaufnahme des Zählers jetzt noch einmal, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nLENA\nBitte machen Sie jetzt auch vom zweiten Zähler eine klare Nahaufnahme, damit Zählernummer und Stand lesbar sind. Bitte wie beim ersten Zähler ruhig halten.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 129.677,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 4/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\n✓ Foto Zähler 1.8.0\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto Zähler 2.8.0 (Zählernummer und Stand lesbar)\n\nBitte ein klares Foto aufnehmen. Wie beim ersten Zähler: Nummer und Stand lesbar.\n\nWarum · Zweiter (Einspeise-)Zähler, falls vorhanden.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie die Nahaufnahme des Zählers jetzt noch einmal, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nLENA\nBitte machen Sie jetzt auch vom zweiten Zähler eine klare Nahaufnahme, damit Zählernummer und Stand lesbar sind. Bitte wie beim ersten Zähler ruhig halten.\nKUNDE\nOkay, ich mache das Foto jetzt.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 131.255,
+    "kind": "customer_audio",
+    "file": "customer-007.mp3",
+    "text": "Okay, ich mache das Foto jetzt."
+  },
+  {
+    "t": 134.708,
+    "kind": "ingest",
+    "photos": [
+      {
+        "file": "syn_roof_side.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_roof_tile.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_cabinet_old_metal_no_rcd.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_meter_digital_readable.jpg",
+        "quality_issues": []
+      },
+      {
+        "file": "syn_meter_feed_in_2_8_0.jpg",
+        "quality_issues": []
+      }
+    ]
+  },
+  {
+    "t": 134.76,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 4/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto Zähler 2.8.0\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\n✓ Foto Zähler 1.8.0\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFotoaufgabe\n\nBitte ein klares Foto aufnehmen.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie die Nahaufnahme des Zählers jetzt noch einmal, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nLENA\nBitte machen Sie jetzt auch vom zweiten Zähler eine klare Nahaufnahme, damit Zählernummer und Stand lesbar sind. Bitte wie beim ersten Zähler ruhig halten.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto vom zweiten Zähler, damit Zählernummer und Stand gut lesbar sind.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 135.134,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 5/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\n✓ Foto Zähler 1.8.0\n✓ Foto Zähler 2.8.0\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto des Hausanschlusskastens\n\nBitte ein klares Foto aufnehmen. Hausanschlusskasten mit Beschriftung. Verplombt oder abgedeckt: nicht öffnen — für den Elektriker vermerken.\n\nWarum · Die Hauptsicherung begrenzt PV und Wärmepumpe.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie die Nahaufnahme des Zählers jetzt noch einmal, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nLENA\nBitte machen Sie jetzt auch vom zweiten Zähler eine klare Nahaufnahme, damit Zählernummer und Stand lesbar sind. Bitte wie beim ersten Zähler ruhig halten.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto vom zweiten Zähler, damit Zählernummer und Stand gut lesbar sind.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 136.263,
+    "kind": "screen",
+    "text": "Lena\n\nSpricht…\n\nEN\nDE\nFotos 5/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\n✓ Foto Zähler 1.8.0\n✓ Foto Zähler 2.8.0\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto des Hausanschlusskastens\n\nBitte ein klares Foto aufnehmen. Hausanschlusskasten mit Beschriftung. Verplombt oder abgedeckt: nicht öffnen — für den Elektriker vermerken.\n\nWarum · Die Hauptsicherung begrenzt PV und Wärmepumpe.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie die Nahaufnahme des Zählers jetzt noch einmal, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nLENA\nBitte machen Sie jetzt auch vom zweiten Zähler eine klare Nahaufnahme, damit Zählernummer und Stand lesbar sind. Bitte wie beim ersten Zähler ruhig halten.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto vom zweiten Zähler, damit Zählernummer und Stand gut lesbar sind.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 142.625,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 5/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\n✓ Foto Zähler 1.8.0\n✓ Foto Zähler 2.8.0\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto des Hausanschlusskastens\n\nBitte ein klares Foto aufnehmen. Hausanschlusskasten mit Beschriftung. Verplombt oder abgedeckt: nicht öffnen — für den Elektriker vermerken.\n\nWarum · Die Hauptsicherung begrenzt PV und Wärmepumpe.\n\nDemo läuft: die App spielt den Kunden – Beispielfotos mit einer absichtlichen Neuaufnahme.\n\nLENA\nBitte machen Sie die Nahaufnahme des Zählers jetzt noch einmal, damit Zählernummer und Stand gut lesbar sind. Bitte ruhig halten und keinen Blitz verwenden.\nLENA\nBitte machen Sie jetzt auch vom zweiten Zähler eine klare Nahaufnahme, damit Zählernummer und Stand lesbar sind. Bitte wie beim ersten Zähler ruhig halten.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto vom zweiten Zähler, damit Zählernummer und Stand gut lesbar sind.\nKamera öffnen\nSpäter klären\nDemo stoppen"
+  },
+  {
+    "t": 144.495,
+    "kind": "screen",
+    "text": "Lena\n\nHört zu…\n\nEN\nDE\nFotos 5/13\n✓ Fotos der Dachflächen\n✓ Foto eines Dachziegels\nFoto des Hausanschlusskastens\nFoto der Vollmacht\n✓ Fotos des Zählerschranks\n✓ Foto Zähler 1.8.0\n✓ Foto Zähler 2.8.0\nFotos der Solarthermie\nFotos der aktuellen Heizung\nPlatz für die Inneneinheit\nWanddurchbruch innen\nAufstellort Wärmepumpe (außen)\nWanddurchbruch außen\n\nFOTO\n\nFoto des Hausanschlusskastens\n\nBitte ein klares Foto aufnehmen. Hausanschlusskasten mit Beschriftung. Verplombt oder abgedeckt: nicht öffnen — für den Elektriker vermerken.\n\nWarum · Die Hauptsicherung begrenzt PV und Wärmepumpe.\n\nLENA\nBitte machen Sie jetzt auch vom zweiten Zähler eine klare Nahaufnahme, damit Zählernummer und Stand lesbar sind. Bitte wie beim ersten Zähler ruhig halten.\nKUNDE\nOkay, ich mache das Foto jetzt.\nLENA\nBitte machen Sie jetzt das Foto vom zweiten Zähler, damit Zählernummer und Stand gut lesbar sind.\nKUNDE\nDas war alles, danke für die Hilfe. Auf Wiederhören!\n\nDemo fertig: sechs Beispielaufnahmen. Weitere Aufgaben bleiben offen.\n\nKamera öffnen\nSpäter klären\nDemo: gutes Foto\nTon aufnehmen\nNotiz tippen\nBesuch simulieren"
+  },
+  {
+    "t": 144.495,
+    "kind": "finished"
+  },
+  {
+    "t": 147.036,
+    "kind": "customer_audio",
+    "file": "customer-008.mp3",
+    "text": "Das war alles, danke für die Hilfe. Auf Wiederhören!"
+  }
+]

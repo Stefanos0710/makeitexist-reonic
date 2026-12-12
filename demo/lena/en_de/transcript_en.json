@@ -1,0 +1,117 @@
+[
+  {
+    "t": 11.598,
+    "speaker": "Lena",
+    "text": "Hi, it's Lena. Let's make sure the engineer gets everything on the first visit — there are 13 photos to take. Ready when you are."
+  },
+  {
+    "t": 16.479,
+    "speaker": "Customer",
+    "text": "I'm ready, let's start."
+  },
+  {
+    "t": 17.168,
+    "speaker": "Lena",
+    "text": "Please take a clear photo of the roof surfaces from the ground or a window, and make sure the full roof faces are visible, including any dormers, skylights, and the chimney."
+  },
+  {
+    "t": 22.614,
+    "speaker": "Lena",
+    "text": "Great, please capture the roof from the ground or a window, making sure each roof face is visible, including any dormers, skylights, and the chimney."
+  },
+  {
+    "t": 37.355,
+    "speaker": "Customer",
+    "text": "Okay, taking the photo now."
+  },
+  {
+    "t": 40.336,
+    "speaker": "Lena",
+    "text": "Thanks, I’m waiting for the photo result."
+  },
+  {
+    "t": 42.243,
+    "speaker": "Lena",
+    "text": "Please try again with the phone held steady and avoid glare, so the roof faces are clear."
+  },
+  {
+    "t": 52.246,
+    "speaker": "Customer",
+    "text": "Okay, I'll take it again, better this time."
+  },
+  {
+    "t": 55.465,
+    "speaker": "Lena",
+    "text": "Thanks, go ahead and take it now from the ground or a window, with the whole roof surface in view."
+  },
+  {
+    "t": 58.691,
+    "speaker": "Lena",
+    "text": "Please take a close-up of one roof tile, sharp and clear, from a window or with a spare tile on the ground."
+  },
+  {
+    "t": 70.093,
+    "speaker": "Customer",
+    "text": "Okay, taking the photo now."
+  },
+  {
+    "t": 74.871,
+    "speaker": "Lena",
+    "text": "Please tell me the tile type, or say I do not know and we will follow up later."
+  },
+  {
+    "t": 91.878,
+    "speaker": "Customer",
+    "text": "Beaver tail"
+  },
+  {
+    "t": 94.818,
+    "speaker": "Lena",
+    "text": "Please take the whole cabinet with the door open, from about one metre, and avoid flash glare."
+  },
+  {
+    "t": 106.191,
+    "speaker": "Customer",
+    "text": "Okay, taking the photo now."
+  },
+  {
+    "t": 111.186,
+    "speaker": "Lena",
+    "text": "Please take a close-up of the meter so the number and reading are both readable, and hold the phone steady with no flash."
+  },
+  {
+    "t": 123.037,
+    "speaker": "Customer",
+    "text": "Okay, taking the photo now."
+  },
+  {
+    "t": 126.473,
+    "speaker": "Lena",
+    "text": "Please send the close-up of the meter number and reading now, with the phone held steady and no flash."
+  },
+  {
+    "t": 128.108,
+    "speaker": "Lena",
+    "text": "Please take the close-up of the meter number and reading now, with the phone held steady and no flash."
+  },
+  {
+    "t": 138.454,
+    "speaker": "Customer",
+    "text": "Okay, taking the photo now."
+  },
+  {
+    "t": 143.623,
+    "speaker": "Lena",
+    "text": "Please take a clear photo of the house connection box and its label. If it is sealed or behind a cover, do not open it."
+  },
+  {
+    "t": 156.093,
+    "speaker": "Customer",
+    "text": "That was everything, thanks for your help. Goodbye!"
+  },
+  {
+    "t": 160.232,
+    "speaker": "Lena",
+    "text": "You are welcome, and goodbye."
+  }
+]
