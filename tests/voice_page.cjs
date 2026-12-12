@@ -10,7 +10,7 @@ function page(startSession, search = '?agent=test-agent') {
   const elements = new Map();
   const get = id => {
     if (!elements.has(id)) elements.set(id, {textContent: '', hidden: true, style: {},
-      classList: {add() {}, toggle() {}}});
+      classList: {add() {}, toggle() {}, remove() {}}});
     return elements.get(id);
   };
   const context = vm.createContext({document: {getElementById: get, querySelectorAll: () => [],
@@ -29,11 +29,15 @@ function page(startSession, search = '?agent=test-agent') {
   await p.get('orb').onclick();
   assert.equal(calls, 1, 'double taps must not open parallel voice sessions');
   options.onConnect({conversationId: 'conversation-test'});
+  options.onMessage({source: 'ai', message: 'When would you like to get started?'});
+  options.onMessage({source: 'user', message: 'In four to six months.'});
   resolve({getId: () => 'conversation-test', endSession: async () => options.onDisconnect()});
   await first;
   assert.equal(p.get('status').textContent, 'Live');
   await p.get('end').onclick();
   assert.equal(p.get('done').style.display, 'flex');
+  assert.match(p.get('notes').innerHTML, /four to six months/, '"What Mia noted" lists the answer');
+  assert.match(p.get('add').href, /jump=call&pull=conversation-test/, 'Add to checklist pulls this conversation');
   assert.equal((p.get('doneText').textContent.match(/\(conversation /g) || []).length, 1);
   await p.get('orb').onclick();
   assert.equal(calls, 1, 'ended page must not start another session');

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Before / after</title>
+<style>
+  /* Before/after drag (moodboard: PDA Architecture). ?a=<before img>&b=<after img>&la=&lb= */
+  html,body{margin:0;height:100%;background:#111;font-family:Inter,system-ui,sans-serif;overflow:hidden}
+  .w{position:relative;height:100%;cursor:ew-resize;touch-action:none;user-select:none}
+  .w img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  #b{clip-path:inset(0 0 0 50%)}
+  .h{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#ECEAE5;transform:translateX(-1px)}
+  .h i{position:absolute;top:50%;left:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#ECEAE5;
+    display:grid;place-items:center;font-style:normal;font-weight:700;color:#111;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+  .l{position:absolute;top:16px;padding:7px 12px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+    background:rgba(17,17,17,.7);color:#ECEAE5;backdrop-filter:blur(8px)}
+  .l.a{left:16px}.l.b{right:16px;background:#A8EFC8;color:#111}
+  .tag{position:absolute;left:16px;bottom:16px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:rgba(236,234,229,.75)}
+  @keyframes hint{0%,100%{left:50%}30%{left:38%}60%{left:62%}}
+  .h.hint{animation:hint 2.4s cubic-bezier(.65,0,.35,1) .6s}
+</style></head><body>
+<div class="w" id="w"><img id="a" alt="Before"><img id="b" alt="After"><div class="h hint" id="h"><i>⟷</i></div>
+  <span class="l a" id="la">Today</span><span class="l b" id="lb">With solar</span><span class="tag">Illustration · ElevenLabs</span></div>
+<script>
+const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+$('a').src = q.get('a'); $('b').src = q.get('b');
+if (q.get('la')) $('la').textContent = q.get('la'); if (q.get('lb')) $('lb').textContent = q.get('lb');
+const w = $('w');
+function set(x) { const r = w.getBoundingClientRect(), p = Math.max(0, Math.min(100, (x - r.left) / r.width * 100));
+  $('b').style.clipPath = `inset(0 0 0 ${p}%)`; $('h').style.left = p + '%'; $('h').classList.remove('hint'); }
+let down = false;
+w.addEventListener('pointerdown', e => { down = true; w.setPointerCapture(e.pointerId); set(e.clientX); });
+w.addEventListener('pointermove', e => down && set(e.clientX));
+w.addEventListener('pointerup', () => down = false);
+// keyboard: arrows move the divider
+w.tabIndex = 0; let kp = 50;
+w.addEventListener('keydown', e => { if (!/Arrow(Left|Right)/.test(e.key)) return; kp = Math.max(0, Math.min(100, kp + (e.key === 'ArrowLeft' ? -5 : 5)));
+  const r = w.getBoundingClientRect(); set(r.left + r.width * kp / 100); });
+</script></body></html>

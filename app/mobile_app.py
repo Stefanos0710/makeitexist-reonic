@@ -122,10 +122,27 @@ def unique_items():
             yield it
 
 
+def scrub(t: int, total: int) -> str:
+    """Where in the conversation it was said (a dot on the visit's timeline)."""
+    pct = 100 * t / max(total, 1)
+    return (f"<div class='scrub' title='said at {t // 60:02d}:{t % 60:02d}'><i style='left:{pct:.1f}%'></i>"
+            f"<span>{total // 60} min</span></div>")
+
+
+def ring(pct: int, counts: dict) -> str:
+    legend = "".join(f"<div><i style='background:{DOT[k]}'></i>{LABEL[k]}<b class='count'>{counts[k]}</b></div>"
+                     for k in LABEL)
+    return (f"<div class='ringrow rise'><div class='ring' style='--p:{pct}'><b>{pct}%<small>DONE</small></b></div>"
+            f"<div class='legend'>{legend}</div></div>")
+
+
 def ev_html(e: Evidence, segs: list[dict]) -> str:
     if e.type == "transcript" and e.segment is not None and e.segment < len(segs):
         t = int(segs[e.segment].get("timeSeconds") or 0)
+        total = int(segs[-1].get("timeSeconds") or 0) or 1
         meta = f"{t // 60:02d}:{t % 60:02d} · {segs[e.segment].get('speaker', '')} · from the visit"
+        return (f"<div class='quote'>“{E(e.quote or '')}”<span class='meta'>{E(meta)}</span></div>{scrub(t, total)}"
+                if e.quote else "")
     elif e.type == "voice_note":
         meta = "from the before-you-leave call"
     elif e.type == "user":
@@ -177,6 +194,11 @@ def screen_start() -> None:
     st.markdown(f"<div class='stage'>{bg}<div class='badge'><b></b>Site visit · live</div><div class='over'>"
                 f"{hero(['Before', 'you', 'leave.'])}<div class='sub'>{E(name)}</div></div></div>",
                 unsafe_allow_html=True)
+    shots = [f"/app/static/visits/{ss.visit}/{n}.jpg" for n in ("before", "roof", "basement", "meter", "after")
+             if (ROOT / f"app/static/visits/{ss.visit}/{n}.jpg").exists()]
+    if shots:
+        st.markdown("<div class='strip'>" + "".join(f"<img src='{u}' style='animation-delay:{.6 + .08 * i:.2f}s' alt=''/>"
+                                                     for i, u in enumerate(shots)) + "</div>", unsafe_allow_html=True)
     segs = transcript().get("segments", [])
     st.markdown(f"<div class='rise' style='animation-delay:.5s'><div class='eyebrow'><span class='dot'></span>"
                 f"{len(segs)} moments recorded · {int((segs[-1].get('timeSeconds') or 0) // 60) if segs else 0} min "
@@ -222,12 +244,13 @@ def screen_checklist() -> None:
     pct = int(100 * counts["filled"] / max(len(items), 1))
     st.markdown(f"<div class='eyebrow rise'><span class='dot'></span>{E(transcript().get('meetingName', ''))}</div>"
                 + hero(["The", "checklist", "filled", "itself."], True, small=True), unsafe_allow_html=True)
-    kpis = "".join(f"<div class='kpi rise' style='animation-delay:{.1 * i:.1f}s'><b>{counts[k]}</b>"
-                   f"<span><i style='background:{DOT[k]}'></i>{LABEL[k]}</span></div>" for i, k in enumerate(LABEL))
-    st.markdown(f"<div class='kpis'>{kpis}</div><div class='progress'><b style='width:{pct}%'></b></div>",
-                unsafe_allow_html=True)
+    st.markdown(ring(pct, counts), unsafe_allow_html=True)
+    if ss.get("last_note"):
+        st.markdown(f"<div class='quote'>“{E(ss.last_note)}”<span class='meta'>your voice note</span></div>",
+                    unsafe_allow_html=True)
     if ss.deltas:
-        st.markdown("".join(f"<div class='delta'><b>Updated by the call</b>{E(d)}</div>" for d in ss.deltas),
+        src_ = "your voice note" if ss.get("last_note") else "the call"
+        st.markdown("".join(f"<div class='delta'><b>Updated by {src_}</b>{E(d)}</div>" for d in ss.deltas),
                     unsafe_allow_html=True)
     if res.flags:
         words = "".join(f"<span>{E(friendly(f.text)[:80])}</span>" for f in res.flags)
@@ -254,8 +277,32 @@ def screen_checklist() -> None:
         if ss.reveal:
             time.sleep(.12)
     ss.reveal = False
+    voice_note()
     open_n = counts["conflict"] + counts["needs_human"] + counts["missing"]
     dock(f"{open_n} thing{'s' if open_n != 1 else ''} still open", "Close them before you leave", "Call  ☎", lambda: go("call"), "list")
+
+
+def voice_note() -> None:
+    """Hold-to-talk voice note: ElevenLabs Scribe -> same extraction -> items update with voice_note evidence."""
+    st.markdown("<div class='h2'>Add a voice note<small>Scribe · EN / DE</small></div>", unsafe_allow_html=True)
+    audio = st.audio_input("Record a voice note", key=f"vn_{len(ss.notes)}", label_visibility="collapsed")
+    if audio is None:
+        return
+    tmp = ROOT / "out" / "voice_notes"
+    tmp.mkdir(parents=True, exist_ok=True)
+    path = tmp / f"{ss.visit}-{len(ss.notes)}.wav"
+    path.write_bytes(audio.getvalue())
+    with st.spinner("Transcribing (ElevenLabs Scribe) and updating the checklist…"):
+        text = voice.transcribe(str(path))
+        before = ss.result
+        ss.notes = ss.notes + [f"Consultant voice note: {text}"]
+        analyse()
+    ss.deltas = [f"{it.title}: {', '.join(a.value) if isinstance(a.value, list) else a.value}"
+                 for it in unique_items()
+                 for b, a in [(before.items.get(it.id), ss.result.items.get(it.id))]
+                 if a and a.status == "filled" and (not b or b.status != "filled" or b.value != a.value)]
+    ss.last_note = text
+    st.rerun()
 
 
 def screen_call() -> None:
@@ -292,15 +339,15 @@ def live_box() -> None:
         return
     from urllib.parse import urlencode
     variables = assistant.dynamic_variables(ss.result, VOICE_LIST, transcript().get("meetingName", ss.visit))
-    url = "/app/static/voice.html?" + urlencode({"agent": agent_id, "vars": json.dumps(variables)})
+    url = "/app/static/voice.html?" + urlencode({"agent": agent_id, "vars": json.dumps(variables), "visit": ss.visit})
     c1, c2 = st.columns(2)
     c1.link_button("🎙  Talk live (voice mode)", url, type="primary", use_container_width=True)
     if c2.button("⤵  Pull in my conversation", use_container_width=True, key="pull_live"):
         pull_live(agent_id)
 
 
-def pull_live(agent_id: str) -> None:
-    cid = assistant.latest_conversation_id(agent_id)
+def pull_live(agent_id: str, cid: str | None = None) -> None:
+    cid = cid if cid and cid != "latest" else assistant.latest_conversation_id(agent_id)
     if not cid:
         st.warning("No live conversation found yet — talk to the assistant first.")
         return
@@ -315,7 +362,7 @@ def pull_live(agent_id: str) -> None:
         if b and a and b.status != "filled" and a.status == "filled":
             val = ", ".join(a.value) if isinstance(a.value, list) else a.value
             deltas.append(f"{it.title}: {val}")
-    ss.call, ss.deltas = {"turns": turns, "audio": None, "live": True}, deltas
+    ss.call, ss.deltas, ss.last_note = {"turns": turns, "audio": None, "live": True}, deltas, None
     st.rerun()
 
 
@@ -366,7 +413,7 @@ def run_call() -> None:
         if b and a and b.status != "filled" and a.status == "filled":
             val = ", ".join(a.value) if isinstance(a.value, list) else a.value
             deltas.append(f"{it.title}: {val}")
-    ss.call, ss.deltas, ss.calling, ss.pending_call = {"turns": turns, "audio": audio}, deltas, False, False
+    ss.call, ss.deltas, ss.calling, ss.pending_call, ss.last_note = {"turns": turns, "audio": audio}, deltas, False, False, None
     st.rerun()
 
 
@@ -389,13 +436,18 @@ def screen_house() -> None:
     # 1) interactive 3D model (from the conversation) or photo-real ElevenLabs views (illustrations)
     gallery = Path(f"app/static/visits/{ss.visit}/gallery.json")
     have_media = Path("app/static/house/clips/outside.mp4").exists()       # scripts/fetch_house_media.py
-    modes = (["The house"] if have_media else []) + ["3D · analysis"] + (["Photo-real"] if gallery.exists() else [])
+    vis = f"/app/static/visits/{ss.visit}"
+    have_ba = (ROOT / f"app/static/visits/{ss.visit}/before.jpg").exists() and (ROOT / f"app/static/visits/{ss.visit}/after.jpg").exists()
+    modes = ((["The house"] if have_media else []) + (["Before / after"] if have_ba else []) + ["3D · analysis"]
+             + (["Photo-real"] if gallery.exists() else []))
     mode = st.segmented_control("View", modes, default=modes[0], key="house_mode", label_visibility="collapsed")
     if mode == "The house":
         # stock footage + Reonic sample photos + this visit's specs as callouts (app/house_story.py)
         house_story.build(ss.visit, transcript(), res, bf)
         components.iframe(f"/app/static/house/index.html?data=/app/static/visits/{ss.visit}/house.json&v={len(ss.notes)}",
                           height=560)
+    elif mode == "Before / after":
+        components.iframe(f"/app/static/compare.html?a={vis}/before.jpg&b={vis}/after.jpg", height=520)
     elif mode == "Photo-real":
         components.iframe(f"/app/static/gallery.html?data=/app/static/visits/{ss.visit}/gallery.json", height=560)
     else:
@@ -443,6 +495,12 @@ if _qp.get("jump") and ss.result is None and _qp.get("visit", "transcript-1") in
     with st.spinner("Loading the visit…"):
         analyse()
     ss.before_call, ss.screen = ss.result, _qp["jump"]
+if _qp.get("pull") and ss.result is not None and not ss.get("pulled") == _qp["pull"] and os.getenv("ELEVENLABS_AGENT_ID"):
+    ss.pulled = _qp["pull"]          # once per conversation, then show the call screen with what changed
+    try:
+        pull_live(os.environ["ELEVENLABS_AGENT_ID"], _qp["pull"])
+    except Exception as e:  # noqa: BLE001  pull_live reruns on success (RerunException is not an Exception)
+        st.warning(f"Could not pull the conversation yet: {e}")
 if ss.get("pending_call"):
     screen_call()
     run_call()
