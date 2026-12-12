@@ -302,6 +302,9 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
           </p>
           <h3 className="text-xl leading-tight font-semibold tracking-tight">{paused ? "Guidance paused" : step.title}</h3>
           {!paused && <p className="text-sm leading-relaxed text-ink/70">{step.prompt}{hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
+          {!paused && step.kind === "photo" && !step.retakeOf && hint?.item_id === step.items?.[0]?.id && hint?.why && (
+            <p className="text-xs leading-relaxed text-subtle"><span className="font-semibold text-[#6d5dfc]">Why · </span>{hint.why}</p>
+          )}
           {!paused && values.length > 0 && (
             <dl className="mt-2 divide-y divide-ink/5 rounded-2xl bg-white/75 ring-1 ring-ink/5">
               {values.map(({ key, label, value }) => (

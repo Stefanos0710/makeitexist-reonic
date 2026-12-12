@@ -20,15 +20,20 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
   }
   const id = section.id;
   const open = (key: string) => !project.follow_ups.includes(key);
-  if (id === "address" && !project.metadata.address && open("address")) {
-    return { kind: "address", key: "address", section: id, title: "Property address", prompt: "What is the property address? Include the street number, postcode, and city." };
-  }
   const retake = section.flags.find((flag) => flag.code === "retake_photo" && open(flag.key));
   if (retake) return {
     kind: "photo", key: retake.key, section: id, title: "Retake the photo",
     prompt: retake.explanation || retake.text, retakeOf: retake.evidence.find((evidence) => evidence.file)?.file ?? undefined,
     items: section.items.filter((item) => retake.item_ids.includes(item.id)).slice(0, 1),
   };
+  // Lena is a photo guide first: missing photos come right after retakes (like the original walk-through).
+  const unresolvedFirst = section.items.filter((candidate) => !completeItem(candidate) && open(candidate.id));
+  const photoItem = unresolvedFirst.find((candidate) => candidate.type === "Image" && (candidate.required || candidate.status !== "filled"));
+  if (photoItem) {
+    const part = photoItem.required_parts.find((partId) => !fileParts(photoItem)[partId]?.length);
+    const title = part ? photoItem.parts[part] : photoItem.title;
+    return { kind: "photo", key: part ?? photoItem.id, section: id, title, prompt: `Take a clear photo of ${title.toLowerCase()}.`, items: [photoItem] };
+  }
   const alert = section.flags.find((flag) => flag.level === "high" && open(flag.key));
   if (alert) return { kind: "alert", key: alert.key, section: id, title: "Review this alert", prompt: alert.text };
   const unresolved = section.items.filter((item) => !completeItem(item) && open(item.id));
@@ -49,13 +54,12 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
     prompt: `Check the roof evidence. What should we record for ${roofFieldNames[uncertainRoof].toLowerCase()}?`, roof: [uncertainRoof],
   };
   const item = unresolved.find((candidate) => candidate.required || candidate.status === "needs_human");
-  if (item?.type === "Image") {
-    const part = item.required_parts.find((partId) => !fileParts(item)[partId]?.length);
-    const title = part ? item.parts[part] : item.title;
-    return { kind: "photo", key: part ?? item.id, section: id, title, prompt: `Take a clear photo of ${title.toLowerCase()}.`, items: [item] };
+  if (id === "address" && !project.metadata.address && open("address")) {
+    return { kind: "address", key: "address", section: id, title: "Property address",
+      prompt: "What is the property address? If you don't know it, just say \"I don't know\" and we'll follow up later." };
   }
   if (item) return { kind: "question", key: item.id, section: id, title: item.title,
-    prompt: item.title.endsWith("?") ? item.title : `What should we record for ${item.title.toLowerCase()}?`, items: [item] };
+    prompt: `${item.title.endsWith("?") ? item.title : `What should we record for ${item.title.toLowerCase()}?`} Not sure? Say "I don't know" and we'll follow up later.`, items: [item] };
   return { kind: "complete", key: `done-${id}`, section: id, title: "Continue the visit",
     prompt: section.complete ? "This section is complete." : "The remaining items are marked for follow-up." };
 }
@@ -63,7 +67,7 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
 const normalize = (text: string) => text.toLowerCase().replace(/[.!?]+$/, "").trim();
 const yes = /^(?:yes|yes that'?s right|yes that is right|lgtm|looks good|all good|that'?s right|that's correct|correct|confirm(?: all)?|ok(?:ay)?|ja|passt|bestätigen)$/i;
 const camera = /^(?:open (?:the )?camera|take (?:a )?photo|camera|retake|kamera(?: öffnen)?|foto(?: machen)?)$/i;
-const defer = /^(?:follow[- ]?up(?: later)?|skip(?: for now)?|later|defer|später|überspringen)$/i;
+const defer = /^(?:follow[- ]?up(?: later)?|skip(?: (?:it|this|for now))?|later|defer|später|überspringen|i (?:do ?n['’]?t|do not) know|(?:i )?do ?n['’]?t know|not sure|no idea|unknown|unsure|n\/?a|pass|i (?:can['’]?t|cannot)(?: do (?:it|that))?|can['’]?t|cannot|not possible|no access|(?:it'?s |the room is )?locked|keine ahnung|(?:ich )?weiß (?:es )?nicht|(?:ich )?weiss (?:es )?nicht|unbekannt|geht nicht|kann ich nicht|abgeschlossen)$/i;
 const next = /^(?:next(?: step)?|continue|weiter|nächster schritt)$/i;
 
 export type GuideReply =
@@ -138,4 +142,12 @@ export function understandReply(raw: string, step: GuideStep, sectionItems: ApiI
     if (edits.length) return { kind: "edits", edits };
   }
   return { kind: "unknown" };
+}
+
+/** The first section where Lena still has a photo to guide (retake or missing photo), for starting the walk-through. */
+export function firstPhotoSection(project: ProjectState, after: SectionId | null = null): SectionId | null {
+  const visit = visitSections(project);
+  const index = visit.findIndex((section) => section.id === after);
+  const order = [...visit.slice(index + 1), ...visit.slice(0, index + 1)];
+  return order.find((section) => nextGuideStep(project, section).kind === "photo")?.id ?? null;
 }

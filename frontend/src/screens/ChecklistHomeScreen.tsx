@@ -21,7 +21,7 @@ import { VisitHub } from "./VisitHub";
 import { fieldPresentation, photoPartLabel, sectionSummaries } from "../visitPresentation";
 import { GuideSheet } from "../components/voice/GuideSheet";
 import { LenaAvatar } from "../components/voice/LenaAvatar";
-import { nextGuideStep, understandReply } from "../components/voice/visitGuide";
+import { firstPhotoSection, nextGuideStep, understandReply } from "../components/voice/visitGuide";
 import { visitWindow } from "../visitWindow";
 
 interface Props {
@@ -137,12 +137,14 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     const visit = visitSections(nextProject);
     const index = visit.findIndex((section) => section.id === after);
     const actionable = (section: typeof visit[number]) => section.pending.some((key) => !nextProject.follow_ups.includes(key));
-    return visit.slice(index + 1).find(actionable)?.id ?? visit.find(actionable)?.id ?? null;
+    return firstPhotoSection(nextProject, after)   // Lena guides the photos first, questions after
+      ?? visit.slice(index + 1).find(actionable)?.id ?? visit.find(actionable)?.id ?? null;
   }
 
   function startGuide() {
     setGuideOpen(true);
-    if (!current) goTo(guideDestination(latest.current, null));
+    const photoFirst = firstPhotoSection(latest.current);
+    if (!current || (photoFirst && nextGuideStep(latest.current, current).kind !== "photo")) goTo(photoFirst ?? guideDestination(latest.current, null));
     setHeaderExpanded(false);
     setGuideExpanded(true);
   }
