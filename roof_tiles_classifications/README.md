@@ -101,6 +101,29 @@ cd roof_tiles_classifications/backend
 .venv/bin/pytest -v
 ```
 
+### Live-API Evaluation & Stress-Test Suite (`eval/roof_live_eval.py`)
+
+Tests the real OpenAI Vision + Text pipeline (zero mocks/offline fixtures) across 4 buckets:
+- **`A_real_photos`** (14): hackathon close-ups, asbestos, flat gravel, 5 distant street shots (abstention check), 1 glare+finger bad photo, 1 non-roof meter cabinet.
+- **`B_degradations`** (7): programmatic Pillow degradations auto-generated from clean close-ups (severe/moderate blur, 8%-dark, sun glare, 60% finger occlusion, `48×48` pixelation, edge-free crop).
+- **`C_generated_challenges`** (12): tracked synthetic dataset-gap & adversarial photos in `eval/assets/roof_challenges/` (Flat tile, Pantile, terracotta Frankfurt pan, dark Beaver tail, galvanized metal, slate, mossy Eternit, clean-cracked, heavy-moss, snow, brick wall, driveway pavers).
+- **`D_transcript_multimodal`** (9): German/English agreement, photo-vs-transcript conflict, in-transcript speaker correction, negation trap, color-only abstention, hedged uncertainty, irrelevant note, blocked-photo rescue, and mixed-roof asbestos mention.
+
+```bash
+# List all 42 case IDs (no API calls)
+roof_tiles_classifications/backend/.venv/bin/python eval/roof_live_eval.py --list
+
+# Run the full 42-case live suite (writes out/roof_live_eval/report.json)
+roof_tiles_classifications/backend/.venv/bin/python eval/roof_live_eval.py
+
+# Run only specific cases (fast regression check after a prompt change)
+roof_tiles_classifications/backend/.venv/bin/python eval/roof_live_eval.py \
+  --only real_frankfurt_clean,gen_heavy_moss_intact,real_asbestos_corrugated,tx_mixed_roof_asbestos
+
+# Run specific buckets only (e.g., without generated Bucket C images)
+roof_tiles_classifications/backend/.venv/bin/python eval/roof_live_eval.py --bucket A,B,D
+```
+
 ### 2. Frontend (React + Vite + Tailwind)
 
 ```bash

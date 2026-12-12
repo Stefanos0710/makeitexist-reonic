@@ -274,7 +274,7 @@ def merge_stage_results(
                 )
             )
 
-    # Asbestos alert
+    # Asbestos alert (from photo specialist OR transcript mention)
     asbestos_alert = AsbestosAlert(triggered=False)
     if tile_specialist and tile_specialist.asbestos_suspected:
         reason = (
@@ -293,6 +293,30 @@ def merge_stage_results(
                 level="critical",
                 category="asbestos",
                 title="CRITICAL: Possible asbestos roof",
+                text=asbestos_alert.message,
+            )
+        )
+    elif transcript_extractor and transcript_extractor.asbestos_mentioned:
+        quote_bit = (
+            f' ("{transcript_extractor.asbestos_quote}")'
+            if transcript_extractor.asbestos_quote
+            else ""
+        )
+        asbestos_alert = AsbestosAlert(
+            triggered=True,
+            confidence=round(max(transcript_extractor.confidence, 0.80), 2),
+            title="Possible Asbestos Roof Mentioned in Transcript",
+            message=(
+                f"Asbestos/Eternit roof material was mentioned by {transcript_extractor.speaker_role}{quote_bit}. "
+                "Verify which roof surfaces are affected before PV mounting and escalate for specialist inspection."
+            ),
+        )
+        flags.append(
+            PlannerFlag(
+                id="flag-asbestos-hazard",
+                level="critical",
+                category="asbestos",
+                title="CRITICAL: Possible asbestos roof (transcript)",
                 text=asbestos_alert.message,
             )
         )
@@ -506,8 +530,8 @@ def merge_stage_results(
     # --- Card 3: Roof Condition ---
     if condition_specialist is not None:
         cond_val = condition_specialist.roof_condition
-        # If asbestos is suspected, never let roof condition look "Excellent" or "Good"
-        if asbestos_alert.triggered and cond_val in ("Excellent", "Good"):
+        # If photo shows suspected asbestos, never let roof condition look better than "Poor"
+        if tile_specialist and tile_specialist.asbestos_suspected and cond_val in ("Excellent", "Good", "Mediocre"):
             cond_val = "Poor"
         cond_conf = round(condition_specialist.condition_confidence, 2)
         can_confirm_cond = cond_conf >= threshold

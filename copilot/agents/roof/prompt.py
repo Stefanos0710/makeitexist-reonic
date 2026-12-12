@@ -16,14 +16,14 @@ Inspect ONE site-visit photo and return ONLY factual visual observations. Never 
    - "Beaver tail" (Biberschwanz): flat overlapping clay tiles with rounded semi-circular bottom edges.
    - "Flat tile" (Flachziegel / Glattziegel): modern flat rectangular interlocking slabs, crisp straight edges.
    - "Pantile" (Hohlpfanne): classic continuous S-curve clay wave without wide flat valleys.
-   - "Frankfurt pan tile" (Frankfurter Pfanne): symmetric concrete tiles with bold arched ridges separated by wide FLAT valleys.
-   - "Other": corrugated fibre-cement sheets (Wellasbest/Eternit), flat gravel/membrane roofs, standing-seam metal, or slate.
+   - "Frankfurt pan tile" (Frankfurter Pfanne): symmetric modular concrete tiles (~33x42 cm) with bold arched ridges separated by wide FLAT valleys, laid in frequent repeating horizontal stepped courses (~35 cm overlap) with vertical interlock seams (even when grey, rough, weathered, or heavily mossy).
+   - "Other": long continuous corrugated fibre-cement sheets (Wellasbest/Eternit), flat gravel/membrane roofs, standing-seam/trapezoidal metal, or slate.
 
-3. Critical safety check (Asbestos):
-   - Old grey weathered corrugated fibre-cement sheets (Wellasbest / Eternit) -> ALWAYS set
+3. Critical safety check (Asbestos vs. Weathered Grey Concrete Tiles):
+   - Old grey weathered corrugated fibre-cement sheets (Wellasbest / Eternit) are LONG continuous unbroken sinusoidal sheets spanning 1-2.5+ metres (NO frequent ~35 cm stepped horizontal tile courses, NO individual interlocking tile joints, often with exposed ridge bolts/washers) -> ALWAYS set
      photo_type="roof_asbestos_fibre_cement", tile_type="Other", asbestos_suspected=true, asbestos_confidence >= 0.85,
      and roof_condition="Poor".
-   - Do NOT flag standard concrete Frankfurt pan tiles or clay tiles as asbestos.
+   - Do NOT flag modular weathered grey concrete Frankfurt pan tiles (which clearly show repeating horizontal stepped tile rows every ~35 cm and flat valleys) or clay tiles as asbestos, even when heavily mossy or weathered.
 
 4. Surface moss & condition (leave null if distant/unusable/not_roof):
    - mossiness: "Clean" | "Light moss" | "Heavy moss"

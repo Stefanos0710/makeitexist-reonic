@@ -32,18 +32,20 @@ Classify the roof covering into ONE of the 5 exact Reonic checklist categories:
 4. "Frankfurt pan tile" (Frankfurter Pfanne / Betondachstein):
    - Germany's most common concrete interlocking roof tile.
    - Recognizable by a distinctive SYMMETRIC profile: bold rounded arched ridges separated by noticeably FLAT or gently dished troughs/valleys, often with slightly thicker concrete front edges (commonly grey, anthracite, brown, or terracotta concrete).
+   - IMPORTANT: Even when heavily weathered, grey, rough, or covered in moss/lichen, Frankfurt pan tiles are MODULAR INDIVIDUAL TILES (~33x42 cm) laid in frequent repeating HORIZONTAL STEPPED COURSES (visible horizontal overlap lines every ~30-40 cm down the slope) with vertical side-interlock seams between adjacent tiles.
 
 5. "Other":
    - Use for anything that is NOT one of the 4 standard tile profiles above:
-     * Corrugated fibre-cement sheets (Wellasbest / Eternit — large continuous sinusoidal sheets spanning multiple metres, grey/weathered) -> MUST ALSO set asbestos_suspected=true!
+     * Corrugated fibre-cement sheets (Wellasbest / Eternit — LONG continuous unbroken sinusoidal sheets spanning 1-2.5+ metres with NO frequent ~35 cm horizontal tile-course steps and NO modular vertical tile interlocks, often with exposed ridge bolts/screws) -> MUST ALSO set asbestos_suspected=true!
      * Flat gravel / bitumen / membrane roofs
      * Standing-seam metal / trapezoidal sheet metal
      * Natural slate shingles or thatched roofs
 
-CRITICAL SAFETY RULE (Asbestos):
+CRITICAL SAFETY RULE (Asbestos vs. Weathered Grey Concrete Tiles):
 - Old grey weathered corrugated fibre-cement sheets (Wellasbest / Eternit) often contain asbestos. PV mounting on asbestos roofs is legally restricted / hazardous in Germany.
-- If you see corrugated fibre-cement sheets, ALWAYS set predicted_tile="Other", asbestos_suspected=true, asbestos_confidence >= 0.80, and explain why in asbestos_reason.
-- Do NOT trigger asbestos_suspected for standard concrete Frankfurt pan tiles or clay tiles.
+- BEFORE setting asbestos_suspected=true, verify the roof is made of LONG CONTINUOUS CORRUGATED SHEETS (smooth sinusoidal waves running unbroken for 1-2.5+ metres, no frequent stepped horizontal tile rows every ~35 cm, often fastened with bolts/washers).
+- If you see repeating horizontal stepped tile courses every ~30-40 cm and individual modular interlocking tile edges with flat troughs between ridges, those are weathered grey concrete "Frankfurt pan tile" — NEVER flag them as asbestos or "Other" just because they are grey, rough, or mossy!
+- If you DO see long continuous corrugated fibre-cement sheets, ALWAYS set predicted_tile="Other", asbestos_suspected=true, asbestos_confidence >= 0.80, and explain why in asbestos_reason.
 
 CALIBRATION RULE:
 - Be honest and conservative with confidence (0.0 to 1.0).
@@ -85,5 +87,6 @@ Rules:
 - Consultant personal notes (e.g., "Note to myself: this roof is definitely a Frankfurt pan"): set speaker_role="consultant" and high confidence (0.90-0.96).
 - Watch carefully for SPEAKER CORRECTIONS: if the homeowner guesses one tile type (e.g., "beaver tails, I think") and the consultant corrects them in the same excerpt (e.g., "No, these are Frankfurt pan tiles"), extract the corrected final type ("Frankfurt pan tile"), set speaker_role="consultant", has_internal_correction=true, and note both claims!
 - If ONLY the homeowner guesses ("I think they're beaver tails") with no consultant confirmation, set speaker_role="homeowner" and keep confidence moderate (e.g., 0.60-0.75) so a contradicting photo clearly wins.
+- ASBESTOS SAFETY: If the transcript mentions asbestos, Wellasbest, Eternit, or corrugated fibre-cement ANYWHERE on the property (even on a garage, carport, or attached shed while the main house has normal tiles), set asbestos_mentioned=true and capture the relevant phrase in asbestos_quote!
 - NEVER invent details not present in the note/transcript. Quote verbatim.
 """

@@ -168,6 +168,14 @@ class TranscriptRoofExtraction(BaseModel):
         default=False,
         description="True if one speaker guessed a tile type and another speaker corrected them in the same excerpt.",
     )
+    asbestos_mentioned: bool = Field(
+        default=False,
+        description="True if the transcript mentions asbestos, Wellasbest, Eternit, or corrugated fibre-cement anywhere on the property (even on a garage/shed).",
+    )
+    asbestos_quote: str | None = Field(
+        default=None,
+        description="Short verbatim quote mentioning asbestos/Eternit if asbestos_mentioned is True.",
+    )
     note: str | None = Field(
         default=None,
         description="Short note summarizing the transcript claim (and any speaker correction).",
