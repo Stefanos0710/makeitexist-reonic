@@ -845,15 +845,17 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
 <script type="importmap">{{"imports":{{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}}}</script>
 <style>
   *{{box-sizing:border-box;margin:0;padding:0}}
-  body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#F2F5FC;color:#071B71;overflow-x:hidden}}
+  body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#F2F5FC;color:#071B71;overflow-wrap:anywhere}}
   .bar{{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:#071B71}}
+  .bar[hidden]{{display:none}}
   .modes{{display:flex;gap:5px;flex-wrap:wrap;align-items:center;width:100%}}
-  .modes button{{border:2px solid #2A42B0;background:#13288A;color:#fff;font:700 11.5px/1 sans-serif;padding:6px 9px;border-radius:10px;cursor:pointer}}
+  .modes button{{min-height:36px;border:2px solid #2A42B0;background:#13288A;color:#fff;font:700 11.5px/1.2 sans-serif;padding:5px 8px;border-radius:8px;cursor:pointer}}
   .modes button.on,#v3dPv.on{{background:#FFC043;border-color:#D4920E;color:#071B71}}
-  #v3d{{position:relative;height:310px;width:100%;background:linear-gradient(#cfe0f1,#eef3f8)}}
+  #v3d{{position:relative;height:clamp(7rem,calc(100dvh - 7rem),20rem);width:100%;background:linear-gradient(#cfe0f1,#eef3f8)}}
+  #v3d.unavailable{{height:auto;min-height:4rem}}
   #v3d canvas{{display:block;width:100%;height:100%}}
-  #v3dtip{{display:none;position:absolute;z-index:5;pointer-events:none;background:rgba(7,27,113,.94);color:#fff;padding:6px 10px;border-radius:10px;font-size:11.5px;font-weight:700;white-space:nowrap}}
-  .v3dnote{{position:absolute;left:10px;bottom:8px;font-size:11px;font-weight:700;color:#071B71;background:rgba(255,255,255,.88);padding:3px 9px;border-radius:99px}}
+  #v3dtip{{display:none;position:absolute;z-index:5;pointer-events:none;max-width:calc(100% - 1rem);background:rgba(7,27,113,.94);color:#fff;padding:6px 10px;border-radius:10px;font-size:11.5px;font-weight:700}}
+  .v3dnote{{position:absolute;left:8px;bottom:6px;max-width:calc(100% - 16px);font-size:11px;font-weight:700;color:#071B71;background:rgba(255,255,255,.88);padding:3px 8px;border-radius:9px;pointer-events:none}}
   .legend{{display:flex;flex-wrap:wrap;gap:10px;padding:7px 10px;font-size:11px;font-weight:600;color:#394B82;background:#fff;border-top:2px solid #E6ECFF}}
   .dot{{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}}
   #v3dfaces{{{faces_css}}}
@@ -863,10 +865,13 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
   .facerow.hot{{background:#FFF5DC}}
   .cap{{margin-top:6px;font-size:10.5px;color:#6E82B5}}
   .msg{{padding:28px;text-align:center;font-weight:700;font-size:13px;color:#394B82}}
+  .legend:empty{{display:none}}
+  #v3d > .msg{{position:absolute;inset:0 0 auto;pointer-events:none}}
+  #v3d.unavailable > .msg{{position:static}}
 </style>
 </head>
 <body>
-  <div class="bar"><div class="modes">
+  <div class="bar" hidden><div class="modes">
     <button data-mode="photo" class="on">Realistic</button>
     <button data-mode="faces">Roof faces</button>
     <button data-mode="sun">Sun yield</button>
@@ -877,7 +882,7 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
     <button id="v3dTop">Top</button>
     <button id="v3dReset">Reset</button>
   </div></div>
-  <div id="v3d"><div id="v3dtip"></div><span class="v3dnote">Drag to orbit · Scroll to zoom · Hover roof face</span></div>
+  <div id="v3d"><div id="v3dtip"></div><p class="msg" role="status">Loading 3D roof model…</p><span class="v3dnote" hidden>Drag to rotate · Pinch or scroll to zoom</span></div>
   <div class="legend" id="v3dleg"></div>
   <div id="v3dfaces"></div>
   <script type="module">
@@ -887,25 +892,39 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
       const [a,b,u] = t < 0.5 ? [STOPS[0],STOPS[1],t/0.5] : [STOPS[1],STOPS[2],(t-0.5)/0.5];
       return a.map((v,i)=>Math.round(v+(b[i]-v)*u));
     }}
+    const viewer = document.querySelector("#v3d");
+    const status = viewer.querySelector(".msg");
+    const toolbar = document.querySelector(".bar");
+    function unavailable(message) {{
+      viewer.classList.add("unavailable");
+      toolbar.hidden = true;
+      viewer.replaceChildren(status);
+      status.textContent = message;
+    }}
     (async () => {{
-      const r = await fetch("/api/projects/{pid}/dossier");
-      if (!r.ok) {{ document.querySelector("#v3d").innerHTML = '<p class="msg">Pin an address first.</p>'; return; }}
-      const d = await r.json();
-      if (!(d.raw?.model3d || d.raw?.lod2_3d)) {{
-        document.querySelector("#v3d").innerHTML = '<p class="msg">No Solar 3D elevation layer for this address (mock/approximate).</p>';
-        return;
+      try {{
+        const r = await fetch("/api/projects/{pid}/dossier");
+        if (!r.ok) {{ unavailable("Pin an address first."); return; }}
+        const d = await r.json();
+        if (!(d.raw?.model3d || d.raw?.lod2_3d)) {{
+          unavailable("A 3D roof model is unavailable for this address.");
+          return;
+        }}
+        await import("/viewer3d.js");
+        if (d.raw?.roof3d) {{
+          document.querySelectorAll(".modes .r3d").forEach((el) => {{ el.style.display = ""; }});
+        }}
+        await window.show3d(d, azRGB);
+        status.remove();
+        toolbar.hidden = false;
+        viewer.querySelector(".v3dnote").hidden = false;
+        const want = {json.dumps(safe_mode)};
+        const btn = document.querySelector('.modes button[data-mode="' + want + '"]');
+        if (btn && btn.style.display !== "none") btn.click();
+      }} catch {{
+        unavailable("The 3D preview could not load. Roof measurements are still available in the visit.");
       }}
-      if (d.raw?.roof3d) {{
-        document.querySelectorAll(".modes .r3d").forEach((el) => {{ el.style.display = ""; }});
-      }}
-      await import("/viewer3d.js");
-      await window.show3d(d, azRGB);
-      const want = {json.dumps(safe_mode)};
-      const btn = document.querySelector('.modes button[data-mode="' + want + '"]');
-      if (btn && btn.style.display !== "none") btn.click();
-    }})().catch(() => {{
-      document.querySelector("#v3d").innerHTML = '<p class="msg">Could not load the 3D viewer. Check your connection and reopen the viewer.</p>';
-    }});
+    }})();
   </script>
 </body>
 </html>"""

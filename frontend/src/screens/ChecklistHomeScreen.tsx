@@ -82,6 +82,36 @@ interface UploadFeedback {
   retry: CaptureShotPayload[];
 }
 
+function flagHeading(flag: ApiFlag): { title: string; summary?: string } {
+  switch (flag.code) {
+    case "retake_photo":
+      return { title: "Photo needs a retake" };
+    case "outdated_cabinet":
+      return { title: "Outdated meter cabinet" };
+    case "main_fuse_too_small":
+      return { title: "Main fuse may be too small", summary: "Check with the grid operator." };
+    case "listed_building":
+      return { title: "Listed building", summary: "Check permit requirements before mounting." };
+    case "no_hot_water_tank":
+      return { title: "No hot water tank detected" };
+    case "hot_water_unknown":
+      return { title: "Hot water system needs checking" };
+    case "grid_operator_check":
+      return { title: "Verify the grid operator" };
+  }
+  if (flag.text.startsWith("Possible asbestos roof")) {
+    return { title: "Possible asbestos roof", summary: "Stop standard PV mounting and inspect." };
+  }
+  const roofCondition = /^Roof condition rated (Poor|Mediocre)\b/i.exec(flag.text);
+  if (roofCondition) {
+    return { title: `Roof condition: ${roofCondition[1]}`, summary: "Inspect before mounting." };
+  }
+  if (flag.text.startsWith("Heavy moss growth")) return { title: "Heavy moss growth" };
+  if (flag.text.startsWith("Significant roof shading")) return { title: "Roof shading or obstacles" };
+  if (flag.text.startsWith("Historic half-timbered building")) return { title: "Check heritage status" };
+  return { title: "Inspection alert", summary: flag.text };
+}
+
 const CORE_TITLES = new Set([
   // Building & Customer
   "Property type",
@@ -318,7 +348,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         kind: "analyzing",
         eyebrow: "Google Maps + LoD2",
         title: "Analyzing address…",
-        subtitle: `Fetching Solar API, LoD2 roof & heritage for ${address.split(",")[0]}`,
+        subtitle: "Looking up roof and heritage data",
         affectedItemIds: [],
       },
       ...prev,
@@ -492,7 +522,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     id: "finish", kind: "warning", eyebrow: "Finish Gate",
     title: project.finish_readiness.ready ? "Ready to finish" :
       `Finish blocked · ${finishBlocking.length} ${finishBlocking.length === 1 ? "section" : "sections"}`,
-    subtitle: project.finish_readiness.ready ? "Open to finish the visit" : "Review requirements and alerts",
+    subtitle: "",
     affectedItemIds: [], finishBlocking,
   };
 
@@ -508,11 +538,13 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       const count = rows.length + (delta.review_roof ? 1 : 0);
       return {
         id: delta.batch_id,
-        kind: retake ? "warning" : conflictCount || flag ? "conflict" : "ready",
+        kind: retake ? "warning" : conflictCount ? "conflict" : flag ? "alert" : "ready",
         title: retake ? "Photo needs a retake" : conflictCount
           ? `${conflictCount} ${conflictCount === 1 ? "conflict" : "conflicts"}`
-          : flag?.text ?? `${count} ${count === 1 ? "item" : "items"} to review`,
-        subtitle: retake?.reason ?? (flag ? "Review the alert and its evidence" : "Tap to review"),
+          : flag ? flagHeading(flag).title : `${count} ${count === 1 ? "item" : "items"} to review`,
+        subtitle: retake ? "Replace the rejected photo" : conflictCount
+          ? "Choose the correct source"
+          : flag ? "Review alert" : "",
         eyebrow: delta.source === "address" ? "Site & Maps" : delta.source === "voice" ? "Transcript & Notes" : "Photo Review",
         affectedItemIds: ids,
         includesRoofSubInsights: delta.review_roof,
@@ -523,6 +555,13 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   ];
   const expandedJob = expandedToastId === "exterior" ? exteriorGuide :
     syncedJobs.find((job) => job.id === expandedToastId) ?? null;
+  const reviewEstimates = expandedJob?.affectedItemIds.map((id) => byId[id])
+    .filter((item) => item?.status === "filled" && !isHumanVerified(item)) ?? [];
+  const roofEstimates = expandedJob?.includesRoofSubInsights
+    ? (["mossiness", "roof_condition"] as const)
+      .filter((field) => project.roof_insights[field].review_state === "ai_estimate")
+    : [];
+  const hasEstimates = reviewEstimates.length > 0 || roofEstimates.length > 0;
 
   const dismissJob = async (id: string) => {
     if (id === "finish") setFinishRequested(false);
@@ -783,6 +822,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
 
   const renderFlags = (flags: ApiFlag[]) =>
     flags.map((flag) => {
+      const { title, summary } = flagHeading(flag);
       const boxFiles = Array.from(
         new Set(flag.evidence.filter((e) => e.file && e.box).map((e) => e.file!))
       ).slice(0, 2);
@@ -790,12 +830,14 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         <div key={flag.key} className="space-y-2">
           <CalloutBanner
             tone={flag.level === "high" ? "danger" : "gold"}
-            title={flag.text}
+            title={title}
+            summary={summary}
             tags={[
               flag.code ? flag.code.replace(/_/g, " ").toUpperCase() : "ALERT",
               ...(flag.item_titles.slice(0, 2) || []),
             ]}
-            details={flag.explanation ?? undefined}
+            details={[summary === flag.text ? undefined : flag.text, flag.explanation]
+              .filter(Boolean).join("\n\n")}
             actionLabel={
               flag.append_note
                 ? "Add note & acknowledge"
@@ -835,7 +877,12 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     const files = [...new Set(flag.evidence.flatMap((e) => e.file ? [e.file] : []))];
     return (
       <div key={flag.key} className="space-y-2">
-        <CalloutBanner tone="gold" title={flag.text} tags={["Retake required"]} details={flag.explanation ?? undefined} />
+        <CalloutBanner
+          tone="gold"
+          title="Photo needs a retake"
+          summary={flag.text}
+          details={flag.explanation ?? undefined}
+        />
         {files.map((file) => (
           <div key={file} className="space-y-2">
             <PhotoWithBoxes file={file} evidence={flag.evidence} tone="gold" />
@@ -897,10 +944,10 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   }));
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 px-4 pt-4 pb-36 sm:px-6">
+    <main className="space-y-3 px-2.5 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-3.5">
       {error && (
         <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#DC2626] bg-[#FEE8E8] px-3.5 py-2.5 text-xs font-extrabold text-[#991B1B]">
-          <span>{error}</span>
+          <span className="min-w-0 wrap-anywhere">{error}</span>
           <Button size="sm" variant="ghost" onClick={() => setError(null)}>Dismiss</Button>
         </div>
       )}
@@ -913,7 +960,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           </div>
           {uploadFeedback.notice && <p>{uploadFeedback.notice}</p>}
           {uploadFeedback.rejected.length > 0 && (
-            <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-5 text-xs">
+            <ul className="max-h-40 list-disc space-y-1 overflow-y-auto pl-5 text-xs wrap-anywhere">
               {uploadFeedback.rejected.map(({ file, reason }, index) => (
                 <li key={`${file}-${index}`}><strong>{file}</strong> · {reason}</li>
               ))}
@@ -931,8 +978,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       {/* Navy Project Action Hub */}
       <SectionCard
         surface="navy"
-        eyebrow={project.metadata.address || "Tap Pin Address to run Maps + LoD2"}
-        title={project.metadata.name}
+        title="Visit checklist"
         subtitle={`${counts.filled}/${counts.total} filled · ${counts.confirmed} verified · ${counts.conflicts} conflicts`}
         icon={
           project.finished ? (
@@ -966,14 +1012,14 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           }}
         />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <Button
             size="sm"
             variant="gold"
             leftIcon={<MapPin size={16} weight="bold" />}
             onClick={() => setSettingsOpen(true)}
           >
-            {project.metadata.address ? "Address Pin" : "Pin Address"}
+            {project.metadata.address ? "Edit address" : "Pin address"}
           </Button>
 
           <Button
@@ -1000,29 +1046,33 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             leftIcon={<UploadSimple size={16} weight="bold" />}
             onClick={() => batchUploadRef.current?.click()}
           >
-            Upload photos or transcript
+            Upload
           </Button>
 
-          {project.finished ? (
-            <Button
-              size="sm"
-              variant="success"
-              leftIcon={<FileCode size={16} weight="bold" />}
-              onClick={() => setExportOpen(true)}
-            >
-              Engineer JSON
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant="success"
-              leftIcon={<CheckCircle size={16} weight="bold" />}
-              onClick={handleFinish}
-              disabled={finishing}
-            >
-              {finishing ? "Checking…" : "Finish"}
-            </Button>
-          )}
+          <div className="col-span-2">
+            {project.finished ? (
+              <Button
+                size="sm"
+                variant="success"
+                fullWidth
+                leftIcon={<FileCode size={16} weight="bold" />}
+                onClick={() => setExportOpen(true)}
+              >
+                Engineer JSON
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="success"
+                fullWidth
+                leftIcon={<CheckCircle size={16} weight="bold" />}
+                onClick={handleFinish}
+                disabled={finishing}
+              >
+                {finishing ? "Checking…" : "Finish"}
+              </Button>
+            )}
+          </div>
         </div>
       </SectionCard>
 
@@ -1062,23 +1112,23 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       )}
 
       {/* Declutter Filter Bar */}
-      <div className="flex items-center justify-between gap-2 px-1">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 px-1">
         <span className="text-xs font-extrabold tracking-wide text-[#586A9C] uppercase">
           Checklist Sections
         </span>
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="outline"
+          aria-pressed={showAllItems}
           onClick={() => setShowAllItems((v) => !v)}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-[#C7D4F5] bg-white px-3 py-1 text-xs font-extrabold text-[#071B71] hover:bg-[#E6ECFF]"
+          leftIcon={showAllItems ? <EyeSlash size={14} weight="bold" /> : <Eye size={14} weight="bold" />}
         >
-          {showAllItems ? <EyeSlash size={14} weight="bold" /> : <Eye size={14} weight="bold" />}
-          <span>{showAllItems ? "Focused View" : `All ${dedupedItems.length} Fields`}</span>
-        </button>
+          {showAllItems ? "Focused View" : `All ${dedupedItems.length} Fields`}
+        </Button>
       </div>
 
       {/* SECTION 01: BUILDING & CUSTOMER */}
       <SectionCard
-        eyebrow="Section 01"
         title="Building & Customer"
         icon={<House size={22} weight="bold" />}
         iconTone="navy"
@@ -1094,9 +1144,8 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
 
       {/* SECTION 02: SITE, SOLAR & MAPS + LOD2 3D */}
       <SectionCard
-        eyebrow="Section 02 · Maps + LoD2 Agent"
         title="Site & Solar Potential"
-        subtitle={project.metadata.address || "Pin address to load roof area, heritage & 3D solar model"}
+        subtitle={project.metadata.address || "Pin an address for roof and heritage data."}
         icon={<Sun size={22} weight="bold" />}
         iconTone="gold"
         progressText={sectionProgress("site_geo")}
@@ -1111,12 +1160,11 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
 
       {/* SECTION 03: ROOF & ROTATING 3D SWATCHES */}
       <SectionCard
-        eyebrow="Section 03 · Roof & 3D AI"
         title="Roof Tiles & Condition"
         subtitle={
           project.roof_insights?.exterior_angles
             ? `360° Exterior: ${exteriorCount}/4 sides`
-            : "Snap roof photo or tap 3D swatch directly"
+            : undefined
         }
         icon={<CubeFocus size={22} weight="bold" />}
         iconTone="royal"
@@ -1138,7 +1186,6 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
 
       {/* SECTION 04: ELECTRICAL & METER CABINET */}
       <SectionCard
-        eyebrow="Section 04 · Electrical Bot"
         title="Electrical & Meter Cabinet"
         icon={<Lightning size={22} weight="bold" />}
         iconTone="gold"
@@ -1154,7 +1201,6 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
 
       {/* SECTION 05: HEATING, VOICE & MIA */}
       <SectionCard
-        eyebrow="Section 05 · Voice, Heating & Wishes"
         title="Heating, Hot Water & Wishes"
         subtitle={
           project.voice_notes.length || project.transcript_label
@@ -1177,9 +1223,9 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
                 <NotePencil size={15} weight="bold" />
                 Voice & Mia Notes ({project.voice_notes.length})
               </p>
-              <ul className="space-y-1 text-xs font-semibold text-[#394B82]">
+              <ul className="list-disc space-y-1 pl-4 text-xs font-semibold wrap-anywhere text-[#394B82]">
                 {project.voice_notes.slice(-4).map((n, i) => (
-                  <li key={i} className="truncate">• {n}</li>
+                  <li key={i}>{n}</li>
                 ))}
               </ul>
             </div>
@@ -1190,19 +1236,18 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       {/* END-OF-VISIT WRAP-UP: SEND LENA TO TIDY UP OR FINISH */}
       <SectionCard
         surface="navy"
-        eyebrow="Wrap Up Site Visit"
         title="Ready to Finish?"
-        subtitle="Send Lena to follow up on missing or conflicted details, verify answers, then Finish."
+        subtitle="Ask Lena to follow up on missing answers."
         icon={<PhoneCall size={22} weight="bold" />}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           <Button
             variant="gold"
             size="md"
             leftIcon={<PhoneCall size={18} weight="bold" />}
             onClick={() => setLenaOpen(true)}
           >
-            Send Lena to Tidy Up
+            Send Lena
           </Button>
           {project.finished ? (
             <Button
@@ -1211,7 +1256,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
               leftIcon={<FileCode size={18} weight="bold" />}
               onClick={() => setExportOpen(true)}
             >
-              View Engineer JSON
+              Engineer JSON
             </Button>
           ) : (
             <Button
@@ -1253,51 +1298,47 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           setCapture({ open: true });
         }}
         footer={expandedJob && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-stretch gap-1.5 [&>button]:min-w-0 [&>button]:grow">
             {expandedJob.finishBlocking ? (
               <>
-                <Button variant="outline" onClick={() => setExpandedToastId(null)}>Back to Checklist</Button>
+                <Button size="sm" variant="outline" onClick={() => setExpandedToastId(null)}>Back to Checklist</Button>
                 {project.finish_readiness.ready && (
-                  <Button variant="success" disabled={finishing} onClick={handleFinish}>
+                  <Button size="sm" variant="success" disabled={finishing} onClick={handleFinish}>
                     {finishing ? "Checking…" : "Finish Project"}
                   </Button>
                 )}
               </>
             ) : expandedJob.exteriorGuide ? (
-              <Button variant="outline" onClick={() => exteriorCount === 4
+              <Button size="sm" variant="outline" onClick={() => exteriorCount === 4
                 ? setExpandedToastId(null) : void setExteriorGuide("skip")}>
                 {exteriorCount === 4 ? "Done" : "Skip exterior capture"}
               </Button>
-            ) : (
+            ) : hasEstimates ? (
               <>
-                <Button variant="outline" disabled={bulkConfirming} onClick={() => void dismissJob(expandedJob.id)}>
+                <Button size="sm" variant="outline" disabled={bulkConfirming} onClick={() => void dismissJob(expandedJob.id)}>
                   Keep estimates
                 </Button>
-                {(expandedJob.affectedItemIds.some((id) => byId[id]?.status === "filled") ||
-                  expandedJob.includesRoofSubInsights) && (
-                  <Button variant="success" disabled={bulkConfirming} onClick={async () => {
-                    setBulkConfirming(true);
-                    setError(null);
-                    try {
-                      const estimates = expandedJob.affectedItemIds.map((id) => byId[id])
-                        .filter((item) => item?.status === "filled" && !isHumanVerified(item));
-                      if (estimates.length) applyProjectUpdate(await copilotApi.confirmItems(project.id, estimates));
-                      if (expandedJob.includesRoofSubInsights) {
-                        for (const field of ["mossiness", "roof_condition"] as const) {
-                          if (project.roof_insights[field].review_state === "ai_estimate" &&
-                              !(await reviewRoofSub(field, "confirm"))) return;
-                        }
-                      }
-                    } catch (err) {
-                      await showReviewError(err);
-                    } finally {
-                      setBulkConfirming(false);
+                <Button size="sm" variant="success" disabled={bulkConfirming} onClick={async () => {
+                  setBulkConfirming(true);
+                  setError(null);
+                  try {
+                    if (reviewEstimates.length) {
+                      applyProjectUpdate(await copilotApi.confirmItems(project.id, reviewEstimates));
                     }
-                  }}>
-                    {bulkConfirming ? "Saving…" : "Confirm estimates"}
-                  </Button>
-                )}
+                    for (const field of roofEstimates) {
+                      if (!(await reviewRoofSub(field, "confirm"))) return;
+                    }
+                  } catch (err) {
+                    await showReviewError(err);
+                  } finally {
+                    setBulkConfirming(false);
+                  }
+                }}>
+                  {bulkConfirming ? "Saving…" : "Confirm estimates"}
+                </Button>
               </>
+            ) : (
+              <Button size="sm" variant="outline" onClick={() => setExpandedToastId(null)}>Back to Checklist</Button>
             )}
           </div>
         )}
@@ -1329,17 +1370,17 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         )}
 
         {expandedJob?.exteriorGuide && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2">
             {EXTERIOR_SIDES.map((side) => (
-              <div key={side} className="space-y-2 rounded-xl border-2 border-[var(--reonic-blue-border)] bg-white p-3">
+              <div key={side} className="min-w-0 space-y-1.5 rounded-xl border-2 border-[var(--reonic-blue-border)] bg-white p-2">
                 <p className="text-sm font-extrabold capitalize">{side}</p>
                 {capturedSides[side] ? (
                   <PhotoWithBoxes file={capturedSides[side]} evidence={[]} tone="green" />
                 ) : (
-                  <Button size="sm" variant="gold" onClick={() => {
+                  <Button size="sm" variant="gold" fullWidth aria-label={`Take ${side} photo`} onClick={() => {
                     setExpandedToastId(null);
                     setCapture({ open: true, side });
-                  }}>Take {side} photo</Button>
+                  }}>Take photo</Button>
                 )}
               </div>
             ))}
@@ -1416,6 +1457,6 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         project={project}
         onClose={() => setExportOpen(false)}
       />
-    </div>
+    </main>
   );
 };

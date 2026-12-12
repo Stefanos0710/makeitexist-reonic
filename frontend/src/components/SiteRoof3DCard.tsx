@@ -63,10 +63,10 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
       : null;
 
   return (
-    <div className="space-y-2.5 rounded-2xl border-2 border-[#C7D4F5] bg-[#F2F5FC] p-3">
+    <div className="min-w-0 space-y-2.5 rounded-2xl border-2 border-[#C7D4F5] bg-[#F2F5FC] p-2.5 [overflow-wrap:anywhere] sm:p-3">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-lg bg-[#071B71] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
             <CubeFocus size={13} weight="bold" className="text-[#FFC043]" />
             {dossier.has_lod2
@@ -108,16 +108,16 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
             key={dossier.address}
             title="3D Roof & Solar Model"
             src={embedSrc}
-            className="h-[370px] w-full"
+            className="block h-[clamp(12rem,44dvh,20rem)] w-full"
           />
         </div>
       )}
       {!hideIframe && !embedSrc && (
-        <p className="text-xs font-semibold text-[var(--reonic-navy)]">No 3D model is available for this offline address.</p>
+        <p className="text-xs font-semibold text-[var(--reonic-navy)]">No 3D model is available for this address.</p>
       )}
 
       {/* Key Roof & PV Measurements Grid */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
         {kwp != null && (
           <div className="rounded-xl border-2 border-[#F3C85C] bg-[#FFF6DC] px-3 py-2">
             <p className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-[#8A5A00]">
@@ -175,7 +175,7 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
             <p className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-[#586A9C]">
               <Lightning size={12} weight="bold" /> Site & VNB
             </p>
-            <p className="mt-0.5 truncate text-xs font-extrabold text-[#071B71]" title={dossier.grid_operator || ""}>
+            <p className="mt-0.5 text-xs font-extrabold text-[#071B71]">
               {dossier.grid_operator || "Grid VNB"}
             </p>
             {((dossier.obstacles_count ?? 0) > 0 || (dossier.trees_count ?? 0) > 0) && (
@@ -191,15 +191,15 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
       {dossier.faces && dossier.faces.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#586A9C]">
-            Roof Faces ({dossier.faces.length} · Direction, Pitch & Dimensions)
+            Roof faces ({dossier.faces.length})
           </p>
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-1.5">
             {dossier.faces.map((f) => (
               <div
                 key={f.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-[#C7D4F5] bg-white px-2.5 py-1.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-[#C7D4F5] bg-white px-2.5 py-1.5 text-xs"
               >
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <span
                     className="h-3 w-3 shrink-0 rounded-full border border-black/15"
                     style={{ backgroundColor: directionDotColor(f.direction, f.azimuth_deg) }}
@@ -210,7 +210,7 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
                   </span>
                   <span className="font-bold text-[#394B82]">{Math.round(f.pitch_deg)}° pitch</span>
                 </div>
-                <div className="flex shrink-0 items-center gap-2 text-[11px] font-bold text-[#586A9C]">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#586A9C]">
                   <span className="font-extrabold text-[#071B71]">{Math.round(f.area_m2)} m²</span>
                   {f.eave_m ? <span>{f.eave_m}×{f.rafter_m ?? "?"}m</span> : null}
                   {f.sun_kwh_kw ? <span className="text-[#B76B00]">{f.sun_kwh_kw} kWh</span> : null}

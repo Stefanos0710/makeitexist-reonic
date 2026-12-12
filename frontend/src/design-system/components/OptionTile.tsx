@@ -38,32 +38,31 @@ export const OptionTile: React.FC<OptionTileProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className={`reonic-tactile relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 p-3 text-center active:border-b-2 ${borderClasses} ${className}`}
+      aria-pressed={selected || confirmed}
+      className={`reonic-tactile flex min-h-10 min-w-0 cursor-pointer flex-col items-center justify-center rounded-xl border-2 p-2 text-center active:border-b-2 sm:rounded-2xl sm:p-3 ${borderClasses} ${className}`}
     >
-      {/* Top-right status pill */}
+      {visual && (
+        <span className="mb-1.5 flex aspect-square w-10 max-w-full items-center justify-center rounded-xl bg-white/80 text-[#071B71] shadow-xs sm:w-12">
+          {visual}
+        </span>
+      )}
+
+      <span className="max-w-full text-xs leading-snug font-extrabold wrap-anywhere text-[#071B71] sm:text-sm">{label}</span>
+      {hint && (
+        <span className="mt-0.5 max-w-full text-[11px] leading-snug font-semibold wrap-anywhere text-[#586A9C]">
+          {hint}
+        </span>
+      )}
       {confirmed ? (
-        <span className="absolute top-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#16A34A] text-white">
-          <CheckCircle size={15} weight="bold" />
+        <span className="mt-1 inline-flex size-5 items-center justify-center rounded-full bg-[#16A34A] text-white">
+          <CheckCircle size={13} weight="bold" aria-label="Confirmed" />
         </span>
       ) : aiRecommended ? (
-        <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 rounded-full bg-[#FFC043] px-1.5 py-0.5 text-[10px] font-extrabold text-[#071B71]">
+        <span className="mt-1 inline-flex items-center gap-0.5 rounded-full bg-[#FFC043] px-1.5 py-0.5 text-[10px] font-extrabold text-[#071B71]">
           <Sparkle size={11} weight="bold" />
           AI
         </span>
       ) : null}
-
-      {visual && (
-        <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-white/80 text-[#071B71] shadow-xs">
-          {visual}
-        </div>
-      )}
-
-      <span className="text-sm leading-tight font-extrabold text-[#071B71]">{label}</span>
-      {hint && (
-        <span className="mt-0.5 text-[11px] leading-tight font-semibold text-[#586A9C]">
-          {hint}
-        </span>
-      )}
     </button>
   );
 };

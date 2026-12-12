@@ -41,9 +41,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-10 px-3.5 text-sm gap-1.5 rounded-xl",
-  md: "h-12 px-4.5 text-[15px] gap-2 rounded-2xl",
-  lg: "h-14 px-6 text-base gap-2.5 rounded-2xl",
+  sm: "min-h-10 rounded-xl px-2.5 py-1 text-[13px] gap-1.5 sm:px-3.5 sm:text-sm",
+  md: "min-h-12 rounded-2xl px-3 py-1.5 text-sm gap-2 sm:px-4.5 sm:text-[15px]",
+  lg: "min-h-14 rounded-2xl px-4 py-2 text-[15px] gap-2 sm:px-6 sm:text-base",
 };
 
 /**
@@ -65,11 +65,11 @@ export const Button: React.FC<ButtonProps> = ({
     <button
       type="button"
       disabled={disabled}
-      className={`reonic-tactile inline-flex cursor-pointer items-center justify-center font-extrabold tracking-tight select-none disabled:cursor-not-allowed disabled:opacity-45 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? "w-full" : ""} ${className}`}
+      className={`reonic-tactile inline-flex min-w-0 max-w-full cursor-pointer items-center justify-center text-center leading-tight font-extrabold tracking-tight select-none disabled:cursor-not-allowed disabled:opacity-45 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? "w-full" : ""} ${className}`}
       {...rest}
     >
       {leftIcon && <span className="inline-flex shrink-0 items-center">{leftIcon}</span>}
-      <span>{children}</span>
+      {children != null && <span className="min-w-0 wrap-anywhere">{children}</span>}
       {rightIcon && <span className="inline-flex shrink-0 items-center">{rightIcon}</span>}
     </button>
   );

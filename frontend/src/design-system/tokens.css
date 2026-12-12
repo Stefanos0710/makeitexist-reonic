@@ -60,6 +60,10 @@ body {
   color: var(--text-primary);
 }
 
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
 /* Tactile Duolingo-style 3D lip press */
 .reonic-tactile {
   transition: transform 90ms ease, box-shadow 90ms ease, background-color 140ms ease, border-color 140ms ease;

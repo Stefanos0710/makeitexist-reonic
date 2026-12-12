@@ -82,12 +82,12 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   const meta = STATUS_META[status];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border-2 font-extrabold tracking-tight ${
-        compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"
-      } ${meta.classes} ${className}`}
+      className={`inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border-2 leading-tight font-extrabold tracking-tight ${
+        compact ? "px-1.5 py-0.5 text-[11px] [&>svg]:size-3" : "px-2.5 py-1 text-xs"
+      } [&>svg]:shrink-0 ${meta.classes} ${className}`}
     >
       {meta.icon}
-      <span>{label ?? meta.defaultLabel}</span>
+      <span className="min-w-0 wrap-anywhere">{label ?? meta.defaultLabel}</span>
     </span>
   );
 };
@@ -108,7 +108,7 @@ export const ConfidenceChip: React.FC<ConfidenceChipProps> = ({
   const low = confidence < 0.7;
   return (
     <span
-      className={`inline-flex items-center rounded-lg border-2 px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${
+      className={`inline-flex items-center rounded-lg border-2 px-1.5 py-0.5 text-[11px] leading-tight font-extrabold tabular-nums ${
         low
           ? "border-[#F3C85C] bg-[#FFF6DC] text-[#8A5600]"
           : "border-[#C7D4F5] bg-[#F2F5FC] text-[#13288A]"

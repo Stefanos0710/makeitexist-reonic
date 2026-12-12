@@ -45,17 +45,17 @@ export const SectionCard: React.FC<SectionCardProps> = ({
     : "bg-white text-[#071B71] border-2 border-[#C7D4F5] shadow-[0_4px_14px_rgba(7,27,113,0.06)]";
 
   const headerContent = (
-    <div className="flex w-full items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-x-3">
+      <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-2 sm:gap-3">
         {icon && (
-          <IconBadge tone={iconTone ?? (isNavy ? "onNavy" : "navy")} size="md">
+          <IconBadge tone={iconTone ?? (isNavy ? "onNavy" : "navy")} size="sm">
             {icon}
           </IconBadge>
         )}
         <div className="min-w-0 text-left">
           {eyebrow && (
             <p
-              className={`text-[11px] font-extrabold tracking-wider uppercase ${
+              className={`text-[11px] leading-snug font-extrabold tracking-wide wrap-anywhere uppercase ${
                 isNavy ? "text-[#FFC043]" : "text-[#13288A]"
               }`}
             >
@@ -63,7 +63,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
             </p>
           )}
           <div className="flex items-center gap-2">
-            <h2 className="truncate text-lg font-extrabold tracking-tight">{title}</h2>
+            <h2 className="min-w-0 text-[15px] leading-snug font-extrabold tracking-tight wrap-anywhere sm:text-lg">{title}</h2>
             {attentionBadge && (
               <span
                 className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-white shadow-sm"
@@ -75,7 +75,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
           </div>
           {subtitle && (
             <p
-              className={`mt-0.5 text-xs font-semibold ${
+              className={`mt-0.5 text-xs leading-snug font-semibold wrap-anywhere ${
                 isNavy ? "text-[#B7C6F5]" : "text-[#586A9C]"
               }`}
             >
@@ -85,10 +85,10 @@ export const SectionCard: React.FC<SectionCardProps> = ({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2">
         {progressText && (
           <span
-            className={`rounded-full border-2 px-2.5 py-1 text-xs font-extrabold tabular-nums ${
+            className={`min-w-0 rounded-full border-2 px-2 py-0.5 text-[11px] leading-snug font-extrabold wrap-anywhere tabular-nums sm:px-2.5 sm:py-1 sm:text-xs ${
               isNavy
                 ? "border-[#2A42B0] bg-[#13288A] text-[#FFC043]"
                 : "border-[#C7D4F5] bg-[#F2F5FC] text-[#071B71]"
@@ -100,7 +100,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
         {headerRight}
         {collapsible && (
           <span
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border-2 transition-transform ${
+            className={`inline-flex size-8 shrink-0 items-center justify-center rounded-xl border-2 transition-transform ${
               isNavy
                 ? "border-[#2A42B0] bg-[#13288A] text-white"
                 : "border-[#C7D4F5] bg-[#F2F5FC] text-[#071B71]"
@@ -114,22 +114,23 @@ export const SectionCard: React.FC<SectionCardProps> = ({
   );
 
   return (
-    <section className={`rounded-[20px] ${wrapperClasses} ${className}`}>
+    <section className={`min-w-0 rounded-[20px] ${wrapperClasses} ${className}`}>
       {collapsible ? (
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
-          className="flex w-full cursor-pointer items-center p-4 sm:p-5"
+          aria-expanded={open}
+          className="flex w-full cursor-pointer items-center p-2.5 sm:p-5"
         >
           {headerContent}
         </button>
       ) : (
-        <div className="p-4 sm:p-5">{headerContent}</div>
+        <div className="p-2.5 sm:p-5">{headerContent}</div>
       )}
 
       {(!collapsible || open) && (
         <div
-          className={`border-t-2 px-4 pt-3.5 pb-4 sm:px-5 sm:pb-5 ${
+          className={`min-w-0 border-t-2 p-2.5 sm:px-5 sm:pt-3.5 sm:pb-5 ${
             isNavy ? "border-[#1B33A1]" : "border-[#E6ECFF]"
           }`}
         >

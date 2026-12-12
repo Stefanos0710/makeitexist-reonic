@@ -9,19 +9,19 @@
   :root { --bg:#f4f6f9; --card:#fff; --ink:#18202a; --mute:#5d6874; --line:#e1e5ea; --accent:#1f5eff;
           --filled:#16844a; --needs:#c77700; --missing:#8a93a0; --conflict:#c0392b; }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); overflow-wrap:anywhere; }
   main { max-width:1100px; margin:0 auto; padding:28px 20px 72px; }
   h1 { font-size:22px; margin:0 0 4px; }
   h2 { font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); margin:0 0 10px; font-weight:600; }
   .sub { color:var(--mute); margin:0 0 18px; }
   form { display:flex; gap:8px; }
-  input { flex:1; padding:11px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  input { min-width:0; flex:1; padding:11px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:16px; }
   button { padding:11px 18px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
   button:disabled { opacity:.5; cursor:wait; }
   .demo { margin:8px 0 0; font-size:13px; color:var(--mute); }
   .demo a { color:var(--accent); cursor:pointer; margin-right:12px; }
   #out { margin-top:22px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card { min-width:0; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
   .grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; margin-bottom:14px; }
   @media (max-width:860px) { .grid { grid-template-columns:1fr; } }
   .stack { display:flex; flex-direction:column; gap:14px; }
@@ -38,7 +38,7 @@
   .map img, .map svg { width:100%; height:auto; display:block; }
   .map svg { position:absolute; inset:0; }
   .cap { font-size:12px; color:var(--mute); margin-top:8px; line-height:1.4; }
-  .facts { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:12px; }
+  .facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; }
   .fact { background:#f4f6f9; border-radius:8px; padding:8px 10px; }
   .fact b { display:block; font-size:17px; } .fact span { font-size:12px; color:var(--mute); }
   .seg { display:grid; grid-template-columns:78px 1fr 70px; gap:8px; align-items:center; font-size:13px; margin:5px 0; }
@@ -50,7 +50,7 @@
   .item { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--missing); border-radius:10px; padding:12px 16px; margin-bottom:8px; }
   .item.filled { border-left-color:var(--filled); } .item.needs_human { border-left-color:var(--needs); }
   .item.conflict { border-left-color:var(--conflict); } .item.missing { border-left-color:var(--missing); }
-  .row { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+  .row { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; align-items:center; }
   .title { font-weight:600; }
   .st { font-size:12px; font-weight:600; white-space:nowrap; display:flex; align-items:center; gap:8px; }
   .meter { width:64px; height:6px; border-radius:99px; background:#eef1f5; overflow:hidden; } .meter i { display:block; height:100%; }
@@ -61,18 +61,38 @@
   details { margin-top:16px; font-size:13px; color:var(--mute); }
   pre { overflow:auto; background:#0f1419; color:#d6deeb; padding:12px; border-radius:8px; font-size:12px; max-height:360px; }
   .err { color:var(--conflict); }
-  #v3d { position:relative; height:480px; border-radius:8px; overflow:hidden; background:linear-gradient(#cfe0f1,#eef3f8); }
-  #v3d canvas { display:block; width:100%; height:100%; }
+  #v3d { position:relative; height:clamp(10rem,55dvh,30rem); border-radius:8px; overflow:hidden; background:linear-gradient(#cfe0f1,#eef3f8); }
+  #v3d canvas, #room3d canvas { display:block; width:100%; height:100%; }
+  #v3d.unavailable { height:auto; padding:12px; }
+  #v3d > .note { position:absolute; inset:12px 12px auto; margin:0; pointer-events:none; }
+  #v3d.unavailable > .note { position:static; }
+  #room3d { height:clamp(10rem,55dvh,28.75rem); border-radius:10px; overflow:hidden; margin-top:12px; background:#e9eef4; }
+  .photo-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .photo-controls input { flex:1 1 11rem; max-width:100%; }
+  .photo-controls select { max-width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:16px; }
+  .facade-controls { margin-top:10px; }
+  .facade-controls label { flex-basis:100%; }
+  .photo-controls [role=status] { flex-basis:100%; }
   .modes { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
-  .modes button { background:#eef1f5; color:var(--ink); padding:7px 13px; font-size:13px; }
+  .modes[hidden] { display:none; }
+  .modes button { min-height:36px; background:#eef1f5; color:var(--ink); padding:6px 10px; font-size:12px; }
   .modes button.on { background:var(--accent); color:#fff; }
   #v3dPv.on { background:#16233d; }
   .sunbar { display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:13px; color:var(--mute); }
-  .sunbar input[type=range] { padding:0; width:200px; vertical-align:middle; } .sunbar select { padding:5px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
-  #v3dtip { display:none; position:absolute; z-index:5; pointer-events:none; background:rgba(20,28,38,.92); color:#fff; padding:7px 10px; border-radius:8px; font-size:12.5px; line-height:1.4; white-space:nowrap; }
+  .sunbar input[type=range] { padding:0; width:min(200px,100%); vertical-align:middle; } .sunbar select { padding:5px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  #v3dtip { display:none; position:absolute; z-index:5; pointer-events:none; max-width:calc(100% - 1rem); background:rgba(20,28,38,.92); color:#fff; padding:7px 10px; border-radius:8px; font-size:12.5px; line-height:1.4; }
+  #v3dfaces { overflow-x:auto; }
   .ftab { width:100%; border-collapse:collapse; margin-top:12px; font-size:13px; } .ftab th { text-align:left; font-weight:600; color:var(--mute); font-size:12px; padding:4px 8px; border-bottom:1px solid var(--line); }
   .ftab td { padding:5px 8px; border-bottom:1px solid #f0f2f5; } .facerow { cursor:default; } .facerow.hot, .facerow:hover { background:#fff6d6; }
-  .v3dnote { position:absolute; left:10px; bottom:8px; font-size:11.5px; color:rgba(0,0,0,.55); background:rgba(255,255,255,.7); padding:2px 8px; border-radius:99px; }
+  .v3dnote { position:absolute; left:8px; bottom:6px; max-width:calc(100% - 16px); pointer-events:none; font-size:11.5px; color:rgba(0,0,0,.65); background:rgba(255,255,255,.85); padding:2px 8px; border-radius:8px; }
+  @media (max-width:480px) {
+    main { padding:14px 10px 24px; }
+    h1 { font-size:18px; }
+    .card, .item { padding:10px; }
+    .grid { gap:8px; }
+    form { flex-direction:column; }
+    .demo a { display:inline-block; padding-block:4px; }
+  }
 </style>
 </head>
 <body>
@@ -80,7 +100,7 @@
   <h1>Maps agent: pre-visit dossier</h1>
   <p class="sub">Enter an address and pre-fill 16 checklist items. Suggestions only, not a replacement for the site visit.</p>
   <form id="f">
-    <input id="addr" placeholder="Street number, postcode city" autocomplete="off" required minlength="3">
+    <input id="addr" aria-label="Site address" placeholder="Street number, postcode city" autocomplete="off" required minlength="3">
     <button id="go">Create dossier</button>
   </form>
   <p class="demo">Examples:
@@ -91,13 +111,13 @@
   <details class="card" id="roomCard" style="margin-top:18px">
     <summary style="cursor:pointer"><h2 style="display:inline">Room or floor plan from photos</h2></summary>
     <p class="note" style="margin-top:10px">Upload 1 to 4 photos of one room and get a 3D room with its furniture, or one floor plan (Bauplan, Grundriss) and get its rooms, doors and windows. An AI model estimates sizes from scale cues, so check them on site. Building plans of existing houses are not public: the owner gets them from the building authority (Lokalbaukommission) and can upload them here.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <input type="file" id="roomFiles" accept="image/*" multiple style="flex:1;min-width:220px">
-      <select id="roomKind" style="padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit"><option value="room">Room photos</option><option value="plan">Floor plan</option></select>
+    <div class="photo-controls">
+      <input type="file" id="roomFiles" aria-label="Room or floor plan images" accept="image/*" multiple>
+      <select id="roomKind" aria-label="Image type"><option value="room">Room photos</option><option value="plan">Floor plan</option></select>
       <button id="roomGo" type="button">Build 3D room</button>
     </div>
-    <div id="roomMsg" class="note" style="margin-top:8px"></div>
-    <div id="room3d" style="height:460px;display:none;border-radius:10px;overflow:hidden;margin-top:12px;background:#e9eef4"></div>
+    <div id="roomMsg" class="note" role="status" style="margin-top:8px"></div>
+    <div id="room3d" hidden></div>
     <div class="legend" id="roomLeg" style="margin-top:10px"></div>
   </details>
   <div id="out"></div>
@@ -175,17 +195,17 @@ function mapCard(d) {
     `<div class="cap">${how} Number on a roof face = pitch. Aerial image © LDBV (DOP20), outlines LoD2-BY, roof Google Solar API.</div></div>`;
 }
 
-// ---------- 3D roof model (rendered by the module script below) ----------
+// ---------- 3D roof model ----------
 function viewCard(d) {
   const m = d.raw.model3d || d.raw.lod2_3d;
   if (!m) return d.mode === "mock" ? "" : `<div class="card" style="margin-bottom:14px"><h2>3D roof model</h2><div class="note">Not available: ${esc((d.raw.errors || {}).model3d || "no Solar data layers for this address")}</div></div>`;
   return `<div class="card" style="margin-bottom:14px"><h2>3D roof model</h2>` +
-    `<div class="modes"><button data-mode="photo" class="on">Realistic</button><button data-mode="faces">Roof faces</button><button data-mode="sun">Sun yield</button>` +
+    `<div class="modes" hidden><button data-mode="photo" class="on">Realistic</button><button data-mode="faces">Roof faces</button><button data-mode="sun">Sun yield</button>` +
     (d.raw.roof3d ? `<button data-mode="dims">Dimensions</button><button data-mode="model">3D model</button><button id="v3dPv" style="display:none">PV layout</button>` : "") +
     `<span style="flex:1"></span><button id="v3dTop">Top view</button><button id="v3dReset">Reset view</button></div>` +
-    `<div id="v3d"><div id="v3dtip"></div><span class="v3dnote">Drag to rotate · scroll to zoom · right-drag to pan · hover a roof face</span></div>` +
+    `<div id="v3d"><div id="v3dtip"></div><p class="note" role="status">Loading 3D roof model…</p><span class="v3dnote" hidden>Drag to rotate · pinch or scroll to zoom</span></div>` +
     `<div class="legend" id="v3dleg" style="margin-top:10px"></div><div id="v3dfaces"></div>` +
-    (d.raw.roof3d ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="note" style="flex:1;min-width:220px">Dress the 3D model from your own photo of the front of the house:</span><input type="file" id="facFile" accept="image/*" style="max-width:240px"><button id="facGo" type="button" style="padding:7px 12px">Use photo</button><span id="facMsg" class="note"></span></div>` : "") +
+    (d.raw.roof3d ? `<div class="photo-controls facade-controls"><label class="note" for="facFile">Add a photo of the house front to update the 3D model.</label><input type="file" id="facFile" accept="image/*"><button id="facGo" type="button">Use photo</button><span id="facMsg" class="note" role="status"></span></div>` : "") +
     `<div class="cap">${d.raw.lod2_3d ? "Exact LoD2 building model (LDBV, CC BY 4.0) with the Google Solar aerial image on the roofs. " : "Approximate Solar elevation grid (no exact LoD2 3D data imported for this area). "}${d.raw.roof3d ? "Roof objects and trees measured in the Google surface model and aerial image; check them on site. " : ""}${d.raw.facade ? "Facade colours, windows and door are read from a photo by an AI model: an estimate, not surveyed. " : "Windows and wall colour are generic, not the real facade. "}Shadows show the sun at 14:00 solar time on 21 June.</div></div>`;
 }
 
@@ -244,7 +264,7 @@ function itemCard(i) {
     (i.evidence.length ? `<div class="meta">Source: ${i.evidence.map(e => esc(e.ref)).join(" · ")}</div>` : "") + "</div>";
 }
 
-function render(d) {
+async function render(d) {
   const g = d.geo;
   let h = d.mode === "mock" ? '<div class="banner">Mock mode (MAPS_MOCK=1): sample data, no live lookups.</div>' : "";
   if (!g) { h += `<div class="card"><div class="addr">${esc(d.address)}</div><p class="err">${esc((d.raw.errors || {}).geocode || "Address not found")}</p></div>`; $("#out").innerHTML = h; return; }
@@ -265,7 +285,23 @@ function render(d) {
   h += `<details><summary>Licences</summary><ul>${d.licenses.map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>`;
   h += `<details><summary>Raw data (JSON)</summary><pre>${esc(JSON.stringify(d, null, 2))}</pre></details>`;
   $("#out").innerHTML = h; window.__d = d;
-  if ((d.raw.model3d || d.raw.lod2_3d) && window.show3d) window.show3d(d, azRGB).catch(e => { $("#v3d").innerHTML = `<p class="err" style="padding:14px">3D view failed: ${esc(e.message)} (needs internet for three.js)</p>`; });
+  const viewer = $("#v3d");
+  if (!viewer) return;
+  const status = viewer.querySelector('[role="status"]');
+  try {
+    await import("/viewer3d.js");
+    if (!viewer.isConnected) return;
+    await window.show3d(d, azRGB);
+    if (!viewer.isConnected) return;
+    status.remove();
+    viewer.querySelector(".v3dnote").hidden = false;
+    $(".modes").hidden = false;
+  } catch {
+    viewer.classList.add("unavailable");
+    viewer.replaceChildren(status);
+    status.textContent = "The 3D preview could not load. The roof measurements below are still available.";
+    if (viewer.isConnected && $("#facGo")) $("#facGo").disabled = true;
+  }
 }
 
 document.addEventListener("click", async e => {   // own photo of the front -> facade look for the 3D model (works without Street View)
@@ -276,7 +312,12 @@ document.addEventListener("click", async e => {   // own photo of the front -> f
   try {
     const r = await fetch("/maps/facade-photo", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({images: [await shrink(f)]})});
     const j = await r.json(); if (!r.ok) throw new Error(j.detail || "HTTP " + r.status);
-    msg.textContent = ""; d.raw.facade = j; await window.show3d(d, azRGB); document.querySelector('.modes button[data-mode="model"]').click();
+    if (!msg.isConnected) return;
+    d.raw.facade = j;
+    await window.show3d(d, azRGB);
+    if (!msg.isConnected) return;
+    $(".modes button[data-mode='model']").click();
+    msg.textContent = "Facade updated.";
   } catch (err) { msg.innerHTML = `<span class="err">${esc(err.message)}</span>`; }
   e.target.disabled = false;
 });
@@ -290,9 +331,19 @@ function roomLegend(j) {
   return `<span>${j.kind === "plan" ? "Floor plan read" : "Room estimated from the photos"} by an AI model (${esc(j.model)}): sizes ${a.scale === "printed" ? "from printed dimensions" : "from scale cues (doors 2 m, ceilings 2.5 m), approximate"} · confidence ${Math.round(a.confidence * 100)} % · ` +
     (j.kind === "room" ? `${st.agreed} of ${st.items} items seen by both looks, the others are drawn as ghosts` : `${st.rooms} rooms`) + `</span>` + (a.unseen ? `<span>Not visible: ${esc(a.unseen)}</span>` : "") + `<span>${esc(j.license)}</span>`;
 }
-function showRoomResult(j) {
-  const host = $("#room3d"); host.style.display = "block"; $("#roomLeg").innerHTML = roomLegend(j);
-  const go = () => window.showRoom ? window.showRoom(host, j) : setTimeout(go, 50); go();
+async function showRoomResult(j) {
+  const host = $("#room3d");
+  try {
+    await import("/viewer3d.js");
+    host.hidden = false;
+    window.showRoom(host, j);
+    $("#roomLeg").innerHTML = roomLegend(j);
+    $("#roomMsg").textContent = "";
+  } catch {
+    host.hidden = true;
+    $("#roomLeg").replaceChildren();
+    $("#roomMsg").textContent = "The 3D room preview could not load.";
+  }
 }
 $("#roomGo").addEventListener("click", async () => {
   const files = [...$("#roomFiles").files].slice(0, 4), msg = $("#roomMsg");
@@ -302,7 +353,8 @@ $("#roomGo").addEventListener("click", async () => {
     const images = await Promise.all(files.map(f => shrink(f)));
     const r = await fetch("/maps/room", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({images, kind: $("#roomKind").value})});
     const j = await r.json(); if (!r.ok) throw new Error(j.detail || "HTTP " + r.status);
-    msg.textContent = ""; showRoomResult(j);
+    msg.textContent = "Loading 3D room…";
+    await showRoomResult(j);
   } catch (e) { msg.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
   $("#roomGo").disabled = false;
 });
@@ -312,7 +364,7 @@ async function run(address) {
   try {
     const r = await fetch("/maps/dossier", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({address})});
     if (!r.ok) throw new Error("HTTP " + r.status);
-    render(await r.json());
+    await render(await r.json());
   } catch (e) {
     const hint = e instanceof TypeError ? " Server not reachable: is `uvicorn main:app --reload` running, and is the page opened via http://127.0.0.1:8000 (not as a file)?" : "";
     $("#out").innerHTML = `<p class="err">Error: ${esc(e.message)}.${esc(hint)}</p>`;
@@ -325,6 +377,5 @@ const qAddr = new URLSearchParams(location.search).get("address");
 if (qAddr) { $("#addr").value = qAddr; run(qAddr); }
 </script>
 
-<script type="module" src="/viewer3d.js"></script>
 </body>
 </html>

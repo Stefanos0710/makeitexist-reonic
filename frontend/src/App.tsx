@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Lightning, Palette, Flask } from "@phosphor-icons/react";
+import { ArrowLeft, Lightning } from "@phosphor-icons/react";
 import { Button } from "./design-system";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
 import { copilotApi, type ProjectState } from "./api/copilotApi";
@@ -46,6 +46,10 @@ export function App() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view, activeProject?.id]);
+
   if (view === "design_system") {
     return (
       <div>
@@ -66,16 +70,17 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F2F5FC]">
-      {/* Sticky Reonic Navy Top Bar */}
-      <header className="sticky top-0 z-30 border-b-2 border-[#1C36AD] bg-[#071B71] text-white shadow-[0_6px_20px_rgba(7,27,113,0.22)]">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
+    <div className="min-h-dvh bg-[#E2E9F7]">
+      <div className="mx-auto min-h-dvh w-full max-w-[440px] bg-[#F2F5FC] sm:border-x-2 sm:border-[#C7D4F5] sm:shadow-[0_12px_48px_rgba(7,27,113,0.16)]">
+        {/* Sticky Reonic Navy Top Bar */}
+        <header className="sticky top-0 z-30 border-b-2 border-[#1C36AD] bg-[#071B71] text-white shadow-[0_6px_20px_rgba(7,27,113,0.22)]">
+          <div className="flex min-w-0 items-center gap-2 px-2.5 py-1.5 sm:px-3.5">
             {view === "visit" ? (
               <Button
                 size="sm"
                 variant="onNavyOutline"
                 aria-label="Back to projects"
+                className="size-10 shrink-0 !px-0"
                 onClick={() => {
                   setListVersion((v) => v + 1);
                   setRestoreError("");
@@ -86,64 +91,43 @@ export function App() {
                 <ArrowLeft size={18} weight="bold" />
               </Button>
             ) : (
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#071B71]">
-                <Lightning size={22} weight="bold" />
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#071B71]">
+                <Lightning size={20} weight="bold" />
               </span>
             )}
 
             <div className="min-w-0">
               <p className="text-[10px] font-extrabold tracking-wider text-[#FFC043] uppercase">
-                Reonic Site Visit Copilot
+                Reonic Field Copilot
               </p>
-              <h1 className="truncate text-sm leading-tight font-extrabold sm:text-base">
+              <h1 className="truncate text-sm leading-tight font-extrabold" title={activeProject?.metadata.name}>
                 {view === "visit" && activeProject
-                  ? `${activeProject.metadata.name} · ${activeProject.metadata.mode === "live" ? "Live AI" : "Offline"}`
-                  : "Customer Projects"}
+                  ? activeProject.metadata.name
+                  : "Customer Site Visits"}
               </h1>
             </div>
           </div>
+        </header>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <a
-              href="http://127.0.0.1:8001"
-              target="_blank"
-              rel="noreferrer"
-              title="Open Pipeline Agent Lab (run python -m copilot.lab --port 8001)"
-              className="hidden items-center gap-1 rounded-xl border-2 border-[#314BC2] bg-[#13288A] px-2.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#1C36AD] sm:inline-flex"
-            >
-              <Flask size={15} weight="bold" />
-              <span>Lab</span>
-            </a>
-            <Button
-              size="sm"
-              variant="onNavyOutline"
-              leftIcon={<Palette size={16} weight="bold" />}
-              onClick={() => setView("design_system")}
-            >
-              UI Kit
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      {restoreError && <p role="alert" className="mx-auto max-w-2xl p-4 text-sm">{restoreError}</p>}
-      {restoring ? (
-        <p role="status" className="mx-auto max-w-2xl p-4 text-sm">Reopening visit…</p>
-      ) : view === "projects" || !activeProject ? (
-        <ProjectsScreen
-          key={listVersion}
-          onCreateCustomer={handleCreateCustomer}
-          onSelectVisit={handleSelectVisit}
-        />
-      ) : (
-        <ChecklistHomeScreen
-          key={activeProject.id}
-          initialProject={activeProject}
-          onProjectUpdate={(next) => setActiveProject((current) =>
-            current?.id === next.id && current.revision <= next.revision ? next : current
-          )}
-        />
-      )}
+        {restoreError && <p role="alert" className="p-4 text-sm font-bold text-[#991B1B]">{restoreError}</p>}
+        {restoring ? (
+          <p role="status" className="p-4 text-sm font-bold text-[#586A9C]">Reopening visit…</p>
+        ) : view === "projects" || !activeProject ? (
+          <ProjectsScreen
+            key={listVersion}
+            onCreateCustomer={handleCreateCustomer}
+            onSelectVisit={handleSelectVisit}
+          />
+        ) : (
+          <ChecklistHomeScreen
+            key={activeProject.id}
+            initialProject={activeProject}
+            onProjectUpdate={(next) => setActiveProject((current) =>
+              current?.id === next.id && current.revision <= next.revision ? next : current
+            )}
+          />
+        )}
+      </div>
     </div>
   );
 }

@@ -73,6 +73,12 @@ const DEMO_TOASTS: Record<ToastKind, ToastItem> = {
     title: "Blurry photo — retake needed",
     subtitle: "Meter cabinet labels unreadable · Tap to retake",
   },
+  alert: {
+    id: "t-alert",
+    kind: "alert",
+    title: "Roof condition: Poor",
+    subtitle: "Inspect before mounting",
+  },
   conflict: {
     id: "t-conflict",
     kind: "conflict",
@@ -128,7 +134,7 @@ export const DesignSystemShowcase: React.FC = () => {
       <header className="sticky top-0 z-30 border-b-2 border-[#1C36AD] bg-[#071B71] text-white shadow-[0_6px_20px_rgba(7,27,113,0.22)]">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#071B71] shadow-xs">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#071B71] shadow-xs">
               <Lightning size={24} weight="bold" />
             </span>
             <div>
@@ -147,7 +153,7 @@ export const DesignSystemShowcase: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-6 px-4 pt-6 sm:px-6">
+      <main className="mx-auto max-w-4xl space-y-4 px-2.5 pt-4 sm:px-6">
         {/* Hero Overview Card — Reonic Navy Surface matching the Hackathon Slide */}
         <SectionCard
           surface="navy"
@@ -440,6 +446,7 @@ export const DesignSystemShowcase: React.FC = () => {
                   ["analyzing", "Analyzing"],
                   ["ready", "Ready (4 items)"],
                   ["warning", "Blurry Warning"],
+                  ["alert", "Roof Alert"],
                   ["conflict", "Conflict"],
                   ["angle_360", "360° Nudge"],
                 ] as Array<[ToastKind, string]>
@@ -467,7 +474,6 @@ export const DesignSystemShowcase: React.FC = () => {
       {/* Live Floating Golden-Rule Bottom Dock */}
       <ToastDock
         activeToast={DEMO_TOASTS[toastKind]}
-        queuedCount={2}
         onExpandToast={() => setSheetOpen(true)}
         onCameraClick={() => {
           setCameraClicks((c) => c + 1);
@@ -480,7 +486,7 @@ export const DesignSystemShowcase: React.FC = () => {
         open={sheetOpen}
         eyebrow="Interactive example"
         title={DEMO_TOASTS[toastKind].title}
-        subtitle="Confirm what looks right, edit anything off, or minimize back to your toast stack anytime."
+        subtitle="Review the results and confirm the estimates."
         onCompactToToast={() => setSheetOpen(false)}
         onQuickCamera={() => {
           setSheetOpen(false);
@@ -488,12 +494,12 @@ export const DesignSystemShowcase: React.FC = () => {
           setToastKind("analyzing");
         }}
         footer={
-          <div className="flex items-center justify-between gap-2">
-            <Button variant="outline" size="md" onClick={() => setSheetOpen(false)}>
+          <div className="flex flex-wrap items-stretch gap-2 [&>button]:grow">
+            <Button variant="outline" size="sm" onClick={() => setSheetOpen(false)}>
               Keep in queue
             </Button>
             {toastKind === "ready" && (
-              <Button variant="success" size="md" leftIcon={<CheckCircle size={18} weight="bold" />}
+              <Button variant="success" size="sm" leftIcon={<CheckCircle size={18} weight="bold" />}
                 onClick={() => {
                   setTileStatus("human_confirmed");
                   setMeterStatus("human_confirmed");
@@ -516,6 +522,13 @@ export const DesignSystemShowcase: React.FC = () => {
               setSheetOpen(false);
               setToastKind("analyzing");
             }}
+          />
+        ) : toastKind === "alert" ? (
+          <CalloutBanner
+            tone="danger"
+            title="Roof condition: Poor"
+            summary="Inspect before mounting."
+            details="Several tiles show cracks and chipped edges."
           />
         ) : toastKind === "conflict" ? hotWaterRow : toastKind === "angle_360" ? (
           <div className="grid grid-cols-2 gap-2">

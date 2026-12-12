@@ -211,11 +211,12 @@ Canonical row primitive shared across every checklist domain (Roof, Electrical, 
 ### 4.8 `ToastDock` (`components/ToastDock.tsx`)
 Persistent Golden-Rule bottom dock combining the expandable toast stack pill and the gold `CameraFab`.
 - **Types:**
-  - `ToastKind = "analyzing" | "ready" | "warning" | "conflict" | "angle_360"`
-  - `ToastItem = { id: string; kind: ToastKind; title: string; subtitle: string; countBadge?: number }`
+  - `ToastKind = "analyzing" | "ready" | "warning" | "alert" | "conflict" | "angle_360"`
+  - `ToastItem = { id: string; kind: ToastKind; title: string; subtitle: string; countBadge?: number; canDismiss?: boolean }`
 - **Props:**
-  - `activeToast: ToastItem | null`
-  - `queuedCount?: number` (shows gold `+{N} in stack` badge above the toast)
+  - `toasts?: ToastItem[]` (the current review queue in priority order)
+  - `activeToast?: ToastItem | null` (single-entry preview)
+  - `queuedCount?: number` (additional entries counted by the queue button in a preview)
   - `onExpandToast?: (toast: ToastItem) => void`
   - `onCameraClick?: () => void`
   - `inlinePreview?: boolean` (optional non-fixed mode for embedded previews)
@@ -226,7 +227,7 @@ Bottom-up review sheet that expands from `ToastDock` and always supports minimiz
   - `open: boolean`
   - `eyebrow?: string`
   - `title: string`
-  - `subtitle?: string`
+  - `subtitle?: string` (supporting text at the start of the scrollable body)
   - `onCompactToToast: () => void` (wired to the `Minimize` button in the Navy header)
   - `onQuickCamera?: () => void` (optional gold camera icon button in the Navy header)
   - `footer?: React.ReactNode` (sticky white footer for `"Keep in queue"` / `"Confirm all"`)

@@ -51,9 +51,9 @@ export interface ChecklistRowProps {
 }
 
 function sourceIcon(type: ConflictChoice["sourceType"]) {
-  if (type === "photo") return <Camera size={22} weight="bold" />;
-  if (type === "transcript") return <Microphone size={22} weight="bold" />;
-  return <MapPin size={22} weight="bold" />;
+  if (type === "photo") return <Camera size={16} weight="bold" />;
+  if (type === "transcript") return <Microphone size={16} weight="bold" />;
+  return <MapPin size={16} weight="bold" />;
 }
 
 function inputAffordanceIcon(kind: FieldInputKind) {
@@ -142,10 +142,10 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
   };
 
   return (
-    <div className={`rounded-2xl border-2 p-3 transition ${rowBg} ${className}`}>
+    <div className={`@container min-w-0 rounded-2xl border-2 p-2.5 transition sm:p-3 ${rowBg} ${className}`}>
       {/* PART 1: EXPLICIT FIELD HEADER (What is this field?) */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex min-w-0 max-w-full flex-auto items-center gap-2 @min-[400px]:basis-[12rem]">
           <IconBadge
             size="sm"
             tone={
@@ -162,14 +162,14 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
           >
             {icon}
           </IconBadge>
-          <span className="break-words text-sm font-extrabold tracking-tight text-[#071B71]">
+          <span className="min-w-0 text-[13px] leading-snug font-extrabold wrap-anywhere text-[#071B71] sm:text-sm">
             {label}
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {typeof confidence === "number" && <ConfidenceChip confidence={confidence} />}
+        <div className="flex max-w-full flex-wrap items-center gap-1">
           <StatusBadge status={status} compact />
+          {typeof confidence === "number" && <ConfidenceChip confidence={confidence} />}
           {onDismiss && (status === "ai_preliminary" || status === "transcript_preliminary") && (
             <Button
               size="sm"
@@ -178,6 +178,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
               onClick={onDismiss}
               title="Discard estimate"
               aria-label={`Discard estimate for ${label}`}
+              className="min-w-10"
             >
               <X size={14} weight="bold" />
             </Button>
@@ -186,26 +187,26 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
       </div>
 
       {/* PART 2: EXPLICIT VALUE / INTERACTION WELL (What is filled — tap directly!) */}
-      <div className="mt-2.5">
+      <div className="mt-2">
         {status === "conflict" && conflictChoices && !editing ? (
           /* Visual Side-by-Side VS Picker + Custom Fallback */
           <div className="space-y-2">
             <p className="text-[11px] font-extrabold tracking-wide text-[#B91C1C] uppercase">
               Sources disagree — tap the correct value
             </p>
-            <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-1 sm:gap-2">
               {conflictChoices.map((choice, idx) => (
                 <React.Fragment key={choice.sourceLabel}>
                   <button
                     type="button"
                     onClick={() => onResolveConflict?.(choice.value)}
-                    className="reonic-tactile flex cursor-pointer flex-col items-center justify-between gap-1.5 rounded-xl border-2 border-[#F8B4B4] border-b-[4px] bg-white p-2.5 text-center hover:border-[#071B71] hover:bg-[#F2F5FC] active:border-b-2"
+                    className="reonic-tactile flex min-w-0 cursor-pointer flex-col items-center justify-between gap-1.5 rounded-xl border-2 border-[#F8B4B4] border-b-[4px] bg-white px-1.5 py-2 text-center hover:border-[#071B71] hover:bg-[#F2F5FC] active:border-b-2 sm:p-2.5"
                   >
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE8E8] px-2 py-0.5 text-[11px] font-extrabold text-[#B91C1C]">
+                    <span className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl bg-[#FEE8E8] px-1.5 py-1 text-[10px] leading-tight font-extrabold text-[#B91C1C]">
                       {sourceIcon(choice.sourceType)}
-                      <span>{choice.sourceLabel}</span>
+                      <span className="min-w-0 wrap-anywhere">{choice.sourceLabel}</span>
                     </span>
-                    <span className="whitespace-pre-line break-words text-sm leading-tight font-extrabold text-[#071B71]">
+                    <span className="max-w-full text-xs leading-snug font-extrabold wrap-anywhere whitespace-pre-line text-[#071B71] sm:text-sm">
                       {choice.value}
                     </span>
                     <span className="text-[10px] font-extrabold tracking-wide text-[#13288A] uppercase">
@@ -214,7 +215,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                   </button>
                   {idx === 0 && (
                     <div className="flex items-center justify-center">
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#DC2626] text-[10px] font-extrabold text-white">
+                      <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#DC2626] text-[9px] font-extrabold text-white sm:size-7 sm:text-[10px]">
                         VS
                       </span>
                     </div>
@@ -228,10 +229,19 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
           </div>
         ) : editing ? (
           /* Active Direct-Tap Editor */
-          <div className="space-y-2 rounded-xl border-2 border-[#071B71] bg-white p-2.5 shadow-xs">
+          <div
+            className="min-w-0 space-y-2 rounded-xl border-2 border-[#071B71] bg-white p-2 shadow-xs"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                setEditing(false);
+              }
+            }}
+          >
             {basis !== version && (
               <div role="status" className="space-y-1 text-xs">
-                <p>Current answer changed to <strong>{value || "unfilled"}</strong>.</p>
+                <p className="wrap-anywhere">Current answer changed to <strong>{value || "unfilled"}</strong>.</p>
                 <Button size="sm" variant="outline" onClick={() => setBasis(version)}>Keep my draft</Button>
               </div>
             )}
@@ -248,7 +258,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                       ? setSelection((selected) => selected.includes(opt)
                         ? selected.filter((value) => value !== opt) : [...selected, opt])
                       : void commitDraft(opt)}
-                    className={`reonic-tactile cursor-pointer rounded-xl border-2 border-b-[3px] px-3 py-1.5 text-xs font-extrabold active:border-b-2 ${
+                    className={`reonic-tactile min-h-10 max-w-full cursor-pointer rounded-xl border-2 border-b-[3px] px-2.5 py-1.5 text-xs leading-tight font-extrabold wrap-anywhere active:border-b-2 ${
                       (onChangeSelection ? selection.includes(opt) : value === opt)
                         ? "border-[#16A34A] bg-[#E7F9EE] text-[#117A37]"
                         : "border-[#C7D4F5] bg-[#F2F5FC] text-[#071B71] hover:bg-[#E6ECFF]"
@@ -264,22 +274,19 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
             {inputKind !== "select" && inputKind !== "image" && (
               <div className="space-y-2">
                 {inputKind === "date" ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
                     <input
                       autoFocus
                       type="date"
+                      aria-label={label}
                       max={dateMax}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && draft.trim()) commitDraft(draft.trim());
-                        if (e.key === "Escape") {
-                          e.stopPropagation();
-                          setEditing(false);
-                        }
                       }}
                       placeholder={defaultPlaceholder}
-                      className="h-11 flex-1 rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-3 text-sm font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
+                      className="h-11 w-full min-w-0 flex-[1_1_100%] rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-2.5 text-base font-extrabold text-[#071B71] outline-none focus:border-[#071B71] @min-[400px]:basis-[10rem]"
                     />
                     <Button
                       size="sm"
@@ -303,6 +310,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                   <>
                     <textarea
                       autoFocus
+                      aria-label={label}
                       rows={Math.min(
                         10,
                         Math.max(
@@ -319,13 +327,9 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                         if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && draft.trim()) {
                           commitDraft(draft.trim());
                         }
-                        if (e.key === "Escape") {
-                          e.stopPropagation();
-                          setEditing(false);
-                        }
                       }}
                       placeholder={defaultPlaceholder}
-                      className="w-full resize-y rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] p-3 text-sm leading-relaxed font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
+                      className="w-full min-w-0 resize-y rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] p-2.5 text-base leading-snug font-semibold text-[#071B71] outline-none focus:border-[#071B71]"
                     />
                     <div className="flex items-center justify-end gap-2">
                       <Button
@@ -352,7 +356,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
             )}
 
             {inputKind === "select" && (
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
                   Cancel
                 </Button>
@@ -372,18 +376,18 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
           </div>
         ) : (
           /* Directly Tappable Value Box + Optional One-Tap Confirm / Snap Button */
-          <div className="flex min-w-0 items-stretch gap-2">
+          <div className="flex min-w-0 flex-wrap items-start justify-end gap-1.5">
             <button
               type="button"
               disabled={!canDirectEdit}
               onClick={startEdit}
-              className={`group flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2.5 overflow-hidden rounded-xl border-2 px-3 py-2 text-left transition ${
+              className={`group flex min-h-11 min-w-0 flex-[1_1_12rem] items-center justify-between gap-2 rounded-xl border-2 px-2 py-1.5 text-left transition @min-[400px]:basis-[10rem] ${
                 canDirectEdit
                   ? "cursor-pointer border-[#C7D4F5] bg-white hover:border-[#071B71] hover:bg-[#F7F9FF]"
                   : "cursor-default border-[#DCE5FF] bg-white/80"
               }`}
             >
-              <div className="flex min-w-0 flex-1 items-start gap-2">
+              <span className="flex min-w-0 flex-1 items-center gap-1.5">
                 {inputKind === "date" && (
                   <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E6ECFF] text-[#071B71]">
                     <CalendarBlank size={16} weight="bold" />
@@ -395,13 +399,13 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                   </span>
                 )}
                 <span
-                  className={`min-w-0 whitespace-pre-line break-words text-[14px] leading-relaxed font-extrabold ${
-                    value ? "text-[#071B71]" : "font-bold text-[#7A8AB8]"
+                  className={`min-w-0 text-[13px] leading-snug wrap-anywhere whitespace-pre-line sm:text-sm ${
+                    value ? "font-extrabold text-[#071B71]" : "font-semibold text-[#586A9C]"
                   }`}
                 >
                   {value || defaultPlaceholder}
                 </span>
-              </div>
+              </span>
 
               {canDirectEdit && (
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F2F5FC] text-[#394B82] group-hover:bg-[#071B71] group-hover:text-white">
@@ -420,7 +424,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                 variant="gold"
                 leftIcon={<Camera size={16} weight="bold" />}
                 onClick={onSnapPhoto}
-                className="h-auto shrink-0 px-3"
+                className="min-h-11"
               >
                 {value ? "Add Photo" : "Take Photo"}
               </Button>
@@ -434,7 +438,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                 variant="success"
                 leftIcon={<Check size={16} weight="bold" />}
                 onClick={onConfirm}
-                className="h-auto shrink-0 px-3.5"
+                className="min-h-11"
               >
                 Confirm
               </Button>
@@ -447,23 +451,24 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
           <button
             type="button"
             onClick={() => onChangeValue(suggestion)}
-            className="reonic-tactile mt-2 inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-xl border-2 border-[#D4920E] border-b-[3px] bg-[#FFF6DC] px-2.5 py-1 text-left text-xs font-extrabold text-[#071B71] hover:bg-[#FFEBB3] active:border-b-2"
+            className="reonic-tactile mt-2 inline-flex min-h-10 max-w-full cursor-pointer flex-wrap items-center gap-1.5 rounded-xl border-2 border-[#D4920E] border-b-[3px] bg-[#FFF6DC] px-2.5 py-1 text-left text-xs font-extrabold text-[#071B71] hover:bg-[#FFEBB3] active:border-b-2"
           >
             <span className="shrink-0 rounded-md bg-[#FFC043] px-1.5 py-0.5 text-[10px]">
               Use AI guess
             </span>
-            <span className="truncate">{suggestion}</span>
+            <span className="min-w-0 wrap-anywhere">{suggestion}</span>
           </button>
         )}
       </div>
 
       {/* Collapsible Evidence Details (hidden by default) */}
       {evidenceSummary && (
-        <div className="mt-2">
+        <div className="mt-0.5">
           <button
             type="button"
             onClick={() => setDetailsOpen((o) => !o)}
-            className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-extrabold text-[#13288A] hover:underline"
+            aria-expanded={detailsOpen}
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1 text-xs font-extrabold text-[#13288A] hover:underline"
           >
             <span>Evidence</span>
             <CaretDown
@@ -473,7 +478,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
             />
           </button>
           {detailsOpen && (
-            <p className="mt-1.5 rounded-xl border-2 border-[#DCE5FF] bg-white px-3 py-2 text-xs leading-relaxed font-semibold text-[#394B82]">
+            <p className="rounded-xl border-2 border-[#DCE5FF] bg-white px-2.5 py-2 text-xs leading-snug font-semibold wrap-anywhere whitespace-pre-line text-[#394B82]">
               {evidenceSummary}
             </p>
           )}

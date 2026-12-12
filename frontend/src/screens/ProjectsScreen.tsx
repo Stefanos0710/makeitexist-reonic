@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import {
   Plus,
   House,
@@ -28,6 +28,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
   const [mode, setMode] = useState<"live" | "offline">("live");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const nameInputId = useId();
 
   const refresh = () => {
     copilotApi.listProjects().then(setProjects).catch(() => {});
@@ -59,18 +60,16 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 px-4 py-6 sm:px-6">
+    <main className="space-y-3 px-2.5 py-3 sm:px-3.5">
       {/* Reonic Navy Hero */}
       <SectionCard
         surface="navy"
-        eyebrow="Reonic Field Copilot"
-        title="Customer Site Visits"
-        subtitle="Non-blocking capture across Roof 3D, Electrical OCR, Maps + LoD2, and Voice + Mia."
-        icon={<Sparkle size={24} weight="bold" />}
+        title="Start a site visit"
+        icon={<Sparkle size={20} weight="bold" />}
         progressText={status?.openai_configured ? "AI Ready" : "Standard"}
       >
         {error && (
-          <p className="mb-3 rounded-xl border-2 border-[#F8B4B4] bg-[#FEE8E8] px-3 py-2 text-xs font-extrabold text-[#991B1B]">
+          <p className="mb-3 rounded-xl border-2 border-[#F8B4B4] bg-[#FEE8E8] px-3 py-2 text-xs font-extrabold wrap-anywhere text-[#991B1B]" role="alert">
             {error}
           </p>
         )}
@@ -78,7 +77,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
         {!creating ? (
           <Button
             variant="gold"
-            size="lg"
+            size="md"
             fullWidth
             leftIcon={<Plus size={22} weight="bold" />}
             onClick={() => setCreating(true)}
@@ -86,22 +85,26 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
             Create New Customer
           </Button>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <label className="block text-xs font-extrabold tracking-wider text-[#FFC043] uppercase">
+          <form onSubmit={handleSubmit} className="space-y-2" onKeyDown={(e) => {
+            if (e.key === "Escape" && !busy) setCreating(false);
+          }}>
+            <label htmlFor={nameInputId} className="block text-xs font-extrabold text-[#FFC043]">
               Customer / Family Name
             </label>
             <input
+              id={nameInputId}
               autoFocus
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               placeholder="e.g. Family Weber"
-              className="h-13 w-full rounded-2xl border-2 border-[#314BC2] bg-[#13288A] px-4 text-base font-extrabold text-white placeholder-[#8FA4E8] outline-none focus:border-[#FFC043]"
+              className="h-11 w-full rounded-xl border-2 border-[#314BC2] bg-[#13288A] px-3 text-base font-bold text-white placeholder-[#8FA4E8] outline-none focus:border-[#FFC043]"
             />
-            <div className="flex gap-2.5">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
               <Button
                 type="button"
                 variant="onNavyOutline"
-                size="md"
+                size="sm"
+                disabled={busy}
                 onClick={() => setCreating(false)}
               >
                 Cancel
@@ -109,9 +112,9 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
               <Button
                 type="submit"
                 variant="gold"
-                size="md"
+                size="sm"
                 fullWidth
-                leftIcon={<UserPlus size={20} weight="bold" />}
+                leftIcon={<UserPlus size={16} weight="bold" />}
                 disabled={!customerName.trim() || busy}
               >
                 {busy ? "Creating…" : "Create Empty Checklist"}
@@ -123,25 +126,16 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
 
       {/* Active Projects List */}
       <SectionCard
-        eyebrow="Active Workspace"
         title="Projects"
-        subtitle={
-          projects.length
-            ? "Tap any project to continue capture & review."
-            : "Create your first customer above to start a site visit."
-        }
-        icon={<FolderOpen size={24} weight="bold" />}
+        icon={<FolderOpen size={20} weight="bold" />}
         iconTone="navy"
       >
         {projects.length === 0 ? (
-          <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-[#C7D4F5] bg-[#F8FAFF] p-6 text-center">
+          <div className="rounded-xl border-2 border-dashed border-[#C7D4F5] bg-[#F8FAFF] p-4 text-center">
             <p className="text-sm font-extrabold text-[#071B71]">No site visits yet</p>
-            <p className="mt-1 text-xs font-semibold text-[#586A9C]">
-              Tap &ldquo;Create New Customer&rdquo; above to start an empty Reonic checklist.
-            </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {projects.map((p) => {
               const pct = p.total ? Math.round((p.filled / p.total) * 100) : 0;
               return (
@@ -149,56 +143,54 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
                   key={p.id}
                   type="button"
                   onClick={() => onSelectVisit(p.id)}
-                  className="reonic-tactile flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-[#C7D4F5] border-b-[4px] bg-white p-3.5 text-left hover:bg-[#F7F9FF] active:border-b-2"
+                  className="reonic-tactile grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border-2 border-[#C7D4F5] border-b-[4px] bg-white p-2 text-left hover:bg-[#F7F9FF] active:border-b-2"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <IconBadge tone={p.finished ? "confirmed" : "softBlue"} size="md">
+                  <IconBadge tone={p.finished ? "confirmed" : "softBlue"} size="sm">
+                    {p.finished ? (
+                      <CheckCircle size={18} weight="bold" />
+                    ) : (
+                      <House size={18} weight="bold" />
+                    )}
+                  </IconBadge>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="min-w-0 text-sm leading-snug font-extrabold wrap-anywhere text-[#071B71]">
+                        {p.name}
+                      </span>
                       {p.finished ? (
-                        <CheckCircle size={24} weight="bold" />
-                      ) : (
-                        <House size={24} weight="bold" />
-                      )}
-                    </IconBadge>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-base font-extrabold text-[#071B71]">
-                          {p.name}
-                        </span>
-                        {p.finished ? (
-                          <StatusBadge status="human_confirmed" compact label="Finished" />
-                        ) : p.conflicts > 0 ? (
-                          <StatusBadge
-                            status="conflict"
-                            compact
-                            label={`${p.conflicts} conflict`}
-                          />
-                        ) : p.filled > 0 ? (
-                          <StatusBadge
-                            status="ai_preliminary"
-                            compact
-                            label={`${p.filled}/${p.total}`}
-                          />
-                        ) : (
-                          <StatusBadge status="missing" compact label="Empty" />
-                        )}
-                      </div>
-                      <p className="mt-1 flex items-center gap-1 truncate text-xs font-semibold text-[#586A9C]">
-                        <MapPin size={14} weight="bold" />
-                        <span>{p.address || "No address pinned yet"}</span>
-                      </p>
-                      <div className="mt-2 h-2 w-40 overflow-hidden rounded-full bg-[#E6ECFF]">
-                        <div
-                          className={`h-full rounded-full transition-all ${
-                            p.finished ? "bg-[#16A34A]" : "bg-[#13288A]"
-                          }`}
-                          style={{ width: `${Math.max(4, pct)}%` }}
+                        <StatusBadge status="human_confirmed" compact label="Finished" />
+                      ) : p.conflicts > 0 ? (
+                        <StatusBadge
+                          status="conflict"
+                          compact
+                          label={`${p.conflicts} conflict`}
                         />
-                      </div>
+                      ) : p.filled > 0 ? (
+                        <StatusBadge
+                          status="ai_preliminary"
+                          compact
+                          label={`${p.filled}/${p.total}`}
+                        />
+                      ) : (
+                        <StatusBadge status="missing" compact label="Empty" />
+                      )}
+                    </div>
+                    <p className="mt-1 flex items-start gap-1 text-xs leading-snug font-semibold text-[#586A9C]">
+                      <MapPin size={14} weight="bold" className="shrink-0" />
+                      <span className="min-w-0 wrap-anywhere">{p.address || "No address pinned"}</span>
+                    </p>
+                    <div className="mt-1.5 h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-[#E6ECFF]">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          p.finished ? "bg-[#16A34A]" : "bg-[#13288A]"
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
                     </div>
                   </div>
 
-                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#C7D4F5] bg-[#F2F5FC] text-[#071B71]">
-                    <ArrowRight size={18} weight="bold" />
+                  <span className="inline-flex size-7 items-center justify-center rounded-lg bg-[#F2F5FC] text-[#071B71]">
+                    <ArrowRight size={15} weight="bold" />
                   </span>
                 </button>
               );
@@ -206,6 +198,6 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
           </div>
         )}
       </SectionCard>
-    </div>
+    </main>
   );
 };

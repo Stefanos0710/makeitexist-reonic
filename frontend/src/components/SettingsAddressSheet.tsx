@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { MapPin, Compass, Crosshair } from "@phosphor-icons/react";
+import React, { useEffect, useId, useState } from "react";
+import { MapPin } from "@phosphor-icons/react";
 import { Button, ReviewSheet } from "../design-system";
 
 interface SettingsAddressSheetProps {
@@ -28,6 +28,7 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
   const [addrDraft, setAddrDraft] = useState(address || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const fieldId = useId();
 
   useEffect(() => {
     setNameDraft(customerName);
@@ -42,7 +43,7 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
     setError("");
     try {
       if (hasContactChanges) await onSaveMetadata({ name: nameDraft.trim() || customerName, phone: phoneDraft.trim() });
-      if (pin) onPinAddress(addrDraft.trim());
+      if (pin) onPinAddress(addrDraft.trim().replace(/\s*\n\s*/g, " "));
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save customer information");
@@ -54,49 +55,51 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
   return (
     <ReviewSheet
       open={open}
-      eyebrow="Site & Maps Agent"
-      title="Customer & Address Pin"
+      title="Customer & address"
       onCompactToToast={onClose}
       footer={
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="outline" size="md" onClick={onClose}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>
           <Button
             variant="gold"
-            size="md"
+            size="sm"
             disabled={saving || addrDraft.trim().length < 3}
-            leftIcon={<MapPin size={18} weight="bold" />}
+            leftIcon={<MapPin size={16} weight="bold" />}
             onClick={() => void save(true)}
           >
-            Pin & Run Maps AI
+            Pin & analyze
           </Button>
         </div>
       }
     >
-      {error && <p role="alert" className="text-sm text-[var(--status-danger)]">{error}</p>}
+      {error && <p role="alert" className="[overflow-wrap:anywhere] text-sm text-[var(--status-danger)]">{error}</p>}
       {/* Metadata */}
-      <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3.5">
+      <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3">
         <p className="mb-2 text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
           Customer Info
         </p>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#586A9C]">Family Name</label>
+        <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
+          <div className="min-w-0">
+            <label htmlFor={`${fieldId}-name`} className="mb-1 block text-xs font-bold text-[#586A9C]">Family name</label>
             <input
+              id={`${fieldId}-name`}
+              autoComplete="family-name"
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
-              className="h-11 w-full rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-3 text-sm font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
+              className="h-11 w-full rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-2.5 text-base font-semibold text-[#071B71] outline-none focus:border-[#071B71]"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#586A9C]">Phone</label>
+          <div className="min-w-0">
+            <label htmlFor={`${fieldId}-phone`} className="mb-1 block text-xs font-bold text-[#586A9C]">Phone (optional)</label>
             <input
+              id={`${fieldId}-phone`}
               value={phoneDraft}
               type="tel"
-              placeholder="Optional phone number"
+              autoComplete="tel"
               onChange={(e) => setPhoneDraft(e.target.value)}
-              className="h-11 w-full rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-3 text-sm font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
+              className="h-11 w-full rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-2.5 text-base font-semibold text-[#071B71] outline-none focus:border-[#071B71]"
             />
           </div>
         </div>
@@ -106,60 +109,33 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
         </Button>
       </div>
 
-      {/* Address Pin Picker */}
-      <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3.5">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
-            Building Address
-          </p>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#E6ECFF] px-2 py-0.5 text-[11px] font-extrabold text-[#071B71]">
-            <Compass size={13} weight="bold" />
-            Solar + LoD2 + BLfD
-          </span>
-        </div>
-
-        <input
+      <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3">
+        <label htmlFor={`${fieldId}-address`} className="mb-2 block text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
+          Building address
+        </label>
+        <textarea
+          id={`${fieldId}-address`}
           value={addrDraft}
+          autoComplete="street-address"
+          rows={2}
           onChange={(e) => setAddrDraft(e.target.value)}
-          placeholder="Street name & number, postcode city…"
-          className="h-11 w-full rounded-xl border-2 border-[#071B71] bg-white px-3 text-sm font-extrabold text-[#071B71] outline-none"
+          placeholder="Street, number, postcode and city"
+          className="block w-full resize-y rounded-xl border-2 border-[#C7D4F5] bg-white px-2.5 py-2 text-base font-semibold text-[#071B71] outline-none focus:border-[#071B71]"
         />
-
         {live && (
           <Button
             type="button"
             variant="outline"
             size="sm"
             className="mt-2"
-            onClick={() => setAddrDraft("Preysingstra\u00dfe 64, 81667 M\u00fcnchen")}
+            onClick={() => setAddrDraft("Preysingstraße 64, 81667 München")}
           >
-            Use demo: Preysingstra&szlig;e 64
+            Use demo: Preysingstraße 64
           </Button>
         )}
-
-        {/* Map Pin Visual */}
-        <div className="relative mt-3 h-32 overflow-hidden rounded-2xl border-2 border-[#C7D4F5] bg-[#DCE7FF]">
-          <div
-            className="absolute inset-0 opacity-45"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, #FFFFFF 2px, transparent 2px), linear-gradient(to bottom, #FFFFFF 2px, transparent 2px)",
-              backgroundSize: "30px 30px",
-            }}
-          />
-          <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border-3 border-white bg-[#071B71] text-[#FFC043] shadow-lg">
-              <MapPin size={22} weight="bold" />
-            </div>
-            <span className="mt-1 max-w-[260px] truncate rounded-full border-2 border-[#071B71] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#071B71]">
-              {addrDraft}
-            </span>
-          </div>
-          <span className="absolute right-2.5 bottom-2 inline-flex items-center gap-1 rounded-xl border-2 border-[#C7D4F5] bg-white/95 px-2 py-0.5 text-[10px] font-extrabold text-[#071B71]">
-            <Crosshair size={13} weight="bold" />
-            Runs in Toast Queue
-          </span>
-        </div>
+        <p className="mt-2 text-xs font-semibold text-[#586A9C]">
+          Roof, solar and monument findings appear in the review queue.
+        </p>
       </div>
     </ReviewSheet>
   );

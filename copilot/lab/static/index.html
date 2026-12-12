@@ -11,7 +11,7 @@
     --amber: #c76a00; --amber-bg: #fff1e0; --red: #c62828; --red-bg: #fdecea; --grey: #9aa1ad; --blue: #2f6fd6;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); overflow-wrap: anywhere; }
   header { position: sticky; top: 0; z-index: 5; background: var(--navy); color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   header h1 { font-size: 17px; margin: 0; font-weight: 650; }
   header .sub { font-size: 12px; opacity: .75; }
@@ -23,7 +23,7 @@
   .run { background: #ffb300; color: #1d2330; border: 0; padding: 8px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; }
   .run:disabled { opacity: .5; cursor: wait; }
   #status { font-size: 12px; opacity: .9; min-width: 160px; }
-  .wrap { display: grid; grid-template-columns: 380px 1fr; gap: 0; min-height: calc(100vh - 56px); }
+  .wrap { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); min-height: calc(100dvh - 56px); }
   aside { border-right: 1px solid var(--line); background: var(--panel); padding: 14px; overflow-y: auto; max-height: calc(100vh - 56px); position: sticky; top: 56px; }
   main { padding: 16px 20px 60px; min-width: 0; }
   h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 0 8px; }
@@ -80,7 +80,7 @@
   .block { margin-bottom: 18px; }
   .block > h3 { font-size: 15px; margin: 0 0 6px; }
   .seghead { font-size: 12px; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
-  .item { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 5px; }
+  .item { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 5px; }
   .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; background: var(--grey); }
   .dot.yellow { background: var(--yellow); } .dot.green { background: var(--green); } .dot.amber { background: var(--amber); } .dot.red { background: var(--red); } .dot.grey { background: #c9ced6; }
   .item .t { font-weight: 600; }
@@ -91,7 +91,7 @@
   .thumbs img { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; cursor: zoom-in; }
   .inote { font-size: 12px; color: #4b5563; margin-top: 3px; }
   .confirm { border: 1px solid var(--green); color: var(--green); background: #fff; border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; height: fit-content; }
-  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+  .photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
   table.kv { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 8px; }
   table.kv td { border-top: 1px solid var(--line); padding: 3px 6px; vertical-align: top; }
   table.kv td:first-child { color: var(--muted); width: 40%; }
@@ -101,12 +101,36 @@
   .empty { text-align: center; color: var(--muted); padding: 60px 20px; }
   .empty b { display: block; font-size: 16px; color: var(--ink); margin-bottom: 6px; }
   #lightbox { position: fixed; inset: 0; background: rgba(10,15,25,.85); display: none; align-items: center; justify-content: center; z-index: 50; padding: 30px; }
-  #lightbox .boxed { max-width: min(1200px, 95vw); }
+  #lightbox > div { max-width: 100%; max-height: 100%; overflow: auto; }
+  #lightbox .boxed { width: fit-content; margin-inline: auto; max-width: 100%; }
+  #lightbox img { width: auto; max-width: 100%; max-height: 78dvh; }
   #lightbox .cap { color: #fff; margin-top: 10px; font-size: 13px; line-height: 1.4; }
   .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; vertical-align: -2px; margin-right: 6px; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .legend { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  @media (max-width: 760px) {
+    header { gap: 6px 8px; padding: 6px 10px; }
+    header .sub, header .spacer { display: none; }
+    header > :first-child { flex-basis: 100%; }
+    header h1 { font-size: 15px; }
+    .seg button, .run { min-height: 36px; padding-inline: 8px; }
+    #status { flex-basis: 100%; min-width: 0; }
+    .wrap { grid-template-columns: minmax(0, 1fr); }
+    aside { position: static; max-height: none; min-width: 0; padding: 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 10px; }
+    .grid { max-height: 42dvh; overflow-y: auto; }
+    .btn, .chip, .confirm { min-height: 36px; }
+    .pipeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow: visible; }
+    .step { min-width: 0; padding: 6px 8px; }
+    .step .n { font-size: 16px; }
+    .arrow { display: none; }
+    .tabs { gap: 0; }
+    .tab { flex: 1; min-height: 40px; padding-inline: 5px; font-size: 12px; }
+    .item { grid-template-columns: 24px minmax(0, 1fr); gap: 6px; padding: 7px; }
+    .item > .confirm { grid-column: 2; justify-self: start; }
+    #lightbox { padding: 12px; }
+  }
 </style>
 </head>
 <body>
@@ -228,6 +252,10 @@ $("#runBtn").onclick = async () => {
     LAST = data; CONFIRMED = new Set(); NOTES = {};
     $("#status").textContent = [caseName, `Done in ${data.seconds}s`, data.model, data.transcript_notice].filter(Boolean).join(" · ");
     render();
+    if (matchMedia("(max-width: 760px)").matches) {
+      $("#out").style.scrollMarginTop = `${$("header").offsetHeight + 8}px`;
+      $("#out").scrollIntoView();
+    }
   } catch (err) {
     $("#status").textContent = "Error: " + err.message;
     $("#out").innerHTML = '<div class="empty">This run has no results. Check the selection and run it again.</div>';

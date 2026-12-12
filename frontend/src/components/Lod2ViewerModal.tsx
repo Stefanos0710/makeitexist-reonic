@@ -28,12 +28,12 @@ export const Lod2ViewerModal: React.FC<Lod2ViewerModalProps> = ({
   return (
     <ReviewSheet
       open={open}
-      eyebrow="Maps + 3D Roof Model"
-      title={dossier?.formatted || dossier?.address || "3D Solar & LoD2 Overview"}
+      title="Roof measurements"
+      subtitle={dossier?.formatted || dossier?.address}
       onCompactToToast={onClose}
       footer={
         <div className="flex items-center justify-end gap-2">
-          <Button variant="primary" size="md" onClick={onClose}>
+          <Button variant="primary" size="sm" onClick={onClose}>
             Done
           </Button>
         </div>
@@ -47,7 +47,7 @@ export const Lod2ViewerModal: React.FC<Lod2ViewerModalProps> = ({
           key={dossier?.address}
           title="3D Building Solar Viewer"
           src={embedSrc}
-          className="h-[540px] w-full"
+          className="block h-[clamp(16rem,60dvh,34rem)] w-full"
         />
       </div> : <p className="text-sm">No 3D model is available for this offline address.</p>}
     </ReviewSheet>

@@ -92,52 +92,48 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
   return (
     <ReviewSheet
       open={open}
-      eyebrow="Voice Agent & Mia"
-      title={tab === "voice" ? "Voice Notes & Transcripts" : "Mia · Before You Leave"}
+      title={tab === "voice" ? "Voice notes & transcripts" : "Mia’s open questions"}
       onCompactToToast={onClose}
-      footer={
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="outline" size="md" onClick={onClose}>
-            Minimize
+      footer={tab === "voice" && (
+        <div className="flex justify-end">
+          <Button
+            variant="gold"
+            size="sm"
+            disabled={!note.trim()}
+            leftIcon={<PaperPlaneRight size={16} weight="bold" />}
+            onClick={() => {
+              onSubmitVoice({ voice_note: note.trim() });
+              setNote("");
+              onClose();
+            }}
+          >
+            Extract facts
           </Button>
-          {tab === "voice" && (
-            <Button
-              variant="gold"
-              size="md"
-              disabled={!note.trim()}
-              leftIcon={<PaperPlaneRight size={18} weight="bold" />}
-              onClick={() => {
-                onSubmitVoice({ voice_note: note.trim() });
-                setNote("");
-                onClose();
-              }}
-            >
-              Extract Facts
-            </Button>
-          )}
         </div>
-      }
+      )}
     >
       {/* Clean 2-tab pill switcher */}
       <div className="flex rounded-2xl border-2 border-[#C7D4F5] bg-white p-1">
         <button
           type="button"
           onClick={() => setTab("voice")}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition ${
+          aria-pressed={tab === "voice"}
+          className={`flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-xs font-extrabold transition ${
             tab === "voice" ? "bg-[#071B71] text-white" : "text-[#586A9C] hover:text-[#071B71]"
           }`}
         >
-          <ChatCircleText size={16} weight="bold" />
-          <span>Voice / Transcript</span>
+          <ChatCircleText size={16} weight="bold" className="shrink-0" />
+          <span>Voice notes</span>
         </button>
         <button
           type="button"
           onClick={() => setTab("mia")}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition ${
+          aria-pressed={tab === "mia"}
+          className={`flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-xs font-extrabold transition ${
             tab === "mia" ? "bg-[#071B71] text-white" : "text-[#586A9C] hover:text-[#071B71]"
           }`}
         >
-          <PhoneCall size={16} weight="bold" />
+          <PhoneCall size={16} weight="bold" className="shrink-0" />
           <span>Mia ({mia?.questions.length ?? 0} open)</span>
         </button>
       </div>
@@ -145,9 +141,9 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
       {tab === "voice" ? (
         <>
           {/* Dictate / Type Voice Note */}
-          <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3.5">
+          <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3">
             <p className="mb-2 text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
-              Add Consultant Voice Note
+              Visit note
             </p>
             <div className="flex items-start gap-2">
               <button
@@ -164,11 +160,12 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
               </button>
               <textarea
                 ref={noteInputRef}
-                rows={4}
+                rows={3}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Speak or type field observations, customer wishes, or tile overrides…"
-                className="w-full resize-y rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] p-2.5 text-sm font-bold text-[#071B71] outline-none focus:border-[#071B71]"
+                aria-label="Visit note"
+                placeholder="Type observations or customer requests…"
+                className="min-w-0 flex-1 resize-y rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] p-2.5 text-base font-semibold text-[#071B71] outline-none focus:border-[#071B71]"
               />
             </div>
 
@@ -199,7 +196,7 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                 leftIcon={<Microphone size={16} weight="bold" />}
                 onClick={() => audioRef.current?.click()}
               >
-                Upload Audio (STT)
+                Upload audio
               </Button>
 
               <input
@@ -222,7 +219,7 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                 leftIcon={<UploadSimple size={16} weight="bold" />}
                 onClick={() => jsonRef.current?.click()}
               >
-                Upload Transcript JSON
+                Upload JSON
               </Button>
             </div>
           </div>
@@ -234,7 +231,7 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
               </p>
               <ul className="space-y-1 text-xs font-semibold text-[#071B71]">
                 {existingNotes.map((n, i) => (
-                  <li key={i} className="whitespace-pre-line break-words">• {n}</li>
+                  <li key={i} className="whitespace-pre-line [overflow-wrap:anywhere]">• {n}</li>
                 ))}
               </ul>
             </div>
@@ -245,10 +242,10 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
         <div className="space-y-3">
           {mia?.live_enabled && (
             <div className="rounded-2xl border-2 border-[#1C36AD] bg-[#071B71] p-3 text-white">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Sparkle size={18} weight="bold" className="text-[#FFC043]" />
-                  <span className="text-sm font-extrabold">Live ElevenLabs Mia Call</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Sparkle size={18} weight="bold" className="shrink-0 text-[#FFC043]" />
+                  <span className="text-sm font-extrabold">Live Mia call</span>
                 </div>
                 <Button
                   size="sm"
@@ -263,7 +260,7 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                 <iframe
                   title="Mia Voice Assistant"
                   src={`/api/projects/${projectId}/mia/widget`}
-                  className="mt-3 h-72 w-full rounded-xl border-2 border-[#2A42B0] bg-[#071B71]"
+                  className="mt-3 block h-[clamp(12rem,44dvh,18rem)] w-full rounded-xl border-2 border-[#2A42B0] bg-[#071B71]"
                   allow="microphone"
                 />
               )}
@@ -286,10 +283,11 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                       setActiveQ(activeQ === q ? null : q);
                       setMiaAnswer("");
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
+                    aria-expanded={activeQ === q}
+                    className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 text-left"
                   >
-                    <span className="text-xs font-extrabold text-[#071B71]">
-                      {idx + 1}. {q}
+                    <span className="min-w-0 [overflow-wrap:anywhere] text-xs font-extrabold text-[#071B71]">
+                      {q}
                     </span>
                     <span className="shrink-0 rounded-lg bg-[#E6ECFF] px-2 py-0.5 text-[11px] font-extrabold text-[#13288A]">
                       Answer
@@ -302,8 +300,9 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                         autoFocus
                         value={miaAnswer}
                         onChange={(e) => setMiaAnswer(e.target.value)}
-                        placeholder="Speak or type quick answer…"
-                        className="h-10 flex-1 rounded-xl border-2 border-[#071B71] bg-white px-2.5 text-xs font-extrabold text-[#071B71] outline-none"
+                        aria-label="Mia answer"
+                        placeholder="Type your answer…"
+                        className="h-10 min-w-0 flex-1 rounded-xl border-2 border-[#071B71] bg-white px-2.5 text-base font-semibold text-[#071B71] outline-none"
                       />
                       <Button
                         size="sm"

@@ -52,20 +52,17 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
   return (
     <ReviewSheet
       open={open}
-      eyebrow="Engineering Handover"
-      title={`${project.metadata.name} — Reonic JSON`}
+      title="Engineer handoff"
+      subtitle={project.metadata.name}
       onCompactToToast={onClose}
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button variant="outline" size="md" onClick={onClose}>
-            Back
-          </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button
             variant={copied ? "success" : "primary"}
-            size="md"
+            size="sm"
             disabled={!exportData}
             leftIcon={
-              copied ? <Check size={18} weight="bold" /> : <Copy size={18} weight="bold" />
+              copied ? <Check size={16} weight="bold" /> : <Copy size={16} weight="bold" />
             }
             onClick={async () => {
               try {
@@ -77,9 +74,9 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
               }
             }}
           >
-            {copied ? "Copied JSON" : "Copy Reonic JSON"}
+            {copied ? "Copied JSON" : "Copy JSON"}
           </Button>
-          <Button variant="outline" disabled={!exportData} leftIcon={<DownloadSimple size={18} weight="bold" />}
+          <Button variant="outline" size="sm" disabled={!exportData} leftIcon={<DownloadSimple size={16} weight="bold" />}
             onClick={download}>Download JSON</Button>
         </div>
       }
@@ -92,7 +89,7 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
       )}
       <div className="rounded-2xl border-2 border-[#9EE2B8] bg-[#E7F9EE] p-3.5">
         <div className="flex items-center gap-2.5">
-          <CheckCircle size={24} weight="bold" className="text-[#16A34A]" />
+          <CheckCircle size={22} weight="bold" className="shrink-0 text-[#16A34A]" />
           <div>
             <p className="text-sm font-extrabold text-[#117A37]">
               {project.finished ? "Project Approved & Complete" : "Draft Handover Ready"}
@@ -104,16 +101,26 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
         </div>
       </div>
 
+      <details className="rounded-2xl border-2 border-[#1C36AD] bg-[#071B71] px-3 text-white">
+        <summary className="cursor-pointer py-3 text-xs font-extrabold text-[#FFC043]">
+          <FileCode size={16} weight="bold" className="mx-1.5 inline align-middle" />
+          Reonic JSON preview
+        </summary>
+        <pre className="mb-3 rounded-xl bg-[#04104A] p-2.5 [overflow-wrap:anywhere] text-xs leading-relaxed whitespace-pre-wrap text-[#DCE5FF]">
+          {jsonText || (error ? "Export unavailable" : "Loading export…")}
+        </pre>
+      </details>
+
       <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3.5">
         <p className="mb-2 text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
           Filled Checklist Summary ({filledItems.length})
         </p>
-        <div className="max-h-56 divide-y-2 divide-[#E6ECFF] overflow-y-auto pr-1">
+        <div className="divide-y-2 divide-[#E6ECFF]">
           {filledItems.map((item) => (
-            <div key={item.id} className="flex items-center justify-between gap-2 py-2">
-              <div className="min-w-0">
-                <p className="truncate text-[11px] font-bold text-[#586A9C]">{item.title}</p>
-                <p className="truncate text-sm font-extrabold text-[#071B71]">
+            <div key={item.id} className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 py-2">
+              <div className="min-w-0 flex-[1_1_10rem] [overflow-wrap:anywhere]">
+                <p className="text-xs font-bold text-[#586A9C]">{item.title}</p>
+                <p className="text-sm font-extrabold text-[#071B71]">
                   {valueText(item)}
                 </p>
               </div>
@@ -123,15 +130,6 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
         </div>
       </div>
 
-      <div className="rounded-2xl border-2 border-[#1C36AD] bg-[#071B71] p-3.5 text-white">
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#FFC043] uppercase">
-          <FileCode size={16} weight="bold" />
-          <span>Structured Payload</span>
-        </div>
-        <pre className="max-h-52 overflow-auto rounded-xl bg-[#04104A] p-3 text-[11px] leading-relaxed font-semibold text-[#DCE5FF]">
-          {jsonText || (error ? "Export unavailable" : "Loading export…")}
-        </pre>
-      </div>
     </ReviewSheet>
   );
 };

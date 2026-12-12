@@ -19,6 +19,7 @@ export const PhotoWithBoxes: React.FC<PhotoWithBoxesProps> = ({
   caption,
 }) => {
   const color = { red: "#DC2626", gold: "#D4920E", green: "#16A34A" }[tone];
+  const markerStyle = { background: color, color: tone === "red" ? "#FFFFFF" : "#04104A" };
   const seen = new Set<string>();
   const boxes = evidence.filter((e) => {
     if (e.file !== file || !e.box || e.box.length < 4) return false;
@@ -27,40 +28,61 @@ export const PhotoWithBoxes: React.FC<PhotoWithBoxesProps> = ({
     seen.add(key);
     return true;
   });
+  const regions = boxes.flatMap((e, index) => e.region
+    ? [{ number: index + 1, label: e.region.replace(/_/g, " ") }]
+    : []);
 
   return (
-    <figure className="overflow-hidden rounded-2xl border-2 border-[#C7D4F5] bg-[#04104A]/5">
+    <figure className="min-w-0 max-w-full overflow-hidden rounded-xl border-2 border-[#C7D4F5] bg-[#04104A]/5 sm:rounded-2xl">
       <div className="relative mx-auto w-full max-w-[320px] overflow-hidden">
         <img src={photoUrl(file)} alt={caption || file} className="block h-auto w-full" />
         {boxes.map((e, idx) => {
           const [x0, y0, x1, y1] = e.box!;
           return (
-            <div
-              key={idx}
-              className="pointer-events-none absolute rounded-md border-[3px]"
-              style={{
-                left: `${x0 * 100}%`,
-                top: `${y0 * 100}%`,
-                width: `${(x1 - x0) * 100}%`,
-                height: `${(y1 - y0) * 100}%`,
-                borderColor: color,
-              }}
-            >
+            <React.Fragment key={idx}>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute rounded-sm border-2"
+                style={{
+                  left: `${x0 * 100}%`,
+                  top: `${y0 * 100}%`,
+                  width: `${(x1 - x0) * 100}%`,
+                  height: `${(y1 - y0) * 100}%`,
+                  borderColor: color,
+                }}
+              />
               {e.region && (
                 <span
-                  className="absolute -top-[3px] -left-[3px] max-w-full truncate rounded-br-md px-1.5 py-0.5 text-[10px] font-extrabold text-white"
-                  style={{ background: color }}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute z-10 inline-flex size-4 items-center justify-center rounded-sm text-[10px] leading-none font-extrabold"
+                  style={{
+                    ...markerStyle,
+                    left: `clamp(0px, ${x0 * 100}%, calc(100% - 1rem))`,
+                    top: `clamp(0px, ${y0 * 100}%, calc(100% - 1rem))`,
+                  }}
                 >
-                  {e.region.replace(/_/g, " ")}
+                  {idx + 1}
                 </span>
               )}
-            </div>
+            </React.Fragment>
           );
         })}
       </div>
-      {caption && (
-        <figcaption className="bg-white px-3 py-1.5 text-[11px] font-bold text-[#394B82]">
-          {caption}
+      {(caption || regions.length > 0) && (
+        <figcaption className="space-y-1 bg-white px-2.5 py-1.5 text-[11px] leading-snug font-bold wrap-anywhere text-[#394B82]">
+          {caption && <p>{caption}</p>}
+          {regions.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5">
+              {regions.map(({ number, label }) => (
+                <li key={number} className="flex min-w-0 items-start gap-1">
+                  <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-[10px] leading-none" style={markerStyle}>
+                    {number}
+                  </span>
+                  <span className="min-w-0">{label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </figcaption>
       )}
     </figure>

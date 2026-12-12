@@ -227,7 +227,14 @@ window.show3d = async (d, azRGB) => {
     const r = renderer.domElement.getBoundingClientRect(); mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(mouse, cam); const hit = ray.intersectObject(roofMesh)[0]; let id = -1;
     if (hit && hit.face) id = fidAttr.getX(hit.face.a) || -1;
-    if (id > 0 && byId[id]) { tip.innerHTML = info(byId[id]); tip.style.display = "block"; tip.style.left = (e.clientX - r.left + 14) + "px"; tip.style.top = (e.clientY - r.top + 14) + "px"; } else tip.style.display = "none";
+    if (id > 0 && byId[id]) {
+      tip.innerHTML = info(byId[id]);
+      tip.style.display = "block";
+      const left = Math.max(0, Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth));
+      const top = Math.max(0, Math.min(e.clientY - r.top + 14, r.height - tip.offsetHeight));
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    } else tip.style.display = "none";
     if (id !== uHi.value) show(id);
   });
   renderer.domElement.addEventListener("pointerleave", () => { tip.style.display = "none"; show(-1); });
