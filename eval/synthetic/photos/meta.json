@@ -1,0 +1,92 @@
+{
+ "syn_meter_digital_readable": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1024x1536",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nClose-up, straight on, of a modern grey German digital electricity meter (eHZ) mounted in a meter cabinet. The LCD display clearly shows \"1.8.0\" and \"012345.6 kWh\" in large digits. Above the display a white sticker with the meter number printed in bold black: \"1EMH0012345678\". Sharp focus, no reflections."
+ },
+ "syn_meter_ferraris_readable": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1024x1536",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nClose-up of an old black electromechanical Ferraris electricity meter with a rotating aluminium disc and a mechanical counter drum. The counter clearly reads 3 4 5 6 7 with a red last digit 8. The nameplate below says \"Nr. 7125498\" in clear black print. Basement, sharp, evenly lit."
+ },
+ "syn_meter_feed_in_2_8_0": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1024x1536",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nClose-up of a modern bidirectional digital electricity meter in a white meter cabinet. The LCD display clearly shows \"2.8.0\" and \"004821.3 kWh\" in large digits (energy fed into the grid by an existing PV system). Sharp, no glare."
+ },
+ "syn_meter_thumb_over_display": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1024x1536",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nClose-up of a modern digital electricity meter in a cabinet, but the photographer's thumb covers most of the LCD display so no digits can be read. Slightly tilted."
+ },
+ "syn_hak_3x25_readable": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nOpen grey German service connection box (Hausanschlusskasten) on a basement wall, cover removed, three ceramic NH00 fuses in a row. A clear printed label on the box reads \"3 x 25 A\". Sharp, evenly lit."
+ },
+ "syn_hak_3x63_readable": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nOpen black German service connection box (Hausanschlusskasten) in a utility room, cover removed, three NH00 fuse links. A clear printed label on the box reads \"3 x 63 A\". Sharp, evenly lit."
+ },
+ "syn_cabinet_modern_rcd_free_space": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nOpen modern white full-height German meter cabinet (Z\u00e4hlerschrank) in a hallway. One digital meter on the left, next to it an empty meter place covered by a blank white panel. Below: a row of modular circuit breakers and a clearly visible residual current device (RCD) with a yellow test button marked \"T\"."
+ },
+ "syn_cabinet_old_metal_no_rcd": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nOpen old grey sheet-metal meter cabinet in a 1960s basement. One black Ferraris meter, below it four ceramic screw-in fuses (Diazed). No circuit breakers, no RCD, no free space. Old cloth-insulated wiring."
+ },
+ "syn_cabinet_two_meters": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nOpen modern grey meter cabinet with two digital electricity meters side by side, one with a small printed tag \"WP\" (heat pump tariff). Row of circuit breakers below, no free meter place."
+ },
+ "syn_cabinet_too_dark": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nA meter cabinet photographed in an unlit basement without flash: almost black image, only faint outlines of a cabinet door and a meter are visible, nothing can be read."
+ },
+ "syn_hp_indoor_with_tank": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nUtility room with an existing air-to-water heat pump indoor unit on the wall and a tall white 300 litre hot water storage tank next to it, insulated pipes between them."
+ },
+ "syn_instantaneous_heater_bathroom": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nSmall bathroom: a white wall-mounted electronic instantaneous water heater (Durchlauferhitzer) above a washbasin, with a temperature display. No storage tank anywhere."
+ },
+ "syn_oil_boiler_with_tank": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nBasement boiler room: an old floor-standing oil boiler with a separate white cylindrical hot water storage tank beside it, flue pipe to the chimney, oil lines on the floor."
+ },
+ "syn_combi_gas_boiler_kitchen": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nKitchen corner: a white wall-hung gas combi boiler between wall cabinets, gas and water pipes underneath. No hot water tank visible."
+ },
+ "syn_wallbox_garage": {
+  "model": "gpt-image-2.6-sunburst",
+  "quality": "medium",
+  "size": "1536x1024",
+  "prompt": "Realistic smartphone photo taken by a solar sales rep during a home visit in Germany. Natural, slightly imperfect framing, ordinary indoor lighting, no people unless stated, no watermark, no caption, no extra text beyond what is described. Photorealistic, not a render.\n\nGarage wall with a black 11 kW wallbox charger mounted on it, charging cable coiled on the holder, a car partly visible in the foreground."
+ }
+}
