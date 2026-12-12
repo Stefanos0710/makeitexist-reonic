@@ -157,6 +157,31 @@ answers plus the assistant's recap. It saves input WAVs, returned agent speech a
 permissions, microphone capture or physical speaker playback. Keep runs short; the test ends after six replies
 or 150 seconds. No calls to real homeowners are made.
 
+### Mia — the bilingual voice agent, and the pitch website (Harismitha)
+
+- **Mia** (ElevenLabs Agents, config as code in `scripts/create_assistant_agent.py --update`): a persona "from the
+  planning team" who calls before you leave and asks only what is still open, conflicts first, naming both earlier
+  answers. English by default; she switches to German mid-call (language detection, formal "Sie"). The voice is
+  ElevenLabs' premade "Jessica" (multilingual) on `eleven_v4_turbo`. Turn-taking is patient, with a soft "take your
+  time" filler in the caller's language; she hangs up herself after a spoken recap.
+- ElevenLabs **evaluation criteria** and **data collection** run on every call as a cross-check. Our quote-verified
+  extraction stays the source of truth.
+- **Voice mode** (`app/static/voice.html`): a premium call screen (orb and rings react to each voice, live
+  captions, EN/DE toggle, timer). The "What Mia noted" sheet → **Add to checklist** deep-links back
+  (`/?visit=…&jump=call&pull=<conversation id>`) and re-runs the extraction, so the caller's words become evidence.
+- **Voice notes**: hold-to-talk on the checklist screen → ElevenLabs Scribe → the same extraction; changed items are shown.
+- **Checklist UI**: progress ring, status-edged cards, and a timeline dot showing when each quote was said
+  (a conflict shows both moments). One-tap correction.
+- **House**: a "Before / after" drag compare (`app/static/compare.html`, keyboard accessible) next to the
+  stock-footage sequence and the 3D model.
+- **Website**: `http://localhost:8502/app/static/site/`, a one-page pitch site. Every number on it is measured:
+  15/16 (`eval/voice_eval.py`), 10/10 (`eval/voice_persona_suite.py`), 6/6 (`scripts/live_audio_smoke.py`).
+- Design references: `docs/DESIGN_REFERENCES.md` (Awwwards moodboard: patterns only, nothing copied).
+
+Tests for Mia: `.venv/Scripts/python eval/voice_persona_suite.py` runs 5 simulated customers (T1–T3, German,
+difficult) twice each with deterministic checks. `--recheck` re-scores the saved calls for free.
+`node tests/voice_page.cjs` checks the voice page offline.
+
 ## Testing
 Our own synthetic site visits live in `eval/cases/` (photos + transcript + expected answers decided up front).
 `python eval/run_cases.py` runs them all and prints value accuracy, status accuracy and flag recall per case.
