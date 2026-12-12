@@ -5,12 +5,14 @@ Rule: an error, timeout or empty answer from a module becomes missing with a not
 import asyncio
 import dataclasses
 import json
+import math
 import re
 
 import httpx
+from shapely.geometry import Polygon
 
 from . import buildings, config, geocode, grid_operator, heritage, lod2_3d, model3d, priors, solar, vision
-from .contract import GOOD, HIGH, LOW, MEDIUM, ROOT, NoData, derived, fid, maps, missing, radio_opt, settle
+from .contract import GOOD, HIGH, LOW, MEDIUM, ROOT, NoData, derived, fid, freetext, item, maps, missing, radio_opt, settle
 
 MODULES = {"solar": solar, "buildings": buildings, "grid_operator": grid_operator,
            "heritage": heritage, "priors": priors, "vision": vision}
@@ -133,6 +135,87 @@ def _resolve_pv(items, raw, geo):
     items[:] = [out if i["item_id"] == fid("0c08e347") else i for i in items]
 
 
+def _array_m2(sol):
+    """Total area of the PV arrays the Solar API detected, in m² (local projection)."""
+    area = 0.0
+    for a in (sol.get("detectedArrays") or {}).get("arrays", []):
+        ring = (a.get("polygonGeojson") or {}).get("coordinates", [[]])[0]
+        if len(ring) >= 4:
+            kx, ky = 111320 * math.cos(math.radians(ring[0][1])), 110540
+            area += Polygon([(x * kx, y * ky) for x, y, *_ in ring]).area
+    return area
+
+
+YEAR = re.compile(r"\b(1[5-9]\d\d|20[0-2]\d)(?:\s*[/-]\s*(\d{2,4}))?\b")
+
+
+def _build_year(items, raw, geo):
+    """Listed building with this very address: the BLfD description names the construction period (e.g. '1899/1900')."""
+    info = next((i for i in items if i["item_id"] == fid("c492d8da")), None)
+    hit = next((h for h in (raw.get("heritage") or {}).get("hits", []) if h["layer"] == "einzeldenkmalO" and heritage._same_address(h, geo)), None)
+    m = hit and YEAR.search(hit.get("beschreibung") or "")
+    if not (info and info["value"] and m):
+        return
+    info["value"]["text"] += f"\n- Built: {m.group(0)} (BLfD monument list)"
+    info["evidence"].append(maps(f"blfd_wms:einzeldenkmalO#{hit.get('aktennummer')}.beschreibung", m.group(0)))
+    info["note"] = info["note"].replace("Year of construction is not in the data.", "Year of construction from the monument list.")
+
+
+def _derive(items, raw, precise=True):
+    """Follow-up items that depend only on items already answered: 'No' to a system means its detail/photo item does not apply."""
+    by = {i["item_id"]: i for i in items}
+    out = []
+
+    def answer(short):
+        i = by.get(fid(short))
+        return i and i["status"] in ("filled", "needs_human") and i["value"] and i["value"].get("text"), i
+
+    pv, pvi = answer("0c08e347")
+    if pv == "No" and pvi["status"] == "filled":
+        out.append(item("f730f804", None, "not_applicable", pvi["confidence"], [derived("follows_0c08e347", "Existing PV: No")],
+                        "No existing PV system on the roof (see 'Existing PV system'), so there are no details to record. Ask about balcony kits."))
+    elif pv == "Yes":
+        m2 = _array_m2(raw.get("solar") or {})
+        txt = (f"~{m2:.0f} m² of PV modules detected on the roof, roughly {m2 / 7:.1f}-{m2 / 5:.1f} kWp (5-7 m² per kWp). "
+               "Inverter type and year installed: ask the customer / check the nameplate." if m2 else None)
+        out.append(item("f730f804", freetext(txt) if txt else None, "needs_human", MEDIUM if m2 else None,
+                        [maps("solar_api:detectedArrays.arrays", f"{m2:.0f} m²"), derived("pv_kwp_from_area_v1")] if m2 else [derived("follows_0c08e347")],
+                        "Estimated from the module area on the aerial image, not measured. Confirm kWp, inverter and year on site." if m2 else
+                        "Existing PV system suspected, no module area available. Record kWp, inverter type and year on site."))
+    st, sti = answer("1de0a7b5")
+    if st == "No" and sti["status"] == "filled":
+        out.append(item("4a8e978c", None, "not_applicable", sti["confidence"], [derived("follows_1de0a7b5", "Solar thermal: No")],
+                        "No solar thermal collectors on the roof (see 'Is there a solar thermal system?'), so no photos are needed."))
+    elif st == "Yes":
+        out.append(item("4a8e978c", None, "needs_human", MEDIUM, [derived("follows_1de0a7b5", "Solar thermal: Yes")],
+                        "Solar thermal collectors seen on the aerial image: photograph them from outside."))
+    items += out
+    if precise:  # approximate geocode: the Solar roof may be another building
+        _flat_roof_tiles(items, raw)
+
+
+FLAT_TILE_MAX_DEG = 5  # tiles need about 10°+ of pitch; below 5° the roof is a flat roof with membrane/gravel/green cover
+
+
+def _flat_roof_tiles(items, raw):
+    """A measured flat roof (HIGH imagery, >= 90 % of the area under 5°) has no roof tiles: tile type = Other."""
+    sol = raw.get("solar") or {}
+    segs = sol.get("solarPotential", {}).get("roofSegmentStats", [])
+    total = sum(s["stats"]["areaMeters2"] for s in segs)
+    flat = sum(s["stats"]["areaMeters2"] for s in segs if s["pitchDegrees"] < FLAT_TILE_MAX_DEG)
+    i = next((x for x in items if x["item_id"] == fid("d9a11fbf")), None)
+    if not (i and total and flat / total >= 0.9 and sol.get("imageryQuality") == "HIGH"):
+        return
+    value, _ = radio_opt("d9a11fbf", "Other")
+    pct = max(s["pitchDegrees"] for s in segs if s["pitchDegrees"] < FLAT_TILE_MAX_DEG)
+    out = settle("d9a11fbf", value, "filled", GOOD, [maps("solar_api:roofSegmentStats.pitchDegrees", f"<= {pct:.0f}°"), derived("flat_roof_no_tiles_v1")],
+                 f"Flat roof (Solar API measures {flat / total:.0%} of the roof area under {FLAT_TILE_MAX_DEG}°): no roof tiles, covering is "
+                 "membrane, gravel, metal or green roof. Note the covering on site.")
+    if i["status"] == "conflict" or (i["value"] and i["value"].get("text") not in (None, "Other") and (i["confidence"] or 0) >= GOOD):
+        return  # never overrule a confident vision answer, a human resolves it
+    items[:] = [out if x is i else x for x in items]
+
+
 async def build_dossier(address):
     raw, errors, items, lic = {}, {}, [], []
     async with httpx.AsyncClient(timeout=config.timeout_for("vision"), headers={"User-Agent": UA}, follow_redirects=True) as client:
@@ -187,6 +270,9 @@ async def build_dossier(address):
     _crosscheck(items, raw)
     if geo:
         _resolve_pv(items, raw, geo)
+    _derive(items, raw, bool(geo and geo.precise))
+    if geo and geo.precise:
+        _build_year(items, raw, geo)
     raw["model3d"] = raw.get("model3d")
     raw["lod2_3d"] = raw.get("lod2_3d")
     return {"stage": "pre_visit", "mode": "mock" if config.mock() else "live", "address": address,

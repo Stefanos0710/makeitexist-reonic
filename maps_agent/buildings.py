@@ -8,7 +8,9 @@ If the tile for the address is missing, the module reports missing together with
 import glob
 import json
 import math
+import re
 from functools import lru_cache
+from pathlib import Path
 
 from shapely.geometry import Point, box, shape
 from shapely.ops import transform, unary_union
@@ -17,10 +19,11 @@ from shapely.strtree import STRtree
 from . import config
 from .contract import GOOD, HIGH, LOW, MEDIUM, NoData, derived, freetext, item, maps, missing, radio, radio_opt, settle
 
-ITEMS = ("95a7efc3", "c492d8da", "a2aa5384", "f2e029d6", "bd6aa2b7", "aaa8f15f", "b3d365c5")
+ITEMS = ("95a7efc3", "c492d8da", "a2aa5384", "f2e029d6", "bd6aa2b7", "ba7ef50f", "aaa8f15f", "b3d365c5")
 LICENSE = "Building data: © Bayerische Vermessungsverwaltung (LDBV), LoD2-BY (footprint, height, roof form), CC BY 4.0"
 RADIUS_M = 100       # search radius for neighbours
 NEAREST_MAX_M = 25   # geocoded point outside every footprint: nearest footprint only up to here
+MFH_MIN_EAVE_M = 9  # LoD2 storey counts include mansard/attic levels; 3+ full storeys need about 9 m to the eaves
 ATTACHED_M = 0.3     # distance below this = shared wall (semi-detached/terraced)
 
 
@@ -146,14 +149,48 @@ def bucket(d):
             else "20-50" if d < 50 else "gt50")  # None = no neighbour within the radius
 
 
+ALKIS = json.loads((Path(__file__).with_name("alkis_functions.json")).read_text("utf-8"))["codes"]
+_NAMED = {"residential building": "1000", "residential house": "1010", "residential home": "1020"}  # labels the importer writes
+
+
+def function_info(fn):
+    """LoD2 function text -> (ALKIS code | None, readable label, kind). kind: res, home, mixed, garage, barn, unknown, nonres."""
+    m = re.search(r"31001_(\d{4})", fn or "")
+    code = m.group(1) if m else _NAMED.get((fn or "").lower())
+    if not code:
+        return None, fn or "unknown", "unknown"
+    label = f"{ALKIS.get(code, 'Building')} (ALKIS {code})"
+    c = int(code)
+    kind = ("res" if code in ("1000", "1010") or 1210 <= c <= 1223 or code in ("1311", "1312") else
+            "home" if 1020 <= c <= 1025 else
+            "mixed" if 1100 <= c <= 1131 or code in ("2310", "2320", "3100") else
+            "garage" if code == "2463" else
+            "barn" if code in ("2720", "2721", "2724", "2726", "2727", "2729") else
+            "unknown" if code == "9998" else "nonres")
+    return code, label, kind
+
+
 def _ptype(b, attached):
     fn, fl = b.get("function") or "", b.get("floors")
-    if attached and fl is not None and fl >= 4 and "resident" in fn.lower():  # a tall residential block is multi-family, attached or not
-        return "mfh", None, f"Residential building with {fl} storeys: multi-family"
+    _, label, kind = function_info(fn)
+    if kind == "garage":
+        return "garage", None, f"LoD2 building function: {label}"
+    if kind == "barn":
+        return "barn", None, f"LoD2 building function: {label}; a barn or farm building"
+    if kind == "nonres":
+        return None, None, f"Building function per LoD2: {label}, not a residential building"
+    if kind in ("mixed", "home"):
+        return "mfh", None, f"LoD2 building function: {label}; housing with several units is likely, but an apartment is also possible"
+    if attached and fl is not None and fl >= 3 and kind == "unknown":
+        return None, None, f"Building function per LoD2: {label}; {fl} storeys in a closed row, could be flats, offices or public use"
+    if attached and fl is not None and fl >= 4:  # a tall residential block is multi-family, attached or not
+        return "mfh", None, f"{label} with {fl} storeys in a closed row: multi-family"
+    if attached and (b.get("eave_m") or 0) >= MFH_MIN_EAVE_M:  # 9 m+ to the eaves is a town house block, not a semi-detached house
+        return "mfh", None, f"{label} in a closed row with {b['eave_m']:g} m to the eaves: an apartment building is more likely than a semi-detached house"
     if attached:
         return "semi", None, "Building shares a wall with a neighbouring building; a terraced house is also possible, but there is no option for it"
-    if "resident" not in fn.lower() and "wohn" not in fn.lower():
-        return None, None, f"Building function per LoD2: {fn or 'unknown'}, not a residential building"
+    if kind == "unknown":
+        return None, None, f"Building function per LoD2: {label}, residential use not confirmed"
     if fl is None:
         return None, None, "Residential building, but LoD2 has no storey count: single- vs multi-family cannot be told apart"
     return ("efh" if fl <= 2 else "mfh"), None, f"Residential building with {fl} storeys; rule of thumb up to 2 = single-family, 3 or more = multi-family (suggestion only)"
@@ -168,19 +205,19 @@ def to_items(raw, geo):
 
     key, reason, why = _ptype(b, raw["attached"])
     key_ptype = key
-    value, label = radio("95a7efc3", key) if key else (None, None)
+    value, label = (radio("95a7efc3", key) if key in ("efh", "mfh", "semi") else radio_opt("95a7efc3", key.capitalize())) if key else (None, None)
     hint = f"Suggestion {label}" + ("" if value else " (partId missing in checklist_map.json)") + ". " if key else ""
     fn, fl, fp = b.get("function") or "", b.get("floors"), b["footprint_m2"]
-    clear_res = fn in ("Residential house", "Residential building")  # LoD2 names a residential function (not "other"/unspecified)
+    clear_res = function_info(fn)[0] in ("1000", "1010")  # LoD2 names a plain residential function (not mixed/unspecified)
     sure = not fuzzy and clear_res and ((key == "efh" and fl is not None and fl <= 2 and fp <= 300 and not raw["attached"])
-                                        or (key == "mfh" and fl is not None and fl >= 4))
+                                        or (key == "mfh" and fl is not None and fl >= 4 and (b.get("eave_m") or 0) >= MFH_MIN_EAVE_M))
     ptype = settle("95a7efc3", value, "filled" if sure else "needs_human", GOOD if sure else (LOW if key else None),
                    ev + [maps("lod2_by:function", b.get("function")), derived("property_type_v1")],
                    (f"{where}{label}: LoD2 residential building, {fl} storeys, footprint {fp:g} m², "
                     f"{'detached' if not raw['attached'] else 'multi-storey block'}, same building as the Solar roof." if sure else f"{where}{hint}{why}."),
                    reason) if key else item("95a7efc3", None, "needs_human", None, ev + [maps("lod2_by:function", b.get("function")), derived("property_type_v1")], f"{where}{why}.", reason)
 
-    facts = [("Building function", b.get("function")), ("Storeys", b.get("floors")),
+    facts = [("Building function", function_info(b.get("function"))[1]), ("Storeys", b.get("floors")),
              ("Building height", None if b.get("height_m") is None else f"{b['height_m']:g} m"),
              ("Eaves height", None if b.get("eave_m") is None else f"{b['eave_m']:g} m"),
              ("Roof form", b.get("roof_form")), ("Footprint", f"{b['footprint_m2']:g} m²")]
@@ -201,7 +238,22 @@ def to_items(raw, geo):
                  f"{where}Distance between building and neighbouring building (footprints, measured): {dist}, bucket {label}."
                  + ("" if sure else " Close to a bucket edge or building identity not confirmed, please check.")
                  + " The distance at the heat pump position may differ; an on-site measurement overrides the pre-fill.")
-    return [ptype, info, gap, _ownership(key_ptype, where), _scaffold(b, nn, where, fuzzy, raw)] + _site_plans(raw.get("sides"), where, fuzzy)
+    return [ptype, info, gap, _ownership(key_ptype, where), _scaffold(b, nn, where, fuzzy, raw), _outdoor(raw, nn, where, fuzzy)] + _site_plans(raw.get("sides"), where, fuzzy)
+
+
+def _outdoor(raw, nn, where, fuzzy):
+    """Measured facts for the heat pump outdoor planning notes (ba7ef50f): free depth per side, nearest neighbour, shared wall."""
+    sides = raw.get("sides")
+    if not sides:
+        return missing("ba7ef50f", "No free-space data around the building (building index without side clearances).")
+    lines = [f"- Free space to the next building: " + ", ".join(f"{k} {_fmt(v)}" for k, v in sorted(sides.items(), key=lambda kv: -kv[1])),
+             f"- Nearest neighbouring building: {'none within %d m' % raw['radius_m'] if nn is None else f'{nn:g} m'}",
+             f"- Shares a wall with a neighbouring building: {'yes' if raw['attached'] else 'no'}"]
+    sure = not fuzzy and raw["match"] == "solar_box" and not raw["attached"]  # in a closed row the box-based side depths are rough
+    return settle("ba7ef50f", freetext("\n".join(lines)), "filled" if sure else "needs_human", GOOD if sure else (LOW if fuzzy else MEDIUM),
+                  [maps(f"hu_by:side_clearance_{k}", _fmt(v)) for k, v in sides.items()] + [maps("hu_by:nearest_neighbour_m", str(nn))],
+                  f"{where}Measured between building footprints (LoD2-BY). Plot boundary, terrain and the neighbours' windows are not in the data, "
+                  "check them on site." + ("" if sure else " Building in a closed row or identity not confirmed: side depths are rough, please check."))
 
 
 def _ownership(ptype_key, where):

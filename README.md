@@ -209,9 +209,10 @@ _(fill in before submission: where it still fails)_
 
 ## Maps agent: pre-visit dossier (Site Visit Copilot)
 
-Enter an address, get 16 pre-filled checklist items plus a site plan.
+Enter an address, get up to 19 pre-filled checklist items plus a site plan.
 `POST /maps/dossier {"address": "..."}` returns `{stage, mode, address, geo, items[], raw{}, licenses[]}`.
 `items` are `ItemAnswer`s (`stage: "pre_visit"`, `agent: "maps"`). The agent never writes into the checklist, it only suggests.
+In the copilot pipeline, `copilot/agents/site_geo` runs the same dossier for `VisitContext.address` and hands its answers to the orchestrator as `ItemResult`s (evidence type `geo`, `not_applicable` dropped), where crosscheck and the 0.70 gate apply as for every agent.
 No hit, error or timeout (8 s per module) becomes `missing` with a `note`, never an invented value.
 
 ### Start
@@ -219,7 +220,7 @@ No hit, error or timeout (8 s per module) becomes `missing` with a `note`, never
 ```bash
 pip install -r requirements.txt
 cp .env.example .env        # enter keys; MAPS_MOCK=1 = offline demo, MAPS_MOCK=0 = live
-uvicorn main:app --reload   # browser: http://127.0.0.1:8000 (enter an address, get the 16 items)
+uvicorn main:app --reload   # browser: http://127.0.0.1:8000 (enter an address, get the pre-filled items)
 python -m pytest -q
 ```
 
@@ -243,15 +244,16 @@ Live examples with clean data (detached houses, Solar and LoD2 agree, tiles impo
 Mock demo addresses (only these have fixtures for `MAPS_MOCK=1`, matched exactly after normalisation): `Marienplatz 8, 80331 München`,
 `Prinzregentenstraße 60, 81675 München`, `Werner-Heisenberg-Allee 25, 80939 München`.
 
-### The 16 items
+### The items
 
 | Item | Id | Module | Kind |
 |---|---|---|---|
-| Property type | `95a7efc3` | buildings | `filled` for a clear detached house or block, otherwise suggestion |
+| Property type | `95a7efc3` | buildings | ALKIS building function (AdV codelist, `maps_agent/alkis_functions.json`): garage/barn/mixed-use suggestions, non-residential left empty; `filled` for a clear detached house or block |
 | More information about the building | `c492d8da` | buildings | measured LoD2 facts, `filled` when the Solar roof confirms the building |
 | Distance to neighbouring buildings | `a2aa5384` | buildings | bucket from footprints, `filled` away from bucket edges |
 | Can scaffolding be put up? | `bd6aa2b7` | buildings | `Yes` is `filled` for a detached building (eaves at most 12 m, two sides with 4+ m free), otherwise suggestion; never `filled` with `No` |
 | Ownership | `f2e029d6` | buildings | guess for a detached single-family house, otherwise `missing` |
+| More information about the outdoor area | `ba7ef50f` | buildings | measured free space per side and neighbour distance, `filled` for a detached building confirmed by the Solar roof |
 | Heat pump location outdoors | `aaa8f15f` | buildings | photo plan: free space per compass side |
 | Scaffolding area | `b3d365c5` | buildings | photo plan: sides with room for scaffolding |
 | Is the building listed | `e38f2040` | heritage | BLfD WMS, `filled` on an address match or a clean no-hit |
@@ -261,13 +263,15 @@ Mock demo addresses (only these have fixtures for `MAPS_MOCK=1`, matched exactly
 | Existing PV system | `0c08e347` | solar + vision | Solar `DETECTED_ARRAYS` plus aerial-image check |
 | How is hot water supplied | `b4da743f` | priors | prior from the census block |
 | Meter cabinet replacement | `9e18fc3f` | priors | prior from the construction period |
-| Tile type | `d9a11fbf` | vision | suggestion from the aerial image |
+| Tile type | `d9a11fbf` | vision + solar | suggestion from the aerial image; `Other` is `filled` for a measured flat roof (90 %+ of the area under 5°, HIGH imagery) |
 | Solar thermal system | `1de0a7b5` | vision | `filled` for a sure "No", suggestion otherwise |
+| Details of the existing PV system | `f730f804` | derived | `not_applicable` after a `filled` "No PV"; kWp range from the detected module area when PV is seen (only emitted then) |
+| Photos of the solar thermal system | `4a8e978c` | derived | `not_applicable` after a `filled` "No"; photo request when collectors are seen (only emitted then) |
 
 Checked and left out: the other checklist items are customer wishes, photos of the meter or heating system, or meter details that no open source holds.
 OpenStreetMap was tested as an extra source (Overpass was unreliable and the house had only `building=yes`) and the Marktstammdatenregister has no coordinates or street for small PV units, so neither is used.
 
-The response of `/maps/dossier` contains exactly these 16 items in this order (plus `title`). By design almost everything is `needs_human`
+The response of `/maps/dossier` contains these items in this order (plus `title`); the two derived items appear only when their parent item is answered. By design almost everything is `needs_human`
 or `missing`: `filled` only for what is measured (roof pitch at HIGH imagery quality).
 
 ### How the right building is found
@@ -312,6 +316,21 @@ Not connected: Marktstammdatenregister fallback, PVGIS, ALKIS, Solaratlas, Stree
 Licence notices for every source used are in the `licenses` field of the response.
 
 
+### Vision model (`MAPS_VISION_MODEL`)
+
+Benchmarked 2026-12-12 on 20 aerial roof images, labelled blind (same prompt, two looks merged like the live agent):
+
+| Model | PV right / wrong / unsure | Solar thermal "No" filled (errors) | Cost per address |
+|---|---|---|---|
+| gpt-6-luna | 16 / 3 / 1 | 17 (0) | $0.0006 |
+| gpt-4.1-mini | 18 / 0 / 2 | 19 (1 false "Yes") | $0.0009 |
+| **gpt-6.1-terra** | **20 / 0 / 0** | 18 (0) | $0.0033 |
+| gpt-6.2-sol | 18 / 0 / 2 | 14 (0) | $0.005 |
+
+`gpt-6.1-terra` is used (`MAPS_VISION_MODEL`, falls back to `OPENAI_MODEL`). A second check on roofs where the Solar API detector reports PV: all four models see the modules on the two roofs that have them and say
+"no PV" on a glass atrium the detector mistook for modules; the dossier then keeps "Existing PV" as `needs_human` instead of `filled`.
+Still untested: solar thermal "Yes" (no labelled roof has collectors).
+
 ## When an item is `filled` (no human review)
 
 An item is `filled` only when evidence settles it and its option id exists in `checklist_map.json`; everything else stays a suggestion (`needs_human`) or `missing`.
@@ -321,11 +340,11 @@ An item is `filled` only when evidence settles it and its option id exists in `c
 | Roof pitch | Solar API imagery quality HIGH |
 | Existing PV | Solar API detector and the aerial-image check agree (both "no PV" or detector sees PV) |
 | Is the building listed | The monument list has an entry with the same address (Yes), or no hit at the address point and the roof centre (No) |
-| Property type | LoD2 says residential, building identity confirmed by the Solar roof, and it is clearly a detached house (at most 2 storeys, at most 300 m²) or a block (4+ storeys) |
+| Property type | LoD2 says residential, building identity confirmed by the Solar roof, and it is clearly a detached house (at most 2 storeys, at most 300 m²) or a block (4+ storeys and at least 9 m to the eaves, since LoD2 counts mansard levels as storeys) |
 | Neighbour distance | Building identity confirmed and the measured distance is at least 0.75 m away from a bucket edge (5/10/20/50 m) |
-| Solar thermal | "No" only, from the sharp 10 cm Solar image, two model runs agree with confidence 0.8 or more |
+| Solar thermal | "No" only, from the sharp 10 cm Solar image, two model runs agree with confidence 0.85 or more (0.8 let an unclear roof with possible collectors through) |
 
-Also `filled`: the building facts (storeys, height, roof form, footprint) and a scaffolding "Yes" under the rules in the table above. Best case on clean detached houses: 8 of 16.
+Also `filled`: the building facts (storeys, height, roof form, footprint) and a scaffolding "Yes" under the rules in the table above. Best case on clean detached houses: 9 of 17 filled plus 2 not applicable.
 
 Never `filled` (by design, no open source holds it): desired system size, ownership, hot water, meter cabinet, tile type (the model's guess), and the three photo plans. They stay suggestions for the site visit.
 

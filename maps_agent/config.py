@@ -33,7 +33,8 @@ def require_key(name):
 
 
 def openai_model():
-    return require_key("OPENAI_MODEL")
+    """Aerial-image model: MAPS_VISION_MODEL (benchmarked, see README), else OPENAI_MODEL."""
+    return os.getenv("MAPS_VISION_MODEL", "").strip() or require_key("OPENAI_MODEL")
 
 
 def timeout_for(module):

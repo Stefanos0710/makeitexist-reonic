@@ -1,0 +1,149 @@
+{
+ "name": "data/transcripts/transcript-1.json",
+ "model": "gpt-4.1-mini",
+ "extractions": [
+  {
+   "item": "When should the project be carried out?",
+   "values": [
+    "As soon as possible"
+   ],
+   "segment": 12,
+   "quote": "Honestly, as soon as possible. The old boiler is really struggling.",
+   "confidence": 1.0,
+   "candidates": [
+    "In 2-3 months",
+    "In 4-6 months",
+    "In 6-12 months"
+   ]
+  },
+  {
+   "item": "Ownership",
+   "values": [
+    "Owner and primary residence"
+   ],
+   "segment": 306,
+   "quote": "Right. We have a rented house as well, four units, old oil heating.",
+   "confidence": 0.9,
+   "candidates": [
+    "Owner only",
+    "Not the owner"
+   ]
+  },
+  {
+   "item": "Is there a solar thermal system?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 23,
+   "quote": "Well, I actually thought it would be smarter to do the hot water with, um, not photovoltaics, the other one. Solar thermal.",
+   "confidence": 1.0,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "How is hot water supplied?",
+   "values": [
+    "Hot water storage tank",
+    "Instantaneous water heater"
+   ],
+   "segment": 116,
+   "quote": "Up in the attic there's a little shower room, that has its own electric thing on the wall. Instantaneous heater.",
+   "confidence": 1.0,
+   "candidates": []
+  },
+  {
+   "item": "More information about the hot water",
+   "values": [
+    "Up in the attic there's a little shower room, that has its own electric thing on the wall. Instantaneous heater."
+   ],
+   "segment": 116,
+   "quote": "Up in the attic there's a little shower room, that has its own electric thing on the wall. Instantaneous heater.",
+   "confidence": 1.0,
+   "candidates": []
+  },
+  {
+   "item": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+   "values": [
+    "Door 72 cm wide, 192 cm high frame; ceiling height 202 cm; stairs about 85 cm wide"
+   ],
+   "segment": 100,
+   "quote": "The door at the bottom here, that's the tight spot. Seventy-two wide, and, um, one ninety-two high at the frame.",
+   "confidence": 1.0,
+   "candidates": []
+  },
+  {
+   "item": "Property type",
+   "values": [
+    "Single-family house"
+   ],
+   "segment": 145,
+   "quote": "Yes. Just us.",
+   "confidence": 0.9,
+   "candidates": [
+    "Multi-family house"
+   ]
+  },
+  {
+   "item": "Existing PV system (incl. balcony solar)",
+   "values": [
+    "No"
+   ],
+   "segment": 229,
+   "quote": "No, nothing here. Only at the company.",
+   "confidence": 0.95,
+   "candidates": [
+    "Yes"
+   ]
+  },
+  {
+   "item": "Desired system size in kWp",
+   "values": [
+    "10-15 kWp"
+   ],
+   "segment": 225,
+   "quote": "Ten, eleven is plenty for us.",
+   "confidence": 0.95,
+   "candidates": [
+    "< 5 kWp",
+    "5-7 kWp",
+    "7-10 kWp",
+    "As much as possible"
+   ]
+  },
+  {
+   "item": "Does the customer want smart energy management?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 237,
+   "quote": "That, yes. That makes sense.",
+   "confidence": 0.9,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "Competing offer received?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 290,
+   "quote": "I'm getting more offers.",
+   "confidence": 0.95,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "Customer's date of birth",
+   "values": [
+    "17.03.1966"
+   ],
+   "segment": 317,
+   "quote": "Seventeenth of March, nineteen sixty-six.",
+   "confidence": 1.0,
+   "candidates": []
+  }
+ ]
+}

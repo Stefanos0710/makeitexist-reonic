@@ -35,7 +35,7 @@ def merge(candidates: list[ItemResult], items: list[FlatItem], flags: list[Flag]
         else:
             best = max(cands, key=lambda c: c.confidence)
             merged[item_id] = best.model_copy(update={
-                "evidence": ev, "confidence": min(1.0, best.confidence + 0.1 * (len(answered) - 1))})
+                "evidence": ev, "confidence": min(1.0, best.confidence + 0.1 * max(0, len(answered) - 1))})  # bonus only for extra agreeing answers
 
     by_id = {i.id: i for i in items}
     values = {k: v.value for k, v in merged.items()}

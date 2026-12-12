@@ -1,5 +1,6 @@
 """Endpoint, gate (3 demo addresses valid), timeout/empty/error -> missing, cross-check, licences."""
 import asyncio
+import math
 
 import pytest
 from conftest import DEMO, assert_valid, by_id
@@ -51,13 +52,15 @@ def test_modules_without_fixture_or_key_are_honest_missing(monkeypatch):
     assert all(i["status"] == "missing" and "OPENAI_API_KEY" in i["note"] for i in items) and "OPENAI_API_KEY" in err
 
 
-def test_api_returns_the_16_items_in_order():
+def test_api_returns_the_items_in_order():
     from fastapi.testclient import TestClient
 
     import main
     d = TestClient(main.app).post("/maps/dossier", json={"address": DEMO[1]}).json()
-    assert [i["item_id"] for i in d["items"]] == list(main.ITEM_ORDER)  # mock map empty: prefix ids
-    assert len(main.ITEM_ORDER) == 16 and all(i["title"] for i in d["items"])
+    ids = [i["item_id"] for i in d["items"]]
+    derived_only = {"f730f804", "4a8e978c"}  # emitted only when the item they follow from was answered
+    assert [i for i in ids if i not in derived_only] == [i for i in main.ITEM_ORDER if i not in derived_only]  # mock map empty: prefix ids
+    assert all(i["title"] for i in d["items"])
     assert TestClient(main.app).get("/").status_code == 200
 
 
@@ -240,3 +243,67 @@ def test_error_notes_never_contain_api_keys(monkeypatch):
     monkeypatch.setattr(solar, "fetch", boom)
     d = asyncio.run(dossier.build_dossier(DEMO[1]))
     assert "AIzaSECRET123" not in str(d) and "key=REDACTED" in d["raw"]["errors"]["solar"]
+
+
+def test_derive_follow_up_items():
+    from maps_agent.contract import item, radio_opt
+    no_pv = item("0c08e347", {"kind": "radio", "partId": "x", "text": "No"}, "filled", 0.8, (), "n")
+    yes_st = item("1de0a7b5", {"kind": "radio", "partId": "y", "text": "Yes"}, "needs_human", 0.6, (), "n")
+    items = [no_pv, yes_st]
+    dossier._derive(items, {})
+    d = {i["item_id"][:8]: i for i in items}
+    assert d["f730f804"]["status"] == "not_applicable" and d["4a8e978c"]["status"] == "needs_human"
+    # Yes with a detected 10 m x 5 m array -> kWp range from the area
+    lat, lng, kx, ky = 48.0, 11.0, 111320 * math.cos(math.radians(48.0)), 110540
+    ring = [[lng, lat], [lng + 10 / kx, lat], [lng + 10 / kx, lat + 5 / ky], [lng, lat + 5 / ky], [lng, lat]]
+    items = [item("0c08e347", {"kind": "radio", "partId": "x", "text": "Yes"}, "filled", 0.9, (), "n")]
+    dossier._derive(items, {"solar": {"detectedArrays": {"arrays": [{"polygonGeojson": {"coordinates": [ring]}}]}}})
+    pv = items[-1]
+    assert pv["status"] == "needs_human" and "~50 m²" in pv["value"]["text"] and "7.1-10.0 kWp" in pv["value"]["text"]
+
+
+def test_flat_roof_means_no_tiles(monkeypatch):
+    from maps_agent import contract
+    from maps_agent.contract import missing
+    monkeypatch.setattr(contract, "_map", lambda: {"all_parts": {"d9a11fbf": {"parts": [{"partId": "p-other", "text": "Other"}]}}})
+    seg = lambda p, a: {"pitchDegrees": p, "stats": {"areaMeters2": a}}  # noqa: E731
+    flat = {"solar": {"imageryQuality": "HIGH", "solarPotential": {"roofSegmentStats": [seg(1, 190), seg(20, 10)]}}}
+    items = [missing("d9a11fbf", "no vision")]
+    dossier._derive(items, flat)
+    assert items[0]["status"] == "filled" and items[0]["value"]["partId"] == "p-other" and "Flat roof" in items[0]["note"]
+    assert_valid(items)
+    pitched = {"solar": {"imageryQuality": "HIGH", "solarPotential": {"roofSegmentStats": [seg(30, 190)]}}}
+    items = [missing("d9a11fbf", "no vision")]
+    dossier._derive(items, pitched)
+    assert items[0]["status"] == "missing"
+    items = [missing("d9a11fbf", "no vision")]
+    dossier._derive(items, flat, precise=False)  # approximate geocode: maybe another roof
+    assert items[0]["status"] == "missing"
+
+
+def test_build_year_from_matching_monument():
+    from maps_agent.contract import freetext, item
+    geo = geocode.parse(dossier.fixture(DEMO[1], "geocode"))
+    info = lambda: item("c492d8da", freetext("- Storeys: 3"), "filled", 0.8, (), "x. Year of construction is not in the data.")  # noqa: E731
+    hit = {"layer": "einzeldenkmalO", "aktennummer": "D-1", "adresse": f"{geo.street} {geo.number}",
+           "beschreibung": "Villa, neubarock, von Franz von Stuck, 1897/98; Ateliertrakt 1914."}
+    items = [info()]
+    dossier._build_year(items, {"heritage": {"hits": [hit]}}, geo)
+    assert items[0]["value"]["text"].endswith("- Built: 1897/98 (BLfD monument list)") and "from the monument list" in items[0]["note"]
+    items = [info()]
+    dossier._build_year(items, {"heritage": {"hits": [{**hit, "adresse": "Andere Straße 1"}]}}, geo)  # other address: no year
+    assert "Built" not in items[0]["value"]["text"]
+
+
+def test_site_geo_converts_dossier_for_the_pipeline():
+    from copilot.agents.site_geo.agent import to_results
+    from copilot.crosscheck import merge
+    from maps_agent.contract import freetext, item, missing
+    d = {"items": [item("0c08e347", {"kind": "radio", "partId": "p", "text": "No"}, "filled", 0.8, [{"type": "maps", "ref": "solar_api:x", "quote": "q"}], ""),
+                   item("c492d8da", freetext("- Storeys: 2"), "filled", 0.8, (), ""),
+                   item("f730f804", None, "not_applicable", 0.8, (), "no PV"),
+                   missing("d9a11fbf", "no image")]}
+    r = {x.item_id: x for x in to_results(d)}
+    assert r["0c08e347"].value == "No" and r["0c08e347"].evidence[0].type == "geo" and r["c492d8da"].value == "- Storeys: 2"
+    assert "f730f804" not in r and r["d9a11fbf"].status == "missing" and r["d9a11fbf"].confidence == 0.0
+    assert merge(list(r.values()), [])["d9a11fbf"].confidence == 0.0  # no answer: no negative corroboration bonus
