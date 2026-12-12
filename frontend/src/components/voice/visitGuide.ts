@@ -92,10 +92,10 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
 }
 
 const normalize = (text: string) => text.toLowerCase().replace(/[.!?]+$/, "").trim();
-const yes = /^(?:yes|yes that'?s right|yes that is right|lgtm|looks good|all good|that'?s right|that's correct|correct|confirm(?: all)?|ok(?:ay)?|ja|passt|bestÃ¤tigen)$/i;
-const camera = /^(?:open (?:the )?camera|take (?:a )?photo|camera|retake|kamera(?: Ã¶ffnen)?|foto(?: machen)?)$/i;
-const defer = /^(?:follow[- ]?up(?: later)?|skip(?: (?:it|this|for now))?|later|defer|spÃ¤ter|Ã¼berspringen|i (?:do ?n['â€™]?t|do not) know|(?:i )?do ?n['â€™]?t know|not sure|no idea|unknown|unsure|n\/?a|pass|i (?:can['â€™]?t|cannot)(?: do (?:it|that))?|can['â€™]?t|cannot|not possible|no access|(?:it'?s |the room is )?locked|keine ahnung|(?:ich )?weiÃŸ (?:es )?nicht|(?:ich )?weiss (?:es )?nicht|unbekannt|geht nicht|kann ich nicht|abgeschlossen)$/i;
-const next = /^(?:next(?: step)?|continue|weiter|nÃ¤chster schritt)$/i;
+const yes = /^(?:yes|yes that'?s right|yes that is right|lgtm|looks good|all good|that'?s right|that's correct|correct|confirm(?: all)?|ok(?:ay)?|ja|passt|bestätigen)$/i;
+const camera = /^(?:open (?:the )?camera|take (?:a )?photo|camera|retake|kamera(?: öffnen)?|foto(?: machen)?)$/i;
+const defer = /^(?:follow[- ]?up(?: later)?|skip(?: (?:it|this|for now))?|later|defer|später|überspringen|i (?:do ?n['’]?t|do not) know|(?:i )?do ?n['’]?t know|not sure|no idea|unknown|unsure|n\/?a|pass|i (?:can['’]?t|cannot)(?: do (?:it|that))?|can['’]?t|cannot|not possible|no access|(?:it'?s |the room is )?locked|keine ahnung|(?:ich )?weiß (?:es )?nicht|(?:ich )?weiss (?:es )?nicht|unbekannt|geht nicht|kann ich nicht|abgeschlossen)$/i;
+const next = /^(?:next(?: step)?|continue|weiter|nächster schritt)$/i;
 
 export type GuideReply =
   | { kind: "confirm" | "camera" | "defer" | "next" }
@@ -105,8 +105,8 @@ export type GuideReply =
   | { kind: "unknown" };
 
 const aliases: Record<string, string[]> = {
-  "Meter number": ["meter id", "zÃ¤hlernummer", "number"],
-  "Meter location": ["location", "zÃ¤hlerstandort"],
+  "Meter number": ["meter id", "zählernummer", "number"],
+  "Meter location": ["location", "zählerstandort"],
   "Meter cabinet replacement": ["cabinet replacement", "replacement", "cabinet"],
   "Tile type": ["roof tile type", "tile", "ziegeltyp"],
   "Roof pitch": ["pitch", "dachneigung"],
