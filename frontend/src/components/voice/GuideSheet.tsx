@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Camera, ChatCircleDots, Check, CircleNotch, Keyboard, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Stop, Warning, X } from "@phosphor-icons/react";
+import { ArrowRight, Camera, ChatCircleDots, Check, NotePencil, CircleNotch, Keyboard, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Stop, Warning, X } from "@phosphor-icons/react";
 import { copilotApi } from "../../api/copilotApi";
 import { LenaAvatar } from "./LenaAvatar";
+import { VoiceNoteButton } from "./VoiceNoteButton";
 import { VoiceConversation } from "@elevenlabs/client";
 import { valueText, type ProjectState } from "../../api/copilotApi";
 import { roofFieldNames } from "../../visitWorkflow";
@@ -11,6 +12,8 @@ import type { GuideStep } from "./visitGuide";
 interface Slot {
   item_id: string;
   label?: string;
+  title?: string;
+  status?: "open" | "retake" | "done";
   why: string;
   how: string;
 }
@@ -26,6 +29,8 @@ interface Props {
   onCommand: (text: string) => Promise<boolean>;
   /** Simulation only: upload a sample photo as if the user took it (retakeOf = the photo it replaces). */
   onDemoPhoto?: (file: string, retakeOf?: string) => Promise<ProjectState | null>;
+  /** Save a voice note (audio) or a typed note; the voice pipeline fills the checklist from it. */
+  onNote?: (note: { text?: string; audio?: File }) => Promise<boolean>;
 }
 
 interface SpeechResult {
@@ -44,7 +49,7 @@ interface Recognition {
 
 type RecognitionFactory = new () => Recognition;
 
-export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, onClose, onCamera, onCommand, onDemoPhoto }: Props) {
+export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, onClose, onCamera, onCommand, onDemoPhoto, onNote }: Props) {
   const [paused, setPaused] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [live, setLive] = useState(false);
@@ -54,6 +59,12 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   const [typing, setTyping] = useState(false);
   const [reply, setReply] = useState("");
   const [hint, setHint] = useState<Slot>();
+  const [overview, setOverview] = useState<{ slots: Slot[]; progress: { photos_done: number; photos_total: number; retakes: number } }>();
+  const [lines, setLines] = useState<{ who: "lena" | "you"; text: string }[]>([]);
+  const say = (who: "lena" | "you", text: string) => { if (text.trim()) setLines((all) => [...all, { who, text: text.trim() }].slice(-6)); };
+  const [noting, setNoting] = useState(false);
+  const [note, setNote] = useState("");
+  const [noteBusy, setNoteBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [slow, setSlow] = useState(false);
   const [lang, setLang] = useState<"en" | "de">(navigator.language?.toLowerCase().startsWith("de") ? "de" : "en");
@@ -73,7 +84,8 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     demoDone: "Demo fertig: alle Fotoaufgaben durchlaufen. Übersprungenes ist als „Nachfassen nötig“ markiert.",
     demoCamera: "Demo · Lena hat die Kamera geöffnet", taking: "Foto wird aufgenommen…", checking: "Foto wird geprüft…",
     good: "✅ Gut, erledigt", bad: "❌ Neu aufnehmen – Lena erklärt, wie es besser geht",
-    you: "Kunde",
+    you: "Kunde", lena: "Lena", photos: "Fotos", retakes: "neu aufnehmen", demoBad: "Demo: schlechtes Foto", demoGood: "Demo: gutes Foto",
+    voiceNote: "Sprachnotiz", typeNote: "Notiz tippen", notePh: "z. B. Tür zum Keller ist 80 cm breit", save: "Speichern",
     uStart: "Ich bin bereit, fangen wir an.", uPhoto: "Okay, ich mache das Foto jetzt.", uRetake: "Okay, ich mache es noch einmal, diesmal besser.",
     uSkip: "Das weiß ich leider nicht, das klären wir später.", uBye: "Das war alles, danke für die Hilfe. Auf Wiederhören!",
   } : {
@@ -89,7 +101,8 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     demoDone: "Demo finished: all photo tasks walked through. Anything skipped is marked \"Follow-up needed\".",
     demoCamera: "Demo · Lena opened the camera", taking: "Taking the photo…", checking: "Checking the photo…",
     good: "✅ Good, done", bad: "❌ Retake needed — Lena explains how to fix it",
-    you: "Customer",
+    you: "Customer", lena: "Lena", photos: "Photos", retakes: "to retake", demoBad: "Demo: bad photo", demoGood: "Demo: good photo",
+    voiceNote: "Voice note", typeNote: "Type a note", notePh: "e.g. the basement door is 80 cm wide", save: "Save",
     uStart: "I'm ready, let's start.", uPhoto: "Okay, taking the photo now.", uRetake: "Okay, I'll take it again, better this time.",
     uSkip: "I don't know that, let's follow up later.", uBye: "That was everything, thanks for your help. Goodbye!",
   };
@@ -97,7 +110,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   const [simulating, setSimulating] = useState(false);
   const [simShot, setSimShot] = useState<{ file: string; title: string; phase: "shot" | "checking" | "good" | "retake" } | null>(null);
   const [simDone, setSimDone] = useState(false);
-  const [simSays, setSimSays] = useState("");   // what the simulated customer just said (shown + spoken)
+  const [, setSimSays] = useState("");   // the customer line is spoken + added to the transcript
   const sim = useRef({ on: false, used: new Set<string>(), bad: new Set<string>(), steps: 0, photos: [] as { file: string; category: string }[] });       // the app has been busy for a while → say what to do
   const connection = useRef<VoiceConversation | null>(null);
   const started = useRef(false);
@@ -136,14 +149,17 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   }, []);
 
   useEffect(() => {
-    if (step.kind !== "photo") return;
     const controller = new AbortController();
     void fetch(`/api/projects/${project.id}/guide/state?role=sales&lang=${lang}`, { signal: controller.signal })
-      .then(async (response) => response.ok ? response.json() as Promise<{ slots: Slot[] }> : null)
-      .then((result) => { if (!controller.signal.aborted) setHint(result?.slots.find((slot) => slot.item_id === step.items?.[0]?.id)); })
+      .then(async (response) => response.ok ? response.json() as Promise<{ slots: Slot[]; progress: { photos_done: number; photos_total: number; retakes: number } }> : null)
+      .then((result) => {
+        if (controller.signal.aborted || !result) return;
+        setOverview(result);
+        setHint(result.slots.find((slot) => slot.item_id === step.items?.[0]?.id));
+      })
       .catch(() => { /* The checklist still provides the capture prompt. */ });
     return () => controller.abort();
-  }, [project.id, step.key, step.kind, step.items?.[0]?.id, lang]);
+  }, [project.id, project.revision, step.key, step.kind, step.items?.[0]?.id, lang]);
 
   useEffect(() => {
     setNotice("");
@@ -223,6 +239,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   async function customerSays(text: string) {
     if (!sim.current.on) return;
     setSimSays(text);
+    say("you", text);
     try {
       const response = await fetch("/api/guide/demo/say", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
       if (!response.ok) return;
@@ -231,6 +248,29 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
       await new Promise<void>((resolve) => { audio.onended = () => resolve(); audio.onerror = () => resolve(); void audio.play().catch(() => resolve()); });
       URL.revokeObjectURL(url);
     } catch { /* the demo continues without the voice */ }
+  }
+
+  async function demoPhoto(kind: "bad" | "good") {
+    if (!onDemoPhoto || busy) return;
+    if (!sim.current.photos.length) {
+      try { sim.current.photos = (await copilotApi.demoPhotos()).map((photo) => ({ file: photo.file, category: photo.category })); } catch { return; }
+    }
+    const title = step.items?.[0]?.title ?? step.title;
+    const file = kind === "bad" ? SIM_BAD.find(([re]) => re.test(title))?.[1] : simPhotoFor({ ...step, retakeOf: step.retakeOf ?? "demo" });
+    if (file) { sim.current.used.add(file); await onDemoPhoto(file, step.retakeOf); }
+  }
+
+  async function saveNote(payload: { text?: string; audio?: File }) {
+    if (!onNote || noteBusy) return;
+    setNoteBusy(true);
+    try {
+      if (await onNote(payload)) {
+        setNote("");
+        setNoting(false);
+        setNotice(de ? "Notiz gespeichert – sie fließt in die Checkliste ein." : "Note saved — it goes into the checklist.");
+        if (payload.text) say("you", payload.text);
+      }
+    } finally { setNoteBusy(false); }
   }
 
   async function startSimulation() {
@@ -401,6 +441,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
           if (mode === "listening" && !blocked.current) listenedStep.current = state.current.step.key;
         },
         onMessage: ({ message, source }) => {
+          if (active.current && !message.startsWith("[app]")) say(source === "ai" ? "lena" : "you", message);
           if (source === "user" && !message.startsWith("[app]") && !blocked.current
             && listenedStep.current === state.current.step.key) void send(message);
         },
@@ -456,6 +497,29 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
           <button type="button" className={iconBtn} aria-label="End Lena guidance" title="End" onClick={onClose}><X size={17} /></button>
         </header>
 
+        {overview && overview.progress.photos_total > 0 && (
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-medium text-subtle">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/5">
+                <div className="h-full rounded-full bg-gradient-to-r from-[#7c6cff] to-[#38bdf8] transition-all duration-500"
+                  style={{ width: `${Math.round(100 * overview.progress.photos_done / overview.progress.photos_total)}%` }} />
+              </div>
+              <span>{T.photos} {overview.progress.photos_done}/{overview.progress.photos_total}</span>
+              {overview.progress.retakes > 0 && <span className="text-red-600">· {overview.progress.retakes} {T.retakes}</span>}
+            </div>
+            <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-0.5">
+              {overview.slots.map((slot) => {
+                const now = slot.item_id === step.items?.[0]?.id;
+                const tone = slot.status === "done" ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                  : slot.status === "retake" ? "bg-red-50 text-red-700 ring-red-200" : "bg-white/80 text-ink/60 ring-ink/10";
+                return <span key={slot.item_id} className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ${now ? "bg-ink text-white ring-ink" : tone}`}>
+                  {slot.status === "done" ? "✓ " : slot.status === "retake" ? "! " : ""}{(slot.label ?? slot.title ?? "").replace(/ \((readable meter number and reading|Zählernummer und Stand lesbar)\)/, "")}
+                </span>;
+              })}
+            </div>
+          </div>
+        )}
+
         <div role="status" className="space-y-1.5">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[.14em] text-[#6d5dfc] uppercase">
             {step.kind === "photo" ? <Camera size={13} /> : step.kind === "alert" ? <Warning size={13} /> : <ChatCircleDots size={13} />}
@@ -482,9 +546,15 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
             <PlayCircle size={16} weight="fill" className="shrink-0" /> {T.demoRunning}
           </p>
         )}
-        {simulating && simSays && (
-          <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-ink px-3 py-2 text-xs text-white shadow-sm">
-            <span className="mb-0.5 block text-[10px] font-semibold tracking-wide text-white/60 uppercase">{T.you}</span>{simSays}
+        {lines.length > 0 && (
+          <div className="max-h-32 space-y-1.5 overflow-y-auto" aria-live="polite">
+            {lines.slice(-4).map((line, index) => (
+              <div key={index} className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-xs ${line.who === "lena"
+                ? "rounded-bl-md bg-white/85 text-ink ring-1 ring-ink/5" : "ml-auto rounded-br-md bg-ink text-white"}`}>
+                <span className={`block text-[10px] font-semibold tracking-wide uppercase ${line.who === "lena" ? "text-[#6d5dfc]" : "text-white/60"}`}>{line.who === "lena" ? T.lena : T.you}</span>
+                {line.text}
+              </div>
+            ))}
           </div>
         )}
         {simDone && !simulating && (
@@ -508,11 +578,34 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
               {step.section && <button type="button" className={`${pillBtn} bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`} disabled={busy}
                 onClick={() => void send(step.kind === "complete" ? "Next" : "Follow up later")}>{step.kind === "complete" ? <>{T.cont} <ArrowRight size={16} /></> : T.followUp}</button>}
             </div>
+            {onDemoPhoto && step.kind === "photo" && !simulating && (
+              <div className="flex flex-wrap gap-1.5">
+                {!step.retakeOf && SIM_BAD.some(([re]) => re.test(step.items?.[0]?.title ?? step.title)) &&
+                  <button type="button" className={`${pillBtn} !min-h-8 !px-3 !text-xs bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50`} disabled={busy} onClick={() => void demoPhoto("bad")}>{T.demoBad}</button>}
+                <button type="button" className={`${pillBtn} !min-h-8 !px-3 !text-xs bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50`} disabled={busy} onClick={() => void demoPhoto("good")}>{T.demoGood}</button>
+              </div>
+            )}
+            {onNote && !simulating && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <VoiceNoteButton busy={noteBusy || busy} onRecorded={(audio) => void saveNote({ audio })} onError={(message) => setNotice(message)} />
+                  <button type="button" className={`${pillBtn} !min-h-9 !px-3 !text-xs bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`}
+                    aria-expanded={noting} onClick={() => setNoting(!noting)}><NotePencil size={15} />{T.typeNote}</button>
+                </div>
+                {noting && (
+                  <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); if (note.trim()) void saveNote({ text: note.trim() }); }}>
+                    <input aria-label={T.typeNote} placeholder={T.notePh} value={note} autoFocus onChange={(event) => setNote(event.target.value)}
+                      className="min-h-10 min-w-0 flex-1 rounded-full bg-white px-4 text-sm text-ink ring-1 ring-ink/10 placeholder:text-ink/40 focus:ring-[#7c6cff] focus:outline-none" />
+                    <button type="submit" className={`${pillBtn} bg-ink text-white`} disabled={!note.trim() || noteBusy}>{T.save}</button>
+                  </form>
+                )}
+              </div>
+            )}
             {onDemoPhoto && (simulating
               ? <button type="button" className={`${pillBtn} w-full bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`} onClick={() => stopSimulation()}><Stop size={16} weight="fill" />{T.stop}</button>
               : <button type="button" className={`${pillBtn} w-full bg-gradient-to-r from-[#7c6cff] to-[#38bdf8] text-white shadow-sm hover:opacity-90`} disabled={busy} onClick={() => void startSimulation()}><PlayCircle size={17} weight="fill" />{T.simulate}</button>)}
             {typing && (
-              <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void send(reply); }}>
+              <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); say("you", reply); void send(reply); }}>
                 <input aria-label="Reply to Lena" placeholder={T.reply} value={reply} autoFocus
                   onChange={(event) => setReply(event.target.value)} className="min-h-10 min-w-0 flex-1 rounded-full bg-white px-4 text-sm text-ink ring-1 ring-ink/10 placeholder:text-ink/40 focus:ring-[#7c6cff] focus:outline-none" />
                 <button type="submit" className={`${pillBtn} bg-ink text-white`} disabled={!reply.trim() || busy}>{T.send}</button>

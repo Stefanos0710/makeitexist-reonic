@@ -311,6 +311,11 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     return updated;
   }
 
+  /** Lena's notes: a recorded voice note or a typed note goes through the voice pipeline into the checklist. */
+  async function saveLenaNote(note: { text?: string; audio?: File }) {
+    return Boolean(await perform("Saving note…", () => copilotApi.ingestVoice(project.id, { voice_note: note.text, audio: note.audio })));
+  }
+
   /** Lena's "Simulate a visit": upload a sample photo as if the user took it (no camera). */
   async function simulatePhoto(file: string, retakeOf?: string) {
     setRecent(null);
@@ -775,7 +780,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
         <GuideSheet project={project} step={guideStep} liveAvailable={liveGuide}
           canOpenCamera={!capture && !redirect && !lenaOpen && !exportOpen && !settings && !assignment && !photoPreview}
           busy={Boolean(busy)} onClose={() => { setGuideOpen(false); setGuideExpanded(false); }}
-          onCamera={() => setCapture({ retakeOf: guideStep.retakeOf })} onCommand={runGuideCommand} onDemoPhoto={simulatePhoto} />
+          onCamera={() => setCapture({ retakeOf: guideStep.retakeOf })} onCommand={runGuideCommand} onDemoPhoto={simulatePhoto} onNote={saveLenaNote} />
       </div>}
       <ReviewSheet compact open={Boolean(photoPreview)} title={photoPreview?.title ?? "Photo evidence"}
         onCompactToToast={() => setPhotoPreview(null)}>
