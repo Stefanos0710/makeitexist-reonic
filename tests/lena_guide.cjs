@@ -12,6 +12,7 @@ const project = { checklist: { items: [item] }, follow_ups: [], photo_labels: [{
 const section = { id: 'electrical', items: [], flags: [], complete: false };
 const retake = nextGuideStep(project, section);
 assert.equal(retake.kind, 'photo');
+assert.equal(retake.key, item.id, 'retake deferrals must use a key accepted by the follow-up API');
 assert.equal(retake.retakeOf, 'blur.jpg', 'quality rejection needs a retake even without a checklist flag');
 assert.deepEqual(retake.items, [item]);
 project.photo_labels = [{ file: 'good.jpg', quality_issues: [] }];

@@ -32,7 +32,7 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
   for (const item of sectionPhotos.filter((candidate) => open(candidate.id))) {
     const attached = Object.values(photoParts(item)).flatMap((files) => files ?? []);
     const bad = project.photo_labels.find((label) => attached.includes(label.file) && label.quality_issues.length > 0);
-    if (bad) return { kind: "photo", key: `quality-${item.id}-${bad.file}`, section: id,
+    if (bad) return { kind: "photo", key: item.id, section: id,
       title: "Retake the photo", prompt: "This photo is not usable. Hold the phone steady, avoid glare, and try again.",
       retakeOf: bad.file, items: [item] };
   }
