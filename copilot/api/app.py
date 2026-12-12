@@ -1569,6 +1569,9 @@ def map3d_html():
 from maps_agent.room_api import router as _room_router  # noqa: E402  POST /maps/room (photo -> 3D room)
 app.include_router(_room_router)
 
+from copilot.agents.voice.guide import router as _guide_router  # noqa: E402  Lena as on-site guide (Harismitha)
+app.include_router(_guide_router)
+
 
 @app.post("/maps/dossier")
 async def maps_dossier_compat(req: AddressRequest):
