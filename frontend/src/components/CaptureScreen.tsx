@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
   X,
   Camera,
@@ -21,6 +21,8 @@ interface CaptureScreenProps {
   open: boolean;
   retakeOf?: string;
   targetLabel?: string;
+  demoScene?: string;
+  ref?: React.Ref<{ shutter: (allowNative?: boolean) => boolean }>;
   onClose: () => void;
   onShot: (payload: CaptureShotPayload) => void;
 }
@@ -45,6 +47,8 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
   open,
   retakeOf,
   targetLabel,
+  demoScene,
+  ref,
   onClose,
   onShot,
 }) => {
@@ -83,13 +87,16 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
     setHintPulse(false);
     copilotApi
       .demoPhotos()
-      .then(setPhotos)
+      .then((samples) => {
+        setPhotos(samples);
+        if (demoScene) setSelectedScene(samples.find((sample) => sample.file === demoScene) ?? null);
+      })
       .catch(() => setPhotos([]));
-  }, [open]);
+  }, [open, demoScene]);
 
   // Attach hardware camera stream when available; clean up immediately on close
   useEffect(() => {
-    if (!open) return;
+    if (!open || demoScene) return;
     let cancelled = false;
     let activeStream: MediaStream | null = null;
 
@@ -115,9 +122,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
       setLiveCamera(false);
       activeStream?.getTracks().forEach((t) => t.stop());
     };
-  }, [open]);
-
-  if (!open) return null;
+  }, [open, demoScene]);
 
   const shown = photos.filter((p) => matchesGroup(p.category, group));
   const useNativeCamera = !window.isSecureContext && matchMedia("(pointer: coarse)").matches;
@@ -165,7 +170,18 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
     rec.start();
   };
 
-  const handleShutter = () => {
+  const takingPhoto = useRef(false);
+  useEffect(() => { if (!open) takingPhoto.current = false; }, [open]);
+
+  const handleShutter = (allowNative = true) => {
+    if (!open || takingPhoto.current) return false;
+    const sample = demoScene ? selectedScene?.file === demoScene && selectedScene : selectedScene;
+    if (sample) {
+      takingPhoto.current = true;
+      onShot({ demo: [sample.file], voice_note: note.trim() || undefined, replaces: retakeOf });
+      setNote("");
+      return true;
+    }
     if (liveCamera && videoRef.current && videoRef.current.videoWidth > 0) {
       const v = videoRef.current;
       const canvas = document.createElement("canvas");
@@ -173,10 +189,11 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
       canvas.height = v.videoHeight;
       const ctx = canvas.getContext("2d");
       if (ctx) {
+        takingPhoto.current = true;
         ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(
           (blob) => {
-            if (!blob) return;
+            if (!blob) { takingPhoto.current = false; return; }
             const file = new File([blob], `camera_${Date.now()}.jpg`, { type: "image/jpeg" });
             onShot({
               files: [file],
@@ -188,28 +205,22 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
           "image/jpeg",
           0.92
         );
-        return;
+        return true;
       }
     }
 
-    if (selectedScene) {
-      onShot({
-        demo: [selectedScene.file],
-        voice_note: note.trim() || undefined,
-        replaces: retakeOf,
-      });
-      setNote("");
-      return;
-    }
-
-    if (useNativeCamera) {
+    if (useNativeCamera && allowNative) {
       nativeCameraRef.current?.click();
-      return;
+      return true;
     }
 
     setHintPulse(true);
     setTimeout(() => setHintPulse(false), 1200);
+    return false;
   };
+
+  useImperativeHandle(ref, () => ({ shutter: handleShutter }));
+  if (!open) return null;
 
   return (
     <dialog
@@ -376,7 +387,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
               {/* Tactile Phone Shutter Button */}
               <button
                 type="button"
-                onClick={handleShutter}
+                onClick={() => handleShutter()}
                 aria-label="Take picture"
                 className="group flex size-14 cursor-pointer items-center justify-center rounded-full border border-action bg-white p-1 transition active:scale-95 sm:size-16 [@media(max-height:520px)]:size-12"
               >

@@ -1773,15 +1773,22 @@ def _apply_review(p: Project, req: Review) -> None:
         iid, text = req.note_item_id, (req.note_text or "").strip()
         if iid not in p.by_id or not text:
             raise HTTPException(400, "note_item_id and note_text needed")
+        flag = None
+        if req.flag_key:
+            flag = next((f for f in p.flags if flag_key(f) == req.flag_key), None)
+            if not flag or not flag.append_note or (flag.append_note.item_id, flag.append_note.text.strip()) != (iid, text):
+                raise HTTPException(409, "This alert or its suggested note changed. Review it again before saving.")
         cur = p.items.get(iid) or ItemResult(item_id=iid)
         old = cur.value if isinstance(cur.value, str) else ""
         value = old if text in old else (f"{old}\n{text}".strip())
+        evidence = cur.evidence + [e for e in flag.evidence if e not in cur.evidence] if flag else cur.evidence
         p.overrides[iid] = p.items[iid] = cur.model_copy(update={
             "value": value, "status": "filled", "confidence": 1.0,
-            "review_state": "confirmed_by_user", "source_agent": "user",
+            "review_state": "confirmed_by_user", "source_agent": "user", "evidence": evidence,
         })
         if req.flag_key:
             p.acknowledged.add(req.flag_key)
+            p.follow_ups.discard(req.flag_key)
 
 
 @app.post("/api/projects/{pid}/items/review")

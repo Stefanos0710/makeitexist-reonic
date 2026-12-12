@@ -7,7 +7,7 @@ import { VoiceConversation } from "@elevenlabs/client";
 import { valueText, type ProjectState } from "../../api/copilotApi";
 import { roofFieldNames } from "../../visitWorkflow";
 import { germanLabel, germanValue } from "./guideGerman";
-import type { GuideStep } from "./visitGuide";
+import { nextGuideSection, understandReply, type GuideAction, type GuideStep } from "./visitGuide";
 
 interface Slot {
   item_id: string;
@@ -24,10 +24,16 @@ interface Props {
   step: GuideStep;
   liveAvailable: boolean;
   canOpenCamera: boolean;
+  cameraOpen: boolean;
+  autoRetake: boolean;
+  addressFeedback?: { message: string; suggestion?: string } | null;
   busy: boolean;
   onClose: () => void;
-  onCamera: () => void;
-  onCommand: (text: string) => Promise<boolean>;
+  onCamera: () => boolean;
+  onCommand: (text: string, approved?: boolean) => Promise<boolean>;
+  onPropose: (text: string) => string | null;
+  onNavigate: (text: string) => Promise<boolean>;
+  onAction: (request: GuideAction) => Promise<boolean>;
   /** Simulation only: upload a sample photo as if the user took it (retakeOf = the photo it replaces). */
   onDemoPhoto?: (file: string, retakeOf?: string, target?: { itemId: string; partId: string }) => Promise<ProjectState | null>;
   /** Save a voice note (audio) or a typed note; the voice pipeline fills the checklist from it. */
@@ -50,7 +56,7 @@ interface Recognition {
 
 type RecognitionFactory = new () => Recognition;
 
-export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamera, busy, onClose, onCamera, onCommand, onDemoPhoto, onNote }: Props) {
+export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamera, cameraOpen, autoRetake, addressFeedback, busy, onClose, onCamera, onCommand, onPropose, onNavigate, onAction, onDemoPhoto, onNote }: Props) {
   const [paused, setPaused] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [live, setLive] = useState(false);
@@ -67,6 +73,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   const [note, setNote] = useState("");
   const [noteBusy, setNoteBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [savedNote, setSavedNote] = useState("");
   const [slow, setSlow] = useState(false);
   const [lang, setLang] = useState<"en" | "de">(navigator.language?.toLowerCase().startsWith("de") ? "de" : "en");
   const langRef = useRef(lang);
@@ -75,7 +82,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   const slot = hint?.item_id === rawStep.items?.[0]?.id ? hint : undefined;
   const step = !de ? rawStep : { ...rawStep,
     title: rawStep.kind === "photo" ? (rawStep.retakeOf ? "Foto erneut aufnehmen: " : "") + (slot?.label ?? "Fotoaufgabe")
-      : ({ question: germanLabel(rawStep.items?.[0]?.title ?? rawStep.title), review: "Ergebnisse prüfen", alert: "Hinweis prüfen", complete: "Besuch fortsetzen", address: "Adresse" }[rawStep.kind]),
+      : ({ welcome: "Bereit, wenn Sie es sind", question: germanLabel(rawStep.items?.[0]?.title ?? rawStep.title), review: "Ergebnisse prüfen", alert: "Hinweis prüfen", complete: "Besuch fortsetzen", address: "Adresse" }[rawStep.kind]),
     prompt: rawStep.kind === "photo" ? (rawStep.retakeOf
       ? `${slot?.issues_text?.join(", ") || "Das Foto ist nicht ausreichend erkennbar"}. Bitte erneut aufnehmen. ${slot?.how ?? "Halten Sie das Handy ruhig und achten Sie auf gute Beleuchtung."}`
       : `Bitte ein klares Foto aufnehmen. ${slot?.how ?? ""}`)
@@ -88,7 +95,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   const T = de ? {
     connecting: "Stimme verbindet…", paused: "Mikro pausiert", speaking: "Spricht…", listening: "Hört zu…", connected: "Stimme verbunden",
     disconnected: "Stimme getrennt", noLive: "Live-Stimme ist in dieser Vorschau nicht eingerichtet.",
-    kinds: { address: "Adresse", question: "Frage", photo: "Foto", review: "Ergebnisse prüfen", alert: "Hinweis", complete: "Weiter" }, pausedKind: "Pausiert",
+    kinds: { welcome: "Anleitung", address: "Adresse", question: "Frage", photo: "Foto", review: "Ergebnisse prüfen", alert: "Hinweis", complete: "Weiter" }, pausedKind: "Pausiert",
     guidancePaused: "Anleitung pausiert", why: "Warum · ", retake: " · neu aufnehmen", openCamera: "Kamera öffnen", retakePhoto: "Neu aufnehmen",
     confirm: "Antworten bestätigen", followUp: "Später klären", cont: "Weiter", simulate: "Besuch simulieren", stop: "Demo stoppen",
     reply: "Antwort oder Korrektur tippen", send: "Senden", reconnect: "Stimme neu verbinden",
@@ -107,7 +114,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   } : {
     connecting: "Connecting voice…", paused: "Mic paused", speaking: "Speaking…", listening: "Listening…", connected: "Voice connected",
     disconnected: "Voice disconnected", noLive: "Live voice isn’t configured in this preview.",
-    kinds: { address: "Address", question: "Question", photo: "Photo", review: "Check the findings", alert: "Alert", complete: "Next" }, pausedKind: "Paused",
+    kinds: { welcome: "Guide", address: "Address", question: "Question", photo: "Photo", review: "Check the findings", alert: "Alert", complete: "Next" }, pausedKind: "Paused",
     guidancePaused: "Guidance paused", why: "Why · ", retake: " · retake", openCamera: "Open camera", retakePhoto: "Retake photo",
     confirm: "Confirm shown answers", followUp: "Follow up later", cont: "Continue", simulate: "Simulate a visit", stop: "Stop the demo",
     reply: "Type a reply or correction", send: "Send", reconnect: "Reconnect voice",
@@ -142,8 +149,22 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   const inFlight = useRef(false);
   const requested = useRef(new Set<string>());
   const listenedStep = useRef<string | null>(null);
-  const state = useRef({ step, canOpenCamera, onCamera, onCommand, paused, busy });
-  state.current = { step, canOpenCamera, onCamera, onCommand, paused, busy };
+  const announced = useRef<string | null>(null);
+  const humanTurn = useRef(false);
+  const activeUtterance = useRef<{ text: string; at: number; step: string; section?: string; revision: number; consumed: boolean } | null>(null);
+  const interactiveNavigationAt = useRef(-Infinity);
+  const [proposal, setProposal] = useState<{ command: string; summary: string; revision: number; step: string; section?: string } | null>(null);
+  const pending = useRef(proposal);
+  const state = useRef({ project, step, canOpenCamera, cameraOpen, autoRetake, addressFeedback, onCamera, onCommand, onPropose, onNavigate, onAction, paused, busy });
+  state.current = { project, step, canOpenCamera, cameraOpen, autoRetake, addressFeedback, onCamera, onCommand, onPropose, onNavigate, onAction, paused, busy };
+
+  const welcome = step.kind === "welcome";
+  const startLabel = step.section ? (de ? "Abschnitt starten" : "Start this section") : (de ? "Besuch starten" : "Start the visit");
+  const instruction = welcome && de ? (step.section
+    ? "Sagen Sie „Abschnitt starten“, um Schritt für Schritt weiterzugehen, oder sagen Sie mir, was Sie brauchen."
+    : "Sagen Sie „Besuch starten“, um Schritt für Schritt weiterzugehen, oder nennen Sie einen Abschnitt.") : step.prompt;
+  const greeting = de ? `Hallo, hier ist Lena. ${step.section ? "Wir sind im aktuellen Abschnitt." : "Wir sind in der Besuchsübersicht."} Sagen Sie „${startLabel}“, oder sagen Sie mir, was Sie brauchen.`
+    : `Hi, I'm Lena. ${step.section ? "We can go through this section" : "We can go through this visit"} one step at a time. Tell me when you’re ready, or where you’d like to start.`;
 
   const values = [
     ...(step.items ?? []).filter(() => step.kind === "review").map((item) => ({ key: item.id, label: de ? germanLabel(item.title) : item.title, value: de ? germanValue(valueText(item)) : valueText(item) })),
@@ -152,7 +173,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
     })),
   ];
   const prompt = [
-    step.prompt,
+    instruction,
     step.kind === "photo" && !step.retakeOf && !de && hint?.item_id === step.items?.[0]?.id ? hint?.how : undefined,
     ...values.map(({ label, value }) => `${label}: ${value}`),
   ].filter(Boolean).join(" ");
@@ -201,19 +222,41 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   }, [busy]);
 
   useEffect(() => {
-    const locked = paused || !canOpenCamera || busy || simulating;
+    const locked = paused || busy || simulating;
     blocked.current = locked;
     connection.current?.setMicMuted(locked);
     if (locked) recognition.current?.abort();
-  }, [paused, canOpenCamera, busy, live, simulating]);
+  }, [paused, busy, live, simulating]);
 
   useEffect(() => {
-    if (!live || paused || busy || !canOpenCamera) return;
+    if (!live || welcome || paused || busy || !canOpenCamera) return;
+    const announcement = `${step.section}:${step.key}:${autoRetake}`;
+    if (announced.current === announcement) return;
+    announced.current = announcement;
+    const address = project.metadata.address;
+    const context = appMessage(`Current visit step: ${step.title}. ${prompt}${address ? ` The property address is already saved as ${address}.` : ""}`);
+    const answeringNavigation = performance.now() - interactiveNavigationAt.current < 4000;
+    interactiveNavigationAt.current = -Infinity;
+    if (answeringNavigation || (step.kind === "complete" && !step.section)) {
+      connection.current?.sendContextualUpdate(context);
+      return;
+    }
     listenedStep.current = null;
-    connection.current?.sendUserMessage(appMessage(`Current visit step: ${step.title}. ${prompt} Use only this step. `
-      + (step.kind === "photo" ? "After the instruction, use open_camera; the app routes the photo." :
-        "Help the salesperson respond to this step. Wait for the app to report the result before continuing.")));
-  }, [live, paused, busy, canOpenCamera, step.key, lang, hint]); // One prompt per review, not per render.
+    connection.current?.sendUserMessage(`${context} Introduce only the new step. If you have already asked this question, wait for the person rather than repeating it. `
+      + (step.kind === "photo" ? (autoRetake
+        ? "Explain why the photo was rejected, then call open_camera for the retake."
+        : "Explain the photo step and wait for the person to ask to open the camera. Use perform_visit_action when they ask.") :
+        step.kind === "alert" ? "Say what the alert means and ask once what to do with it. An explicit reply can be applied with perform_visit_action." :
+          "Ask only about the unfinished step. A value already recorded needs no repeat confirmation."));
+  }, [live, welcome, paused, busy, canOpenCamera, step.key, autoRetake, lang]);
+
+  useEffect(() => {
+    if (!live || paused || busy || !addressFeedback) return;
+    const suggestion = addressFeedback.suggestion;
+    connection.current?.sendUserMessage(`[app] The address lookup did not save an address. ${addressFeedback.message} `
+      + (suggestion ? `Maps suggested ${suggestion}. Read it and ask whether to use the suggested address.`
+        : "Explain the specific lookup result. Ask only for any detail needed to try again."));
+  }, [live, paused, busy, addressFeedback]);
 
   useEffect(() => {
     if (!voice || !canSpeak || paused || live || busy || !canOpenCamera) return;
@@ -223,20 +266,20 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
       setNotice(langRef.current === "de" ? "Keine lokale Stimme verfügbar. Sie können den Hinweis lesen und hier antworten." : "No local speaking voice is available. You can read the prompt and reply here.");
       return;
     }
-    const sentence = new SpeechSynthesisUtterance(prompt);
+    const sentence = new SpeechSynthesisUtterance(welcome ? greeting : prompt);
     sentence.voice = localVoice;
     sentence.onend = () => {
       if (!active.current || blocked.current) return;
-      if (step.kind === "photo" && !requested.current.has(step.key)) {
-        requested.current.add(step.key);
-        state.current.onCamera();
-      } else if (step.kind === "address" || step.kind === "question" || step.kind === "review") {
-        listen(false);
-      }
+      if (state.current.autoRetake && !requested.current.has(step.key) && state.current.onCamera()) requested.current.add(step.key);
+      else listen(false);
     };
     synthesis.speak(sentence);
     return () => { sentence.onend = null; synthesis.cancel(); };
-  }, [voice, canSpeak, paused, live, busy, canOpenCamera, step.key]);
+  }, [voice, canSpeak, paused, live, busy, canOpenCamera, step.key, autoRetake, lang]);
+
+  useEffect(() => {
+    if (cameraOpen && voice && !live && !paused) listen(false);
+  }, [cameraOpen, voice, live, paused]);
 
   // Demo photos per task — only our own generated test photos that live in the repo (eval/synthetic/photos), so the
   // demo works on every laptop. Bad photos first for some tasks to show the retake coaching.
@@ -341,6 +384,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
 
   async function startSimulation() {
     if (!onDemoPhoto) return;
+    if (state.current.step.kind === "welcome") await state.current.onCommand("Start guidance");
     // instant photo checks for the demo's test photos (no 20-30 s live analysis); switched back when it ends
     try { await fetch(`/api/projects/${project.id}/guide/demo-mode`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fast: true }) }); } catch { /* falls back to live checks */ }
     sim.current = { ...sim.current, on: true, used: new Set(), bad: new Set(), steps: 0, shots: 0 };
@@ -405,7 +449,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
       return;
     }
     if (current.kind === "review") { await customerSays(T.uYes); await send("Confirm all"); return; }
-    if (current.kind === "alert") { await customerSays(T.uAlert); await send("Follow up later"); return; }
+    if (current.kind === "alert") { await customerSays(T.uAlert); await send(current.flag?.append_note ? "Save the note" : "Acknowledge the alert"); return; }
     if (current.kind === "question") {
       const answer = simAnswer(current);
       if (answer) {
@@ -425,19 +469,88 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
     await send("Follow up later");
   }
 
-  async function send(text: string) {
+  async function send(text: string, source: "local" | "typed" | "live" = "local") {
     if (!text.trim() || state.current.paused || state.current.busy || inFlight.current) return;
     inFlight.current = true;
     setReply("");
     setNotice("");
+    setSavedNote("");
+    const activeStep = state.current.step;
+    const decision = text.trim().toLowerCase().replace(/[.!?]+$/, "");
+    if (/^(?:apply (?:the )?change|änderung anwenden)$/.test(decision)) {
+      try { await applyProposal(); } finally { inFlight.current = false; }
+      return;
+    }
+    if (/^(?:cancel (?:the )?change|änderung abbrechen)$/.test(decision)) {
+      clearProposal();
+      connection.current?.sendUserMessage("[app] The pending change was cancelled. Acknowledge it briefly.");
+      inFlight.current = false;
+      return;
+    }
+    const reply = understandReply(text, activeStep);
+    if (source === "live" && (reply.kind === "start" || reply.kind === "next" || reply.kind === "navigate")) {
+      interactiveNavigationAt.current = performance.now();
+    }
     try {
+      if (reply.kind === "submit") {
+        const summary = propose(text);
+        if (summary) connection.current?.sendUserMessage(`[app] Proposed action: ${summary}. Ask the salesperson to say Apply change or Cancel change.`);
+        return;
+      }
       if (!await state.current.onCommand(text.trim())) {
-        setNotice(langRef.current === "de" ? "Die Antwort konnte nicht zugeordnet werden. Nutzen Sie die Schaltflächen oder nennen Sie das Feld und den Wert." : "I couldn’t match that to this step. Use the controls here or say the field name and the value.");
+        if (source === "typed" && connection.current) {
+          humanTurn.current = true;
+          connection.current.sendUserMessage(text.trim());
+        }
+        else if (source !== "live") setNotice(langRef.current === "de" ? "Die Antwort konnte nicht zugeordnet werden. Nutzen Sie die Schaltflächen oder nennen Sie das Feld und den Wert." : "I couldn’t match that to this step. Use the controls here or say the field name and the value.");
+      } else {
+        clearProposal();
+        if (reply.kind !== "save_alert_note" || !activeStep.flag?.append_note) return;
+        const label = activeStep.flag.append_note.item_title;
+        const receipt = de ? `Notiz gespeichert: ${label}.` : `Saved the warning in ${label}.`;
+        setSavedNote(receipt);
+        connection.current?.sendContextualUpdate(`[app] ${receipt} The alert is acknowledged. Other findings still require their own review.`);
       }
     } finally {
       inFlight.current = false;
     }
   }
+
+  function clearProposal() {
+    pending.current = null;
+    setProposal(null);
+  }
+
+  function propose(command: string) {
+    const context = state.current;
+    if (context.paused || context.busy || context.cameraOpen || sim.current.on) return null;
+    const summary = context.onPropose(command);
+    if (!summary) return null;
+    const change = { command, summary, revision: context.project.revision, step: context.step.key, section: context.step.section };
+    pending.current = change;
+    setProposal(change);
+    return summary;
+  }
+
+  async function applyProposal() {
+    const change = pending.current;
+    clearProposal();
+    const context = state.current;
+    if (!change || change.revision !== context.project.revision || change.step !== context.step.key || change.section !== context.step.section) {
+      setNotice("The visit changed. Ask Lena to propose the action again.");
+      return;
+    }
+    if (await context.onCommand(change.command, true)) {
+      setSavedNote(de ? "Änderung übernommen." : "Change applied.");
+      connection.current?.sendUserMessage(`[app] Applied: ${change.summary}. Confirm that the action is complete. Do not ask for approval again.`);
+    } else setNotice("The app could not apply that change. Check the current values and try again.");
+  }
+
+  useEffect(() => {
+    if (pending.current && (pending.current.revision !== project.revision || pending.current.step !== step.key || pending.current.section !== step.section)) {
+      clearProposal();
+    }
+  }, [project.revision, step.key, step.section]);
 
   function listen(explicit: boolean) {
     if (recognition.current || blocked.current) return;
@@ -450,10 +563,14 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
     const engine = new Engine();
     if (!("processLocally" in engine) && !explicit) return;
     if ("processLocally" in engine) engine.processLocally = true;
-    engine.lang = de ? "de-DE" : "en-US";
+    engine.lang = langRef.current === "de" ? "de-DE" : "en-US";
     const requestedStep = state.current.step.key;
     engine.onresult = (event) => {
-      if (!blocked.current && requestedStep === state.current.step.key) void send(event.results[0]?.[0]?.transcript ?? "");
+      const transcript = event.results[0]?.[0]?.transcript ?? "";
+      if (!blocked.current && requestedStep === state.current.step.key && transcript.trim()) {
+        say("you", transcript);
+        void send(transcript);
+      }
     };
     engine.onerror = () => { if (explicit) setNotice(langRef.current === "de" ? "Keine Antwort gehört. Bitte erneut versuchen, tippen oder die Schaltflächen nutzen." : "Couldn’t hear a reply. Try again, type, or use the controls."); };
     engine.onend = () => { recognition.current = null; if (active.current) setListening(false); };
@@ -489,6 +606,9 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   async function connect() {
     if (connectingRef.current || connection.current || !liveAvailable) return;
     connectingRef.current = true;
+    announced.current = null;
+    humanTurn.current = false;
+    activeUtterance.current = null;
     setConnecting(true);
     setNotice("");
     setVoice(false);
@@ -503,22 +623,77 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
       const result = await VoiceConversation.startSession({
         agentId: config.agent_id,
         connectionType: "websocket",
-        ...(langRef.current === "de" ? { overrides: { agent: { language: "de" } } } : {}),
+        overrides: { agent: { ...(langRef.current === "de" ? { language: "de" } : {}), firstMessage: greeting } },
         dynamicVariables: {
           ...config.variables,
           route: current.section ?? config.variables.route,
-          photo_tasks: appMessage(current.kind === "photo" ? `[${current.items?.[0]?.id ?? ""}] ${current.title}. ${current.prompt}` : "Use the current in-app step."),
+          photo_tasks: "Wait for the salesperson to start or name a section. The app will provide one step at a time.",
         },
         clientTools: {
-          get_progress: () => appMessage(`${state.current.step.title}. ${state.current.step.prompt}`),
+          get_progress: () => {
+            const { step: currentStep, project: currentProject, addressFeedback: lookup } = state.current;
+            return JSON.stringify({ section: currentStep.section, step: currentStep.title, instruction: currentStep.prompt,
+              started: currentStep.kind !== "welcome", recommended_section: nextGuideSection(currentProject)?.title ?? null,
+              saved_property_address: currentProject.metadata.address || null,
+              app_busy: state.current.busy, address_lookup_issue: lookup?.message ?? null, suggested_address: lookup?.suggestion ?? null,
+              sections: currentProject.sections, fields: currentProject.checklist.items.filter((item) => item.type !== "Image" && item.section === currentStep.section)
+                .map(({ title, options, status }) => ({ title, options, status })),
+              photos: currentProject.photos.map((file, index) => ({ number: index + 1, file })),
+              camera_open: state.current.cameraOpen,
+            });
+          },
+          navigate_visit: async ({ command }: { command?: string }) => {
+            if (!command || blocked.current || !humanTurn.current) return "Wait for the salesperson to tell you what they want to do.";
+            const turn = activeUtterance.current;
+            if (turn?.consumed) return "The app already handled this turn. Read get_progress before continuing.";
+            interactiveNavigationAt.current = performance.now();
+            if (await state.current.onNavigate(command)) {
+              if (turn) turn.consumed = true;
+              return "The app accepted the request. Continue with the new app step when available.";
+            }
+            interactiveNavigationAt.current = -Infinity;
+            return "That view isn't available in this visit.";
+          },
+          propose_visit_action: ({ command }: { command?: string }) => {
+            const turn = activeUtterance.current;
+            if (state.current.step.kind === "alert" && !/\b(?:set|edit|change|correct|update|record)\b/i.test(turn?.text ?? "")) {
+              return "This is an alert. Use perform_visit_action to acknowledge it when explicitly asked. No checklist answer was requested.";
+            }
+            if (turn?.consumed) return "The app already handled this turn. Read get_progress before continuing.";
+            const summary = command && humanTurn.current && propose(command);
+            return summary
+              ? `Proposed, not applied: ${summary}. Read this exact action and ask the salesperson to say Apply change or Cancel change.`
+              : "The app could not match the action to the current visit. Ask for the field name or an available value.";
+          },
+          perform_visit_action: async (request: GuideAction) => {
+            const turn = activeUtterance.current;
+            const context = state.current;
+            if (!turn || turn.consumed || blocked.current || performance.now() - turn.at > 30000) {
+              return "There is no fresh, unused salesperson request. Wait for them to speak.";
+            }
+            if (turn.step !== context.step.key || turn.section !== context.step.section || turn.revision !== context.project.revision) {
+              return "The active step changed after that request. Read get_progress; do not apply the request to the new step.";
+            }
+            turn.consumed = true;
+            if (["start_guidance", "next_section", "open_section"].includes(request.action)) interactiveNavigationAt.current = performance.now();
+            if (await context.onAction(request)) {
+              return request.action === "acknowledge_alert"
+                ? "The active alert was acknowledged. No checklist answer was changed."
+                : "The app applied the requested action. Read the updated progress if needed.";
+            }
+            interactiveNavigationAt.current = -Infinity;
+            return "No change was applied. Read the current step and any app feedback before answering.";
+          },
           open_camera: () => {
             const context = state.current;
             if (sim.current.on) return "This is a demo: the app takes the photo now. Wait for the result.";
-            if (context.paused || context.busy || !context.canOpenCamera || context.step.kind !== "photo") return "The camera is not needed for this step.";
-            if (requested.current.has(context.step.key)) return "The camera was already requested. Wait for the salesperson to take or retake the photo.";
-            requested.current.add(context.step.key);
-            context.onCamera();
-            return "The general camera is open. Wait for the new app step.";
+            if (context.cameraOpen) return "The camera is open. The salesperson can say Take the photo or press the shutter.";
+            if (context.paused || context.busy || !context.canOpenCamera || !context.autoRetake) {
+              return "Use perform_visit_action with open_camera when the salesperson asks to open it. This tool is for an authorized retake.";
+            }
+            return context.onCamera()
+              ? "The camera is open. The salesperson can say Take the photo or press the shutter. Wait for the analysis."
+              : "The camera could not be opened yet.";
           },
         },
         onDisconnect: () => {
@@ -540,8 +715,19 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
         onMessage: ({ message, source }) => {
           const empty = !message.replace(/[.\s…]/g, "");   // silent mic turns come through as "..."
           if (active.current && !message.startsWith("[app]") && !empty && !(sim.current.on && source !== "ai")) say(source === "ai" ? "lena" : "you", message);
-          if (source === "user" && !message.startsWith("[app]") && !blocked.current
-            && listenedStep.current === state.current.step.key) void send(message);
+          if (source === "user" && !message.startsWith("[app]") && !empty && !blocked.current) {
+            humanTurn.current = true;
+            const { step: currentStep, project: currentProject } = state.current;
+            activeUtterance.current = { text: message, at: performance.now(), step: currentStep.key,
+              section: currentStep.section, revision: currentProject.revision, consumed: false };
+            const reply = understandReply(message, currentStep);
+            const providerAction = ["start", "next", "navigate", "camera", "shutter", "close_camera", "acknowledge_alert",
+              "save_alert_note", "confirm", "defer", "accept_address_suggestion"].includes(reply.kind)
+              || (reply.kind === "address" && currentStep.kind === "address")
+              || (reply.kind === "edits" && currentStep.kind === "question");
+            if (providerAction) return;
+            if (listenedStep.current === currentStep.key) void send(message, "live");
+          }
         },
       });
       if (!active.current) void result.endSession();
@@ -558,10 +744,10 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   }
 
   const voiceStatus = connecting ? T.connecting
-    : live ? paused || busy || !canOpenCamera ? T.paused : speaking ? T.speaking : listening ? T.listening : T.connected
+    : live ? paused || busy ? T.paused : speaking ? T.speaking : listening ? T.listening : T.connected
     : liveAvailable ? T.disconnected : T.noLive;
 
-  const tone = connecting ? "connecting" : !live ? "off" : paused || busy || !canOpenCamera ? "paused"
+  const tone = connecting ? "connecting" : !live ? "off" : paused || busy ? "paused"
     : speaking ? "speaking" : listening ? "listening" : "connected";
   const dot = { connecting: "bg-sky-400 animate-pulse", off: "bg-ink/30", paused: "bg-amber-400", speaking: "bg-[#7c6cff] animate-pulse",
     listening: "bg-emerald-500 animate-pulse", connected: "bg-sky-400" }[tone];
@@ -595,7 +781,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
           <button type="button" className={iconBtn} aria-label="End Lena guidance" title={de ? "Beenden" : "End"} onClick={onClose}><X size={17} /></button>
         </header>
 
-        {overview && overview.progress.photos_total > 0 && (
+        {!welcome && overview && overview.progress.photos_total > 0 && (
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-[11px] font-medium text-subtle">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/5">
@@ -623,8 +809,8 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
             {step.kind === "photo" ? <Camera size={13} /> : step.kind === "alert" ? <Warning size={13} /> : <ChatCircleDots size={13} />}
             {kindLabel}{step.retakeOf ? T.retake : ""}
           </p>
-          <h3 className="text-xl leading-tight font-semibold tracking-tight">{paused ? T.guidancePaused : (de && step.kind === "photo" && hint?.item_id === step.items?.[0]?.id && hint?.label ? hint.label : step.title)}</h3>
-          {!paused && <p className="text-sm leading-relaxed text-ink/70">{step.prompt}{!de && hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
+          <h3 className="text-xl leading-tight font-semibold tracking-tight">{paused ? T.guidancePaused : (de && welcome ? "Bereit, wenn Sie es sind" : de && step.kind === "photo" && hint?.item_id === step.items?.[0]?.id && hint?.label ? hint.label : step.title)}</h3>
+          {!paused && <p className="text-sm leading-relaxed text-ink/70">{instruction}{!de && hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
           {!paused && step.kind === "photo" && !step.retakeOf && hint?.item_id === step.items?.[0]?.id && hint?.why && (
             <p className="text-xs leading-relaxed text-subtle"><span className="font-semibold text-[#6d5dfc]">{T.why}</span>{hint.why}</p>
           )}
@@ -660,6 +846,14 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
             {T.demoDone}
           </p>
         )}
+        {savedNote && <p role="status" className="rounded-2xl bg-green-soft px-3 py-2 text-xs font-medium text-green-deep">{savedNote}</p>}
+        {proposal && <div className="space-y-2 rounded-2xl bg-white/85 p-3 text-xs ring-1 ring-ink/5">
+          <p role="status" className="font-medium">{proposal.summary}</p>
+          <div className="flex gap-2">
+            <button type="button" className={`${pillBtn} bg-ink text-white`} disabled={busy} onClick={() => void send("Apply change")}>{de ? "Änderung anwenden" : "Apply change"}</button>
+            <button type="button" className={`${pillBtn} bg-well text-ink`} onClick={clearProposal}>{de ? "Abbrechen" : "Cancel"}</button>
+          </div>
+        </div>}
 
         {busy && !paused && (
           <p role="status" className={`flex items-start gap-2 rounded-2xl px-3 py-2.5 text-xs leading-snug ring-1 ${slow ? "bg-amber-soft text-amber ring-amber-line" : "bg-white/75 text-ink/70 ring-ink/5"}`}>
@@ -671,9 +865,14 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
         {!paused && (
           <>
             <div className="flex flex-wrap gap-2">
+              {welcome && <button type="button" className={`${pillBtn} flex-1 bg-ink text-white hover:bg-ink/85`} disabled={busy}
+                onClick={() => void send("Start guidance")}>{startLabel}<ArrowRight size={16} /></button>}
               {step.kind === "photo" && <button type="button" className={`${pillBtn} flex-1 bg-ink text-white hover:bg-ink/85`} disabled={!canOpenCamera || busy} onClick={onCamera}><Camera size={17} weight="bold" />{step.retakeOf ? T.retakePhoto : T.openCamera}</button>}
               {step.kind === "review" && <button type="button" className={`${pillBtn} flex-1 bg-ink text-white hover:bg-ink/85`} disabled={busy} onClick={() => void send("Confirm all")}><Check size={17} weight="bold" />{T.confirm}</button>}
-              {step.section && <button type="button" className={`${pillBtn} bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`} disabled={busy}
+              {step.kind === "alert" && <button type="button" className={`${pillBtn} flex-1 bg-ink text-white hover:bg-ink/85`} disabled={busy}
+                onClick={() => void send(step.flag?.append_note ? "Save the note" : "Acknowledge the alert")}><Check size={17} weight="bold" />
+                {step.flag?.append_note ? (de ? "Notiz speichern" : "Save note") : (de ? "Hinweis bestätigen" : "Acknowledge alert")}</button>}
+              {!welcome && step.section && <button type="button" className={`${pillBtn} bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`} disabled={busy}
                 onClick={() => void send(step.kind === "complete" ? "Next" : "Follow up later")}>{step.kind === "complete" ? <>{T.cont} <ArrowRight size={16} /></> : T.followUp}</button>}
             </div>
             {onDemoPhoto && step.kind === "photo" && !simulating && (
@@ -683,7 +882,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
                 <button type="button" className={`${pillBtn} !min-h-8 !px-3 !text-xs bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50`} disabled={busy} onClick={() => void demoPhoto("good")}>{T.demoGood}</button>
               </div>
             )}
-            {onNote && !simulating && (
+            {!welcome && onNote && !simulating && (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <VoiceNoteButton lang={lang} busy={noteBusy || busy} onRecorded={(audio) => void saveNote({ audio })} onError={(message) => setNotice(message)} />
@@ -699,11 +898,11 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
                 )}
               </div>
             )}
-            {onDemoPhoto && (simulating
+            {!welcome && onDemoPhoto && (simulating
               ? <button type="button" className={`${pillBtn} w-full bg-white text-ink ring-1 ring-ink/10 hover:bg-white/70`} onClick={() => stopSimulation()}><Stop size={16} weight="fill" />{T.stop}</button>
               : <button type="button" className={`${pillBtn} w-full bg-gradient-to-r from-[#7c6cff] to-[#38bdf8] text-white shadow-sm hover:opacity-90`} disabled={busy} onClick={() => void startSimulation()}><PlayCircle size={17} weight="fill" />{T.simulate}</button>)}
             {typing && (
-              <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); say("you", reply); void send(reply); }}>
+              <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); say("you", reply); void send(reply, "typed"); }}>
                 <input aria-label="Reply to Lena" placeholder={T.reply} value={reply} autoFocus
                   onChange={(event) => setReply(event.target.value)} className="min-h-10 min-w-0 flex-1 rounded-full bg-white px-4 text-sm text-ink ring-1 ring-ink/10 placeholder:text-ink/40 focus:ring-[#7c6cff] focus:outline-none" />
                 <button type="submit" className={`${pillBtn} bg-ink text-white`} disabled={!reply.trim() || busy}>{T.send}</button>

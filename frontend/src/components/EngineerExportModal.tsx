@@ -14,6 +14,15 @@ interface EngineerExportModalProps {
   onClose: () => void;
 }
 
+export function downloadVisitJson(projectId: string, data: Record<string, unknown>) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `reonic-visit-${projectId}.json`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
   open,
   project,
@@ -39,15 +48,6 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
   const jsonText = exportData ? JSON.stringify(exportData, null, 2) : "";
   const metrics = (exportData?.metrics as { filled?: number; human_verified_pct?: number; ai_estimated_pct?: number } | undefined) ?? {};
   const filledItems = project.checklist.items.filter((i) => i.status === "filled");
-
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([jsonText], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `reonic-visit-${project.id}.json`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
 
   return (
     <ReviewSheet
@@ -78,7 +78,7 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
             {copied ? "Copied JSON" : "Copy JSON"}
           </Button>
           <Button variant="outline" size="sm" disabled={!exportData} leftIcon={<DownloadSimple size={16} weight="regular" />}
-            onClick={download}>Download JSON</Button>
+            onClick={() => exportData && downloadVisitJson(project.id, exportData)}>Download JSON</Button>
         </div>
       }
     >

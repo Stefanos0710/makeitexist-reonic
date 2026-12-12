@@ -134,6 +134,14 @@ photos:
       sorter: {category: meter_cabinet_open, quality_issues: [too_dark]}
       electrical: {quality_issues: [too_dark]}
 
+  - id: syn_cabinet_blurry
+    desc: "old meter cabinet, heavily out of focus"
+    prompt: "Same synthetic cabinet as syn_cabinet_old_metal_no_rcd, with simulated camera defocus."
+    expect:
+      sorter: {category: meter_cabinet_open, quality_issues: [blur]}
+      electrical: {photo_type: meter_cabinet_open, quality_issues: [blur]}
+      flags: {must: ["retake"], must_not: ["heavily outdated"]}
+
   # ---------------- heating / hot water
       flags: {must: ["retake"]}
   - id: syn_hp_indoor_with_tank
