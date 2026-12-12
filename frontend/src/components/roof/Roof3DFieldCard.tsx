@@ -100,7 +100,7 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
         <div className="flex shrink-0 items-center gap-1.5">
           {typeof confidence === "number" && <ConfidenceChip confidence={confidence} />}
           <StatusBadge status={status} compact />
-          {(status === "ai_preliminary" || status === "needs_review") && value && (
+          {status === "ai_preliminary" && value && (
             <Button
               size="sm"
               variant="success"
@@ -111,12 +111,12 @@ export const Roof3DFieldCard: React.FC<Roof3DFieldCardProps> = ({
               Confirm
             </Button>
           )}
-          {onDismiss && status !== "missing" && (
+          {onDismiss && status === "ai_preliminary" && (
             <button
               type="button"
               onClick={onDismiss}
-              title="Dismiss & clear AI result"
-              aria-label={`Dismiss AI result for ${label}`}
+              title="Discard estimate"
+              aria-label={`Discard estimate for ${label}`}
               className="reonic-tactile inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border-2 border-[#C7D4F5] bg-white text-[#586A9C] hover:border-[#DC2626] hover:bg-[#FEE8E8] hover:text-[#DC2626]"
             >
               <X size={14} weight="bold" />

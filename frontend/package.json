@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@elevenlabs/client": "^1.42.0",
     "@phosphor-icons/react": "^2.1.7",
     "@types/three": "^0.187.0",
     "react": "^19.0.0",

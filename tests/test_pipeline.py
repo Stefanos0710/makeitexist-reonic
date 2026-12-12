@@ -40,3 +40,20 @@ def test_review_state_yellow_for_ai_green_for_user_override():
     ai = [r for iid, r in out.items.items() if r.status == "filled" and iid != loc]
     assert ai and all(r.review_state == "ai_estimate" for r in ai)
     assert all(r.review_state is None for r in out.items.values() if r.status == "missing")
+
+
+def test_new_conflicting_evidence_reopens_a_reviewed_answer():
+    from copilot.crosscheck import merge
+    from copilot.schema import Evidence, ItemResult
+
+    ctx = orchestrator.load_case("eval/cases/case_02_old_house_electrical")
+    item = next(i for i in ctx.checklist_items if i.title == "Meter location")
+    reviewed = ItemResult(item_id=item.id, value="Garage", status="filled", confidence=1.0,
+                          source_agent="user", review_state="corrected_by_user",
+                          acknowledged_evidence_refs=["old.jpg"])
+    answer = ItemResult(item_id=item.id, value="Basement", status="filled", confidence=0.9,
+                        source_agent="electrical", evidence=[Evidence(type="photo", file="old.jpg")])
+
+    assert merge([reviewed, answer], [item])[item.id].value == "Garage"
+    newer = answer.model_copy(update={"evidence": [Evidence(type="photo", file="new.jpg")]})
+    assert merge([reviewed, newer], [item])[item.id].status == "conflict"

@@ -46,7 +46,7 @@ def to_results(dossier: dict, known_ids=None) -> list[ItemResult]:
     return out
 
 
-_LAST_DOSSIERS: dict[str, dict] = {}
+_LAST_DOSSIERS: dict[tuple[str, str], dict] = {}
 
 
 @contextmanager
@@ -84,7 +84,8 @@ def _run_async(coro):
 def get_cached_dossier(address: str | None) -> dict | None:
     if not address:
         return None
-    return _LAST_DOSSIERS.get(address.strip())
+    addr = address.strip()
+    return _LAST_DOSSIERS.get((addr, "0")) or _LAST_DOSSIERS.get((addr, "1"))
 
 
 def fetch_dossier_sync(address: str) -> dict:
@@ -92,8 +93,12 @@ def fetch_dossier_sync(address: str) -> dict:
 
     addr = address.strip()
     with _maps_env():
+        mode_key = os.environ.get("MAPS_MOCK", "0")
+        cached = _LAST_DOSSIERS.get((addr, mode_key))
+        if cached is not None:
+            return cached
         dossier = _run_async(build_dossier(addr))
-    _LAST_DOSSIERS[addr] = dossier
+    _LAST_DOSSIERS[(addr, mode_key)] = dossier
     return dossier
 
 

@@ -83,18 +83,20 @@ def fill_direct(ctx: VisitContext, obs: list[ElectricalObservation], facts: dict
             note = None if files else missing_note
             if files and unreadable:
                 status, note = "needs_human", "Photo present but reading / meter number not readable. Retake."
-            out.append(ItemResult(item_id=it.id, value={part: files}, status=status, confidence=0.85 if files else 0.0,
+            out.append(ItemResult(item_id=it.id, value={part: files},
+                                  status=status, confidence=0.85 if status == "filled" else 0.0,
                                   evidence=_photo_ev(files, by_file, tiers), note=note, source_agent="electrical"))
 
     cab = [o.file for o in obs if o.photo_type == "meter_cabinet_open"]
     slot("Photos of the meter cabinet", cab, "No photo of the open meter cabinet.", tiers=[("meter_cabinet",)])
-    m180 = [o for o in obs if o.photo_type == "meter_closeup" and o.obis_code in ("1.8.0", None)]
-    slot("Photo of meter 1.8.0 (readable meter number and reading)", [o.file for o in m180],
-         "No close-up of the meter (1.8.0 reading).", unreadable=bool(m180) and not any(o.meter_reading_kwh for o in m180),
-         tiers=DISPLAY)
-    m280 = [o.file for o in obs if o.photo_type == "meter_closeup" and o.obis_code == "2.8.0"]
-    slot("Photo of meter 2.8.0 (readable meter number and reading)", m280, "No photo of the 2.8.0 (feed-in) register.",
-         tiers=DISPLAY)
+    unusable_names = {o.file for o in blurred}
+    for register in ("1.8.0", "2.8.0"):
+        shots = [o for o in obs if o.photo_type == "meter_closeup"
+                 and (o.obis_code or "1.8.0") == register]
+        readable = [o.file for o in shots if o.file not in unusable_names and o.meter_reading_kwh is not None]
+        slot(f"Photo of meter {register} (readable meter number and reading)",
+             readable or [o.file for o in shots],
+             f"No close-up of the meter ({register} reading).", unreadable=bool(shots) and not readable, tiers=DISPLAY)
     hak = [o.file for o in obs if o.photo_type == "service_connection_box"]
     slot("Photo of the service connection box", hak, "No photo of the service connection box.",
          tiers=[("service_connection_box",), ("closed_cover",)])
@@ -112,7 +114,7 @@ def fill_direct(ctx: VisitContext, obs: list[ElectricalObservation], facts: dict
         for text, issues in checks:
             hit = [o.file for o in elec if set(issues) & set(o.quality_issues)]
             (bad if hit else ok).append((text, hit))
-        if cab and (m180 or hak):
+        if cab and (any(o.photo_type == "meter_closeup" and o.obis_code in ("1.8.0", None) for o in obs) or hak):
             ok.append(("Important areas photographed from different angles", []))
         value = [t for t, _ in ok if t in texts]
         note = "; ".join(f"Fails '{t}': {', '.join(h)}" for t, h in bad) or None
@@ -152,7 +154,8 @@ def retake_flags(ctx: VisitContext, obs: list[ElectricalObservation]) -> list[Fl
         found = [i for i in UNUSABLE if i in o.quality_issues]
         reason = UNUSABLE[found[0]] + (f" ({', '.join(found)})" if len(found) > 1 else "")
         if o.photo_type == "meter_closeup":
-            what, titles = "to read the meter number", ["Meter number", "Photo of meter 1.8.0 (readable meter number and reading)"]
+            register = o.obis_code or "1.8.0"
+            what, titles = "to read the meter number", ["Meter number", f"Photo of meter {register} (readable meter number and reading)"]
             why = ("The grid operator registration needs the exact meter number and reading. Digits are never "
                    "guessed: retake straight on, without flash, so no reflection covers the display.")
         else:

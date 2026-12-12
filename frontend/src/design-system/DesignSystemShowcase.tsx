@@ -103,6 +103,25 @@ export const DesignSystemShowcase: React.FC = () => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [cameraClicks, setCameraClicks] = useState(0);
 
+  const [demoSides, setDemoSides] = useState(["Front"]);
+  const hotWaterRow = (
+    <ChecklistRow
+      icon={<Thermometer size={18} weight="bold" />}
+      label="Hot Water System"
+      value={hotWaterValue}
+      status={hotWaterStatus}
+      evidenceSummary="The transcript mentions a small electric heater. The basement photo shows a 300 L tank."
+      conflictChoices={[
+        { sourceLabel: "Transcript", sourceType: "transcript", value: "Small flow heater" },
+        { sourceLabel: "Photo AI", sourceType: "photo", value: "300L Storage Tank" },
+      ]}
+      onResolveConflict={(chosen) => {
+        setHotWaterValue(chosen);
+        setHotWaterStatus("human_confirmed");
+      }}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-[#F2F5FC] pb-32">
       {/* Sticky Reonic Navy Brand Header */}
@@ -329,6 +348,7 @@ export const DesignSystemShowcase: React.FC = () => {
                 details="Capturing 3–4 exterior angles lets the Roof & 3D pipeline verify dormers, chimney shading, and ridge geometry without climbing onto the roof."
                 actionLabel="Queue 360° capture"
                 actionDoneLabel="360° queued in toast"
+                onAction={() => setToastKind("angle_360")}
               />
             </div>
           </div>
@@ -400,21 +420,7 @@ export const DesignSystemShowcase: React.FC = () => {
                 }}
               />
 
-              <ChecklistRow
-                icon={<Thermometer size={18} weight="bold" />}
-                label="Hot Water System"
-                value={hotWaterValue}
-                status={hotWaterStatus}
-                evidenceSummary="Consultant transcript at 02:14 mentioned 'small electric heater', while basement photo IMG_4039.jpg shows a 300L hot water tank."
-                conflictChoices={[
-                  { sourceLabel: "Transcript", sourceType: "transcript", value: "Small flow heater" },
-                  { sourceLabel: "Photo AI", sourceType: "photo", value: "300L Storage Tank" },
-                ]}
-                onResolveConflict={(chosen) => {
-                  setHotWaterValue(chosen);
-                  setHotWaterStatus("human_confirmed");
-                }}
-              />
+              {hotWaterRow}
             </div>
           </div>
         </SectionCard>
@@ -472,7 +478,7 @@ export const DesignSystemShowcase: React.FC = () => {
       {/* Live Expandable Bottom-Up ReviewSheet */}
       <ReviewSheet
         open={sheetOpen}
-        eyebrow="Photo Review · 2 items updated"
+        eyebrow="Interactive example"
         title={DEMO_TOASTS[toastKind].title}
         subtitle="Confirm what looks right, edit anything off, or minimize back to your toast stack anytime."
         onCompactToToast={() => setSheetOpen(false)}
@@ -486,18 +492,17 @@ export const DesignSystemShowcase: React.FC = () => {
             <Button variant="outline" size="md" onClick={() => setSheetOpen(false)}>
               Keep in queue
             </Button>
-            <Button
-              variant="success"
-              size="md"
-              leftIcon={<CheckCircle size={18} weight="bold" />}
-              onClick={() => {
-                setTileStatus("human_confirmed");
-                setMeterStatus("human_confirmed");
-                setSheetOpen(false);
-              }}
-            >
-              Confirm all
-            </Button>
+            {toastKind === "ready" && (
+              <Button variant="success" size="md" leftIcon={<CheckCircle size={18} weight="bold" />}
+                onClick={() => {
+                  setTileStatus("human_confirmed");
+                  setMeterStatus("human_confirmed");
+                  setSheetOpen(false);
+                }}>Confirm all</Button>
+            )}
+            {toastKind === "angle_360" && (
+              <Button variant="ghost" onClick={() => setSheetOpen(false)}>Skip this example</Button>
+            )}
           </div>
         }
       >
@@ -512,6 +517,17 @@ export const DesignSystemShowcase: React.FC = () => {
               setToastKind("analyzing");
             }}
           />
+        ) : toastKind === "conflict" ? hotWaterRow : toastKind === "angle_360" ? (
+          <div className="grid grid-cols-2 gap-2">
+            {["Front", "Left", "Back", "Right"].map((side) => (
+              <Button key={side} variant={demoSides.includes(side) ? "success" : "outline"}
+                disabled={demoSides.includes(side)} onClick={() => setDemoSides((sides) => [...sides, side])}>
+                {demoSides.includes(side) ? `${side} captured` : `Simulate ${side.toLowerCase()} photo`}
+              </Button>
+            ))}
+          </div>
+        ) : toastKind === "analyzing" ? (
+          <p role="status" className="text-sm">The visit checklist remains available while a photo is processed.</p>
         ) : (
           <>
             <ChecklistRow

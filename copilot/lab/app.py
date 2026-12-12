@@ -8,6 +8,7 @@ Offline mode uses the hand labels (LABELS.csv, electrical_golden.json, roof_gold
 from __future__ import annotations
 
 import csv
+import json
 import os
 import re
 import threading
@@ -30,9 +31,10 @@ from copilot.review import finish_readiness
 from copilot.tracing import VISION_MODEL
 
 IMAGES = Path("data/images")
+SYNTHETIC = Path("eval/synthetic/photos")
 UPLOADS = Path("out/lab/uploads")
 CHECKLIST = "data/checklist.example.en.json"
-OFFLINE_VARS = ("SORTER_OFFLINE", "ELECTRICAL_OFFLINE", "ROOF_OFFLINE")
+OFFLINE_VARS = ("SORTER_OFFLINE", "ELECTRICAL_OFFLINE", "ROOF_OFFLINE", "VOICE_OFFLINE", "SITE_GEO_OFFLINE")
 MINE = {"electrical", "photo_sorter", "heating"}
 STATIC = Path(__file__).parent / "static"
 SAFE = re.compile(r"^[\w.-]+\.(jpe?g|png)$", re.I)
@@ -44,7 +46,7 @@ _lock = threading.Lock()   # one run at a time: offline switches are env vars, w
 def _photo_path(name: str) -> Path:
     if not SAFE.match(name):
         raise HTTPException(400, f"bad file name {name!r}")
-    for d in (IMAGES, UPLOADS):
+    for d in (IMAGES, SYNTHETIC, UPLOADS):
         if (d / name).is_file():
             return d / name
     raise HTTPException(404, f"no photo {name}")
@@ -66,7 +68,7 @@ def photos():
     if sorter.LABELS.exists():
         labels = {r["file"]: r for r in csv.DictReader(sorter.LABELS.open())}
     out = []
-    for p in sorted(IMAGES.glob("*.jp*g")):
+    for p in sorted([*IMAGES.glob("*.jp*g"), *SYNTHETIC.glob("*.jp*g")]):
         r = labels.get(p.name, {})
         out.append({"file": p.name, "category": r.get("category") or "?", "description": r.get("description", ""),
                     "uploaded": False})
@@ -108,6 +110,7 @@ async def upload(file: UploadFile = File(...)):
 class RunRequest(BaseModel):
     photos: list[str]
     mode: Literal["offline", "live"] = "offline"
+    case: str | None = None
 
 
 @contextmanager
@@ -164,12 +167,19 @@ def run(req: RunRequest):
     if req.mode == "live" and not os.getenv("OPENAI_API_KEY"):
         raise HTTPException(400, "no OPENAI_API_KEY in .env: use offline mode")
     paths = [_photo_path(p) for p in req.photos]
+    transcript = None
+    if req.case:
+        if not re.fullmatch(r"case_[a-z0-9_]+", req.case):
+            raise HTTPException(400, "Invalid test case")
+        transcript_file = Path("eval/cases") / req.case / "transcript.json"
+        if transcript_file.is_file():
+            transcript = json.loads(transcript_file.read_text(encoding="utf-8"))
     items = flatten(load_checklist(CHECKLIST))
     by_id = {i.id: i for i in items}
     trace: dict = {}
     with _lock, _mode(req.mode), _capture(trace):
         t0 = time.time()
-        ctx = VisitContext(checklist_items=items, photos=paths)
+        ctx = VisitContext(checklist_items=items, photos=paths, transcript=transcript)
         out = orchestrator.run(ctx)
         total = round(time.time() - t0, 2)
 
@@ -203,6 +213,10 @@ def run(req: RunRequest):
     return {
         "mode": req.mode, "model": VISION_MODEL if req.mode == "live" else "hand labels (offline)",
         "seconds": total, "step_seconds": trace.get("seconds", {}),
+        "transcript_notice": "No cached transcript answers for this case in offline mode."
+        if req.mode == "offline" and transcript and not any(
+            e.type == "transcript" for item in out.items.values() for e in item.evidence
+        ) else None,
         "sorter": [s.model_dump() for s in trace.get("sorter", [])],
         "vision": [o.model_dump() for o in trace.get("vision", [])],
         "facts": facts, "hot_water_facts": hw[0] if hw else {},

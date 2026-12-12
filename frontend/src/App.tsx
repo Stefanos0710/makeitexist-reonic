@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Lightning, Palette, Flask } from "@phosphor-icons/react";
 import { Button } from "./design-system";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
@@ -9,6 +9,8 @@ import { ChecklistHomeScreen } from "./screens/ChecklistHomeScreen";
 type AppView = "projects" | "visit" | "design_system";
 
 export function App() {
+  const [restoring, setRestoring] = useState(() => /^#\/visit\/[a-f0-9]+$/.test(location.hash));
+  const [restoreError, setRestoreError] = useState("");
   const [activeProject, setActiveProject] = useState<ProjectState | null>(null);
   const [view, setView] = useState<AppView>("projects");
   const [listVersion, setListVersion] = useState(0);
@@ -17,13 +19,32 @@ export function App() {
     const created = await copilotApi.createProject(name, { mode });
     setActiveProject(created);
     setView("visit");
+    history.replaceState(null, "", `#/visit/${created.id}`);
   };
 
   const handleSelectVisit = async (pid: string) => {
     const loaded = await copilotApi.getProject(pid);
     setActiveProject(loaded);
     setView("visit");
+    history.replaceState(null, "", `#/visit/${loaded.id}`);
   };
+
+  useEffect(() => {
+    const pid = /^#\/visit\/([a-f0-9]+)$/.exec(location.hash)?.[1];
+    if (!pid) return;
+    let active = true;
+    copilotApi.getProject(pid).then((project) => {
+      if (active) {
+        setActiveProject(project);
+        setView("visit");
+      }
+    }).catch(() => {
+      if (active) setRestoreError("Could not reopen this visit. Choose it from Projects to retry.");
+    }).finally(() => {
+      if (active) setRestoring(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   if (view === "design_system") {
     return (
@@ -57,6 +78,8 @@ export function App() {
                 aria-label="Back to projects"
                 onClick={() => {
                   setListVersion((v) => v + 1);
+                  setRestoreError("");
+                  history.replaceState(null, "", "#/visit");
                   setView("projects");
                 }}
               >
@@ -103,7 +126,10 @@ export function App() {
         </div>
       </header>
 
-      {view === "projects" || !activeProject ? (
+      {restoreError && <p role="alert" className="mx-auto max-w-2xl p-4 text-sm">{restoreError}</p>}
+      {restoring ? (
+        <p role="status" className="mx-auto max-w-2xl p-4 text-sm">Reopening visit…</p>
+      ) : view === "projects" || !activeProject ? (
         <ProjectsScreen
           key={listVersion}
           onCreateCustomer={handleCreateCustomer}
@@ -113,6 +139,9 @@ export function App() {
         <ChecklistHomeScreen
           key={activeProject.id}
           initialProject={activeProject}
+          onProjectUpdate={(next) => setActiveProject((current) =>
+            current?.id === next.id && current.revision <= next.revision ? next : current
+          )}
         />
       )}
     </div>

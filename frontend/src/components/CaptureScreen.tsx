@@ -7,18 +7,22 @@ import {
   ArrowsClockwise,
   NotePencil,
 } from "@phosphor-icons/react";
-import { copilotApi, photoUrl, type DemoPhoto } from "../api/copilotApi";
+import { copilotApi, photoUrl, type DemoPhoto, type ExteriorSide } from "../api/copilotApi";
 
 export interface CaptureShotPayload {
   files?: File[];
   demo?: string[];
   voice_note?: string;
   replaces?: string;
+  target?: { itemId: string; partId: string };
+  side?: ExteriorSide;
 }
 
 interface CaptureScreenProps {
   open: boolean;
   retakeOf?: string;
+  targetLabel?: string;
+  singlePhoto?: boolean;
   onClose: () => void;
   onShot: (payload: CaptureShotPayload) => void;
 }
@@ -42,6 +46,8 @@ function matchesGroup(category: string, group: (typeof GROUPS)[number]): boolean
 export const CaptureScreen: React.FC<CaptureScreenProps> = ({
   open,
   retakeOf,
+  targetLabel,
+  singlePhoto,
   onClose,
   onShot,
 }) => {
@@ -185,8 +191,8 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
       <input
         ref={fileRef}
         type="file"
-        accept="image/jpeg,image/png,image/*"
-        multiple={!retakeOf}
+        accept=".jpg,.jpeg,.png"
+        multiple={!singlePhoto && !retakeOf}
         hidden
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
@@ -240,6 +246,9 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
         </div>
       </div>
 
+      {targetLabel && (
+        <p className="mx-4 mb-2 text-sm font-bold text-white">Photo for {targetLabel}</p>
+      )}
       {retakeOf && (
         <div className="mx-4 mb-2 flex items-center gap-2 rounded-xl border border-[#D4920E] bg-[#FFF6DC] px-3 py-2 text-[#071B71]">
           <ArrowsClockwise size={18} weight="bold" className="shrink-0 text-[#D4920E]" />
@@ -272,7 +281,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
             <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#FFC043]/60 bg-[#071B71]/80 text-[#FFC043]">
               <Camera size={30} weight="bold" />
             </div>
-            <p className="mt-3 text-sm font-extrabold text-white">Camera Viewfinder Ready</p>
+            <p className="mt-3 text-sm font-extrabold text-white">Choose a file or demo photo</p>
             <p className="mt-1 max-w-xs text-xs font-semibold text-[#B7C6F5]">
               {hintPulse
                 ? "Pick a demo scene at the bottom or tap Upload on the left."

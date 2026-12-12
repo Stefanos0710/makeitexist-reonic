@@ -9,7 +9,7 @@ interface SettingsAddressSheetProps {
   address: string;
   live: boolean;
   onClose: () => void;
-  onSaveMetadata: (next: { name: string; phone: string }) => void;
+  onSaveMetadata: (next: { name: string; phone: string }) => Promise<void>;
   onPinAddress: (address: string) => void;
 }
 
@@ -26,12 +26,30 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
   const [nameDraft, setNameDraft] = useState(customerName);
   const [phoneDraft, setPhoneDraft] = useState(phone);
   const [addrDraft, setAddrDraft] = useState(address || "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     setNameDraft(customerName);
     setPhoneDraft(phone);
     setAddrDraft(address || "");
+    setError("");
   }, [customerName, phone, address, open]);
+
+  const hasContactChanges = nameDraft.trim() !== customerName || phoneDraft.trim() !== phone;
+  const save = async (pin: boolean) => {
+    setSaving(true);
+    setError("");
+    try {
+      if (hasContactChanges) await onSaveMetadata({ name: nameDraft.trim() || customerName, phone: phoneDraft.trim() });
+      if (pin) onPinAddress(addrDraft.trim());
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save customer information");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <ReviewSheet
@@ -47,19 +65,16 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
           <Button
             variant="gold"
             size="md"
-            disabled={addrDraft.trim().length < 3}
+            disabled={saving || addrDraft.trim().length < 3}
             leftIcon={<MapPin size={18} weight="bold" />}
-            onClick={() => {
-              onSaveMetadata({ name: nameDraft.trim() || customerName, phone: phoneDraft });
-              onPinAddress(addrDraft.trim());
-              onClose();
-            }}
+            onClick={() => void save(true)}
           >
             Pin & Run Maps AI
           </Button>
         </div>
       }
     >
+      {error && <p role="alert" className="text-sm text-[var(--status-danger)]">{error}</p>}
       {/* Metadata */}
       <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3.5">
         <p className="mb-2 text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
@@ -78,11 +93,17 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
             <label className="mb-1 block text-xs font-bold text-[#586A9C]">Phone</label>
             <input
               value={phoneDraft}
+              type="tel"
+              placeholder="Optional phone number"
               onChange={(e) => setPhoneDraft(e.target.value)}
               className="h-11 w-full rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-3 text-sm font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
             />
           </div>
         </div>
+        <Button size="sm" variant="outline" className="mt-3" disabled={saving || !hasContactChanges}
+          onClick={() => void save(false)}>
+          {saving ? "Saving…" : "Save customer details"}
+        </Button>
       </div>
 
       {/* Address Pin Picker */}

@@ -28,18 +28,23 @@ Core Project Store endpoints (contract: .agents/skills/reonic-ux-workflow/refere
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import re
 import threading
 import uuid
 from contextlib import contextmanager
+from datetime import date
+from functools import wraps
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Literal, Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel
 
 # Load root .env (override stale shell env unless running pytest), with quiet fallback to roof PoC .env
@@ -55,9 +60,9 @@ from copilot import orchestrator  # noqa: E402
 from copilot.agents.base import VisitContext  # noqa: E402
 from copilot.agents.roof.vision import observe_all as roof_observe_all  # noqa: E402
 from copilot.agents.site_geo.agent import fetch_dossier_sync, get_cached_dossier  # noqa: E402
-from copilot.checklist import FlatItem, flatten, load_checklist  # noqa: E402
+from copilot.checklist import FlatItem, flatten, is_visible, load_checklist  # noqa: E402
 from copilot.review import finish_readiness  # noqa: E402
-from copilot.schema import ChecklistOutput, Flag, ItemResult  # noqa: E402
+from copilot.schema import ChecklistOutput, Evidence, Flag, ItemResult  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKLIST = "data/checklist.example.en.json"
@@ -66,20 +71,28 @@ SYNTHETIC = Path("eval/synthetic/photos")   # our generated test photos (copilot
 UPLOADS = Path("out/projects")
 LABELS = IMAGES / "LABELS.csv"
 FIXTURES = ROOT / "fixtures" / "demo.json"
-OFFLINE_VARS = ("SORTER_OFFLINE", "ELECTRICAL_OFFLINE", "ROOF_OFFLINE", "SITE_GEO_OFFLINE")
+OFFLINE_VARS = ("SORTER_OFFLINE", "ELECTRICAL_OFFLINE", "ROOF_OFFLINE", "SITE_GEO_OFFLINE", "VOICE_OFFLINE")
 SAFE = re.compile(r"^[\w.-]+\.(jpe?g|png)$", re.I)
 HUMAN = ("confirmed_by_user", "corrected_by_user")
+SIDES = ("front", "left", "back", "right")
 
 app = FastAPI(title="Site Visit Copilot - Unified Project Store API")
 _run_lock = threading.Lock()   # offline switches are env vars: one pipeline run at a time
 
 
 def flag_key(f: Flag) -> str:
+    if f.code == "retake_photo":
+        files = ",".join(sorted({e.file for e in f.evidence if e.file}))
+        return f"{f.code}|{f.text}|{files}"
     return f"{f.code or ''}|{f.text}"
 
 
+def item_version(item: ItemResult) -> str:
+    return hashlib.sha256(item.model_dump_json().encode()).hexdigest()
+
+
 class Project:
-    def __init__(self, name: str, mode: str, address: str = "", phone: str = "+49 170 482 9910"):
+    def __init__(self, name: str, mode: str, address: str = "", phone: str = ""):
         self.id = uuid.uuid4().hex[:10]
         self.name = name
         self.mode = mode
@@ -98,9 +111,18 @@ class Project:
         self.roof_overrides: dict[str, dict[str, Any]] = {}
         self.site_dossier: dict | None = None
         self.overrides: dict[str, ItemResult] = {}
+        self.lena_items: dict[str, ItemResult] = {}
+        self.pulled_calls: dict[str, dict] = {}
         self.acknowledged: set[str] = set()
         self.batches = 0
         self.finished = False
+        self.lock = threading.RLock()
+        self.revision = 0
+        self.review_batches: list[dict] = []
+        self.photo_attachments: dict[str, dict[str, list[str]]] = {}
+        self.replaced_photos: set[str] = set()
+        self.exterior_sides: dict[str, str] = {}
+        self.exterior_skipped = False
 
     # ---- pipeline
     def run(self) -> None:
@@ -124,8 +146,55 @@ class Project:
             self.site_dossier = get_cached_dossier(self.address)
 
     def apply_overrides(self) -> None:
+        for iid, lena_r in self.lena_items.items():
+            if iid not in self.overrides:
+                self.items[iid] = lena_r
         for iid, o in self.overrides.items():
-            self.items[iid] = o
+            if self.items.get(iid) is None or self.items[iid].status != "conflict":
+                self.items[iid] = o
+
+    def apply_photo_attachments(self) -> None:
+        rejected = {e.file for f in self.flags if f.code == "retake_photo" for e in f.evidence}
+        available = {photo.name for photo in self.photos} - rejected
+        for iid, parts in self.photo_attachments.items():
+            item = self.items.get(iid) or ItemResult(item_id=iid)
+            photos = dict(item.value) if item.status == "filled" and isinstance(item.value, dict) else {}
+            added = set()
+            for part_id, names in parts.items():
+                usable = [name for name in names if name in available]
+                if usable:
+                    photos[part_id] = list(dict.fromkeys([*usable, *photos.get(part_id, [])]))
+                    added.update(usable)
+            if added:
+                if item.review_state in HUMAN and photos == item.value:
+                    continue
+                # The consultant explicitly chose these attachments for this slot.
+                evidence = [ev for ev in item.evidence if ev.file not in rejected]
+                evidence.extend(Evidence(type="photo", file=name, source_agent="user")
+                                for name in sorted(added) if not any(ev.file == name for ev in evidence))
+                self.items[iid] = item.model_copy(update={
+                    "value": photos, "status": "filled", "confidence": 1.0,
+                    "review_state": "confirmed_by_user", "source_agent": "user", "evidence": evidence, "note": None,
+                })
+
+    def pending_reviews(self) -> list[dict]:
+        live_flags = {flag_key(f): self.flag_json(f) for f in self.flags if not self._is_flag_superseded(f)}
+        active = []
+        roof = self._roof_insights()
+        roof_pending = any(roof[key]["review_state"] in ("ai_estimate", "needs_human")
+                           for key in ("mossiness", "roof_condition"))
+        values = {iid: item.value for iid, item in self.items.items() if item.status == "filled"}
+        for batch in self.review_batches:
+            ids = [iid for iid in batch["affected_item_ids"] if iid in self.items and iid in self.by_id
+                   and self.items[iid].status != "missing" and self.items[iid].review_state not in HUMAN
+                   and is_visible(self.by_id[iid], values, self.by_id)]
+            flags = [live_flags[f["key"]] for f in batch["new_flags"] if f["key"] in live_flags and f["level"] == "high"]
+            retakes = [r for r in batch["rejected_photos"] if r["flag_key"] in live_flags]
+            review_roof = bool(batch.get("review_roof") and roof_pending)
+            if ids or flags or retakes or review_roof:
+                active.append({**batch, "affected_item_ids": ids, "new_flags": flags,
+                               "rejected_photos": retakes, "review_roof": review_roof})
+        return active
 
     # ---- structured views
     def _roof_insights(self) -> dict[str, Any]:
@@ -138,8 +207,6 @@ class Project:
         )
         if ranked:
             best_obs = ranked[0]
-
-        exterior_angles = sum(1 for o in self.roof_obs if o.photo_type == "roof_overview" and not o.quality_issues)
 
         def sub_field(field: str, ai_val: Any, ai_conf: float, reason: str):
             ov = self.roof_overrides.get(field)
@@ -172,7 +239,7 @@ class Project:
         return {
             "tile_item_id": next((i.id for i in self.checklist if i.title == "Tile type"), None),
             "tile_value": tile_item.value if tile_item else None,
-            "exterior_angles": exterior_angles,
+            "exterior_angles": len(self.exterior_sides),
             "asbestos_suspected": bool(best_obs and best_obs.asbestos_suspected),
             "defects": best_obs.defects if best_obs else [],
             "obstacles": best_obs.obstacles if best_obs else [],
@@ -336,6 +403,7 @@ class Project:
             "block": it.block if it else "",
             "segment": it.segment if it else "",
             "required": bool(it and it.required),
+            "version": item_version(r),
             "options": it.options if it else [],
             "parts": {p["id"]: (p.get("title") or p.get("text")) for p in (it.parts if it else [])},
             "value": r.value,
@@ -399,15 +467,19 @@ class Project:
         return d
 
     def readiness(self) -> dict:
-        return finish_readiness(self.items, self.checklist, self.flags, acknowledged_flags=self._ack_texts())
-
-    def _ack_texts(self) -> set[str]:
-        return {f.text for f in self.flags if self._is_flag_superseded(f)}
+        return finish_readiness(
+            self.items, self.checklist, self.flags,
+            acknowledged_flags={flag_key(f) for f in self.flags if self._is_flag_superseded(f)},
+            flag_keys=[flag_key(f) for f in self.flags],
+        )
 
     def state(self) -> dict:
-        items = [self.item_json(i.id, self.items[i.id]) for i in self.checklist if i.id in self.items]
+        values = {iid: r.value for iid, r in self.items.items() if r.status == "filled"}
+        items = [self.item_json(i.id, self.items.get(i.id) or ItemResult(item_id=i.id))
+                 for i in self.checklist if is_visible(i, values, self.by_id)]
         return {
             "id": self.id,
+            "revision": self.revision,
             "metadata": {
                 "name": self.name,
                 "mode": self.mode,
@@ -420,6 +492,8 @@ class Project:
             "voice_notes": list(self.voice_notes),
             "transcript_label": self.transcript_label,
             "roof_insights": self._roof_insights(),
+            "capture_360": {"sides": dict(self.exterior_sides), "skipped": self.exterior_skipped},
+            "review_batches": self.pending_reviews(),
             "site_dossier": self._site_dossier_summary(),
             "checklist": {"items": items, "flags": [self.flag_json(f) for f in self.flags]},
             "finish_readiness": self.readiness(),
@@ -453,6 +527,17 @@ def _get(pid: str) -> Project:
     return PROJECTS[pid]
 
 
+def _edit_project(endpoint):
+    """Serialize writes per visit, including the stale-value check and its save."""
+    @wraps(endpoint)
+    def edit(pid, *args, **kwargs):
+        project = _get(pid)
+        with project.lock:
+            project.revision += 1
+            return endpoint(pid, *args, **kwargs)
+    return edit
+
+
 def _photo_path(name: str) -> Path:
     if not SAFE.match(name):
         raise HTTPException(400, f"bad file name {name!r}")
@@ -474,12 +559,6 @@ def _batch_delta(
 ) -> dict:
     high = [f for f in new_flags if f.level == "high" and f.code != "retake_photo"]
     titles = list(dict.fromkeys(p.by_id[i].title for i in affected if i in p.by_id))
-    new_names = {n.name for n in new_photos}
-    overview_shots = [
-        o for o in p.roof_obs if o.file in new_names and o.photo_type == "roof_overview" and not o.quality_issues
-    ]
-    exterior_angles = sum(1 for o in p.roof_obs if o.photo_type == "roof_overview" and not o.quality_issues)
-
     if rejected:
         kind, title, sub = "retake", "Blurry image", rejected[0]["reason"]
     elif conflicts:
@@ -488,10 +567,6 @@ def _batch_delta(
         sub = "Sources disagree: tap to pick"
     elif high:
         kind, title, sub = "alert", high[0].text, f"{len(titles)} items · tap to review"
-    elif overview_shots and exterior_angles < 4 and source in ("photo", "photos_bulk") and not titles:
-        kind = "guide_360"
-        title = f"360° House View · {exterior_angles}/4 sides"
-        sub = f"Add {4 - exterior_angles} more exterior angles for 3D roof model"
     else:
         segs = sorted({p.by_id[i].segment for i in affected if i in p.by_id})
         kind = "review"
@@ -524,22 +599,72 @@ def _batch_delta(
         "new_flags": [p.flag_json(f) for f in new_flags],
         "rejected_photos": rejected,
         "new_conflicts": conflicts,
-        "exterior_angles": exterior_angles,
+        "exterior_angles": len(p.exterior_sides),
         "finish_readiness": p.readiness(),
     }
 
 
-def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = None, replaces: str = "") -> dict:
+def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = None,
+                    replaces: str = "", target: tuple[str, str] | None = None,
+                    side: str | None = None) -> dict:
     before_items = {k: (repr(v.value), v.status) for k, v in p.items.items()}
     before_flags = {flag_key(f) for f in p.flags}
     before_conflicts = {k for k, v in p.items.items() if v.status == "conflict"}
+    before_roof = p._roof_insights()
 
-    new_list = list(new_photos or [])
+    new_list = list(dict.fromkeys(n for n in (new_photos or []) if n.name not in p.replaced_photos))
     if replaces:
+        if new_list and target is None:
+            target = next(((iid, part) for iid, parts in p.photo_attachments.items()
+                           for part, names in parts.items() if replaces in names), None)
         p.photos = [x for x in p.photos if x.name != replaces]
+        p.replaced_photos.add(replaces)
+        p.exterior_sides = {key: name for key, name in p.exterior_sides.items() if name != replaces}
+        for iid, parts in p.photo_attachments.items():
+            if any(replaces in names for names in parts.values()):
+                for names in parts.values():
+                    if replaces in names:
+                        names.remove(replaces)
+                p.overrides.pop(iid, None)
     p.photos += [n for n in new_list if n not in p.photos]
     p.run()
     p.apply_overrides()
+    rejected_names = {e.file for f in p.flags if f.code == "retake_photo" for e in f.evidence}
+    if target:
+        iid, part = target
+        matching = [i for i in p.checklist if i.title == p.by_id[iid].title and i.type == "Image"]
+        part_index = next(j for j, field in enumerate(p.by_id[iid].parts) if field["id"] == part)
+        for item in matching:
+            if part_index >= len(item.parts) or item.parts[part_index].get("title") != p.by_id[iid].parts[part_index].get("title"):
+                continue
+            photo_part = item.parts[part_index]
+            names = p.photo_attachments.setdefault(item.id, {}).setdefault(photo_part["id"], [])
+            row = p.items.get(item.id)
+            usable = {ref for refs in row.value.values() for ref in refs} if (
+                row and row.status == "filled" and isinstance(row.value, dict)
+            ) else set()
+            labelled = {label.file for label in p.labels if label.category not in ("other", "unknown")}
+            candidates = [n.name for n in new_list if n.name not in rejected_names and n.name not in names
+                          and (not item.title.startswith("Photo of meter ") or n.name in usable or n.name not in labelled)]
+            if candidates:
+                # The newest direct capture takes precedence when replacing a full slot.
+                names[:] = [*candidates, *names][:photo_part.get("maxAttachments", 10)]
+                p.overrides.pop(item.id, None)
+    p.apply_photo_attachments()
+
+    clean_new = [n.name for n in new_list if n.name not in rejected_names]
+    included = {l.file: l.category for l in p.labels}
+    overviews = {l.file for l in p.labels if l.category == "roof_overview" and not l.quality_issues}
+    overviews.update(o.file for o in p.roof_obs if o.photo_type == "roof_overview" and not o.quality_issues)
+    if side:
+        accepted = next((name for name in clean_new if name not in p.exterior_sides.values()
+                         and (name in overviews or included.get(name) in (None, "other"))), None)
+        if accepted:
+            p.exterior_sides[side] = accepted
+    elif not p.exterior_sides and not p.exterior_skipped and not target:
+        first = next((name for name in clean_new if name in overviews), None)
+        if first:
+            p.exterior_sides["front"] = first
     p.batches += 1
     p.finished = False
 
@@ -550,17 +675,15 @@ def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = 
         k for k, v in p.items.items()
         if (repr(v.value), v.status) != before_items.get(k)
         and (p.by_id.get(k) is None or p.by_id[k].title != "Photo quality check")
-        and (
-            v.status == "conflict"
-            or (v.status in ("filled", "needs_human") and v.value is not None)
-        )
+        and (v.status in ("conflict", "needs_human") or (v.status == "filled" and v.value is not None))
     ]
     new_flags = [f for f in p.flags if flag_key(f) not in before_flags]
     rejected = []
     for f in p.flags:
         if f.code == "retake_photo":
             for e in f.evidence:
-                if e.file in new_names and e.file not in {r["file"] for r in rejected}:
+                if (e.file in new_names and flag_key(f) not in before_flags
+                        and e.file not in {r["file"] for r in rejected}):
                     lab = next((l for l in p.labels if l.file == e.file), None)
                     rejected.append({
                         "file": e.file,
@@ -578,6 +701,18 @@ def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = 
         rejected=rejected,
         conflicts=conflicts,
     )
+    after_roof = p._roof_insights()
+    delta["review_roof"] = any(
+        after_roof[key] != before_roof[key] and after_roof[key]["review_state"] in ("ai_estimate", "needs_human")
+        for key in ("mossiness", "roof_condition")
+    )
+    claimed = set(affected)
+    older = p.pending_reviews()
+    for batch in older:
+        batch["affected_item_ids"] = [iid for iid in batch["affected_item_ids"] if iid not in claimed]
+        if delta["review_roof"]:
+            batch["review_roof"] = False
+    p.review_batches = [delta, *older]
     return {**p.state(), "batch_delta": delta}
 
 
@@ -597,7 +732,7 @@ def system_status():
 class NewProject(BaseModel):
     name: str = "New customer"
     address: str = ""
-    phone: str = "+49 170 482 9910"
+    phone: str = ""
     mode: Optional[Literal["offline", "live"]] = None
 
 
@@ -605,8 +740,13 @@ class NewProject(BaseModel):
 def list_projects():
     out = []
     for p in reversed(list(PROJECTS.values())):
-        filled = sum(1 for r in p.items.values() if r.status != "missing")
-        conflicts = sum(1 for r in p.items.values() if r.status == "conflict")
+        values = {iid: r.value for iid, r in p.items.items() if r.status == "filled"}
+        visible = {}
+        for it in p.checklist:
+            if is_visible(it, values, p.by_id):
+                visible.setdefault(it.title, p.items.get(it.id))
+        filled = sum(r is not None and r.status == "filled" for r in visible.values())
+        conflicts = sum(r is not None and r.status == "conflict" for r in visible.values())
         out.append({
             "id": p.id,
             "name": p.name,
@@ -614,7 +754,7 @@ def list_projects():
             "mode": p.mode,
             "finished": p.finished,
             "filled": filled,
-            "total": len(p.items),
+            "total": len(visible),
             "conflicts": conflicts,
         })
     return out
@@ -633,7 +773,9 @@ def create(req: NewProject):
 
 @app.get("/api/projects/{pid}")
 def get(pid: str):
-    return _get(pid).state()
+    p = _get(pid)
+    with p.lock:
+        return p.state()
 
 
 class MetadataUpdate(BaseModel):
@@ -642,6 +784,7 @@ class MetadataUpdate(BaseModel):
 
 
 @app.patch("/api/projects/{pid}/metadata")
+@_edit_project
 def update_metadata(pid: str, req: MetadataUpdate):
     p = _get(pid)
     if req.name is not None and req.name.strip():
@@ -656,13 +799,18 @@ class AddressRequest(BaseModel):
 
 
 @app.post("/api/projects/{pid}/address")
+@_edit_project
 def set_address(pid: str, req: AddressRequest):
     p = _get(pid)
     addr = req.address.strip()
     if len(addr) < 3:
         raise HTTPException(400, "address must be at least 3 characters")
+    with _run_lock, _mode(p.mode):
+        dossier = fetch_dossier_sync(addr)
+    if not (dossier or {}).get("geo", {}).get("formatted"):
+        raise HTTPException(422, "Address could not be verified. Check the street, postcode, and city.")
     p.address = addr
-    p.site_dossier = None  # The address agent fetches it during the pipeline; do not run live vision twice.
+    p.site_dossier = dossier
     return _run_with_delta(p, source="address")
 
 
@@ -759,8 +907,48 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
 
 
 # ---------------------------------------------------------------- photo & multimodal ingest
+def _parse_transcript(text: str) -> dict:
+    try:
+        payload = json.loads(text)
+    except (ValueError, UnicodeError) as exc:
+        raise ValueError("Invalid transcript JSON") from exc
+    segments = payload.get("segments") if isinstance(payload, dict) else None
+    if not isinstance(segments, list) or not segments or any(
+        not isinstance(segment, dict) or not isinstance(segment.get("text"), str)
+        for segment in segments
+    ) or not any(segment["text"].strip() for segment in segments):
+        raise ValueError("A transcript needs a non-empty segments list with text in each segment")
+    return payload
+
+
+def _save_photo(pid: str, name: str, data: bytes) -> Path:
+    ext = Path(name).suffix.lower()
+    if ext not in (".jpg", ".jpeg", ".png"):
+        raise ValueError("Choose a JPEG, PNG, or Reonic transcript JSON")
+    try:
+        with Image.open(BytesIO(data), formats=["JPEG" if ext in (".jpg", ".jpeg") else "PNG"]) as image:
+            image.verify()
+        with Image.open(BytesIO(data)) as image:
+            image.load()
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise ValueError("Image is empty, corrupt, or does not match its file extension") from exc
+
+    for folder in (IMAGES, SYNTHETIC):
+        known = folder / name
+        if SAFE.fullmatch(name) and known.is_file() and known.read_bytes() == data:
+            return known
+    folder = UPLOADS / pid
+    folder.mkdir(parents=True, exist_ok=True)
+    name = hashlib.sha256(data).hexdigest()[:24]
+    dest = folder / f"{pid}_{name}{ext}"
+    if not dest.exists():
+        dest.write_bytes(data)
+    return dest
+
+
 @app.post("/api/projects/{pid}/ingest")
-async def ingest(
+@_edit_project
+def ingest(
     pid: str,
     files: list[UploadFile] = File(default=[]),
     demo_photos: str = Form("[]"),
@@ -768,54 +956,92 @@ async def ingest(
     voice_note: str = Form(""),
     transcript_preset: str = Form(""),
     transcript_json: str = Form(""),
+    target_item_id: str = Form(""),
+    target_part_id: str = Form(""),
+    side: Literal["", "front", "left", "back", "right"] = Form(""),
 ):
-    """replaces: file name of a rejected photo this upload retakes (it leaves the project, its retake toast clears)."""
     p = _get(pid)
-    new: list[Path] = []
-    folder = UPLOADS / pid
-    for f in files:
-        ext = Path(f.filename or "x.jpg").suffix.lower()
-        if ext not in (".jpg", ".jpeg", ".png"):
-            raise HTTPException(400, "jpg or png only")
-        data = await f.read()
-        # a picked copy of a demo photo (e.g. bulk upload from data/images or eval/synthetic) keeps its name,
-        # so offline labels and the live vision cache still apply to it
-        name = Path(f.filename or "").name
-        known = next(
-            (d / name for d in (IMAGES, SYNTHETIC) if SAFE.match(name) and (d / name).is_file() and (d / name).read_bytes() == data),
-            None,
-        )
-        if known:
-            new.append(known)
-            continue
-        folder.mkdir(parents=True, exist_ok=True)
-        dest = folder / f"upload_{uuid.uuid4().hex[:8]}{ext}"
-        dest.write_bytes(data)
-        new.append(dest)
-    for name in json.loads(demo_photos or "[]"):
-        new.append(_photo_path(name))
+    target = None
+    if target_item_id:
+        item = p.by_id.get(target_item_id)
+        if not item or item.type != "Image" or target_part_id not in {part["id"] for part in item.parts}:
+            raise HTTPException(400, "Choose a checklist photo slot")
+        target = (item.id, target_part_id)
+    try:
+        demo = json.loads(demo_photos)
+        if not isinstance(demo, list) or not all(isinstance(name, str) for name in demo):
+            raise ValueError()
+    except ValueError as exc:
+        raise HTTPException(400, "Invalid demo photo selection") from exc
+    new = [_photo_path(name) for name in demo]
+    filenames = [(path.name, path) for path in new]
+    rejected: list[dict] = []
+    transcript = None
+    transcript_label = None
 
-    added_text = False
-    if voice_note.strip():
-        p.voice_notes.append(voice_note.strip())
-        added_text = True
-    if transcript_preset.strip():
-        p.transcript = _load_transcript_preset(transcript_preset.strip())
-        p.transcript_label = transcript_preset.strip()
-        added_text = True
+    for f in files:
+        name = Path(f.filename or "Untitled").name
+        data = f.file.read()
+        try:
+            if Path(name).suffix.lower() == ".json" and not target and not side:
+                if transcript is not None or transcript_preset or transcript_json:
+                    raise ValueError("Upload one transcript per selection")
+                transcript = _parse_transcript(data.decode("utf-8-sig"))
+                transcript_label = name
+                continue
+            photo = _save_photo(pid, name, data)
+            if photo.name in p.replaced_photos or photo.name == replaces:
+                raise ValueError("This photo was already replaced. Choose a new photo")
+            new.append(photo)
+            filenames.append((name, photo))
+        except (ValueError, UnicodeError) as exc:
+            rejected.append({"file": name, "reason": str(exc)})
+
+    if transcript_preset:
+        transcript = _load_transcript_preset(transcript_preset.strip())
+        transcript_label = transcript_preset.strip()
     if transcript_json.strip():
         try:
-            p.transcript = json.loads(transcript_json)
-            p.transcript_label = p.transcript.get("meetingName") or "Uploaded transcript"
-            added_text = True
-        except json.JSONDecodeError as exc:
-            raise HTTPException(400, f"invalid transcript JSON: {exc}") from exc
+            transcript = _parse_transcript(transcript_json)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
 
+    ignored = p.replaced_photos | ({replaces} if replaces else set())
+    for name, photo in filenames:
+        if photo.name in ignored:
+            rejected.append({"file": name, "reason": "This photo was already replaced. Choose a new photo"})
+    filenames = [(name, photo) for name, photo in filenames if photo.name not in ignored]
+    new = [photo for _, photo in filenames]
+
+    added_text = bool(voice_note.strip() or transcript is not None)
     if not new and not added_text:
-        raise HTTPException(400, "no photo")
+        if rejected:
+            return {**p.state(), "batch_delta": None,
+                    "upload": {"accepted": [], "rejected": rejected}}
+        raise HTTPException(400, "Choose a photo or Reonic transcript JSON")
 
-    source = "voice" if (added_text and not new) else ("photo" if len(new) == 1 and not added_text else "photos_bulk")
-    return _run_with_delta(p, source=source, new_photos=new, replaces=replaces)
+    if transcript is not None:
+        p.transcript = transcript
+        p.transcript_label = transcript_label or transcript.get("meetingName") or "Uploaded transcript"
+    if voice_note.strip():
+        p.voice_notes.append(voice_note.strip())
+
+    source = "voice" if added_text and not new else ("photo" if len(new) == 1 and not added_text else "photos_bulk")
+    result = _run_with_delta(p, source=source, new_photos=new, replaces=replaces if new else "",
+                             target=target, side=side or None)
+    if side and p.exterior_sides.get(side) not in {photo.name for photo in new}:
+        for name, _ in filenames:
+            rejected.append({"file": name, "reason": f"Choose a clear, different exterior photo for the {side} side"})
+        filenames = []
+    if transcript is not None and p.mode == "offline" and not any(
+        ev.type == "transcript" for item in p.items.values() for ev in item.evidence
+    ):
+        result["transcript_notice"] = "Transcript saved. Offline mode has no cached answers for this transcript."
+    result["upload"] = {
+        "accepted": [name for name, _ in filenames] + ([transcript_label] if transcript_label else []),
+        "rejected": rejected,
+    }
+    return result
 
 
 # ---------------------------------------------------------------- voice, audio & transcripts (Harismitha)
@@ -861,7 +1087,8 @@ def demo_transcripts():
 
 
 @app.post("/api/projects/{pid}/voice")
-async def ingest_voice(
+@_edit_project
+def ingest_voice(
     pid: str,
     voice_note: str = Form(""),
     transcript_preset: str = Form(""),
@@ -876,7 +1103,7 @@ async def ingest_voice(
         folder = UPLOADS / pid
         folder.mkdir(parents=True, exist_ok=True)
         dest = folder / f"audio_{uuid.uuid4().hex[:8]}{ext}"
-        dest.write_bytes(await audio.read())
+        dest.write_bytes(audio.file.read())
         try:
             from copilot.agents.voice.agent import transcribe
             text = transcribe(str(dest))
@@ -909,21 +1136,125 @@ async def ingest_voice(
     return _run_with_delta(p, source="voice")
 
 
-# ---------------------------------------------------------------- Mia "Before You Leave" Assistant (Harismitha)
+# ---------------------------------------------------------------- Lena / Mia Follow-up Agent (Harismitha)
+@app.get("/api/projects/{pid}/lena/session")
 @app.get("/api/projects/{pid}/mia")
-def get_mia_state(pid: str):
+def get_lena_session(pid: str):
     from copilot.agents.voice.assistant import dynamic_variables, open_questions
 
     p = _get(pid)
     out = ChecklistOutput(items=p.items, flags=p.flags, photos=p.labels)
     qs = open_questions(out, p.checklist)
     dv = dynamic_variables(out, p.checklist, visit_name=p.name)
+
+    # Build deduplicated open + conflicted items so Lena can tidy up anything blocking Finish
+    open_items: list[dict[str, Any]] = []
+    seen_titles: set[str] = set()
+    for it in p.checklist:
+        if it.type == "Image" or it.title in seen_titles:
+            continue
+        cur = p.items.get(it.id)
+        status = cur.status if cur else "missing"
+        is_conflict = status == "conflict"
+        is_missing = status == "missing" and it.required
+        is_needs_human = status == "needs_human" and (cur is None or cur.value is None)
+        if not (is_conflict or is_missing or is_needs_human):
+            continue
+        seen_titles.add(it.title)
+        open_items.append({
+            "id": it.id,
+            "title": it.title,
+            "type": it.type,
+            "options": [o for o in (it.options or []) if o],
+            "status": status,
+            "note": cur.note if cur else None,
+        })
+
     return {
+        "name": "Lena",
         "questions": qs,
+        "open_items": open_items[:12],
+        "open": str(len(open_items) or len(qs)),
+        "variables": {k: str(v) for k, v in dv.items()},
         "dynamic_variables": dv,
         "agent_id": os.getenv("ELEVENLABS_AGENT_ID") or None,
         "live_enabled": bool(os.getenv("ELEVENLABS_AGENT_ID") and os.getenv("ELEVENLABS_API_KEY")),
     }
+
+
+class LenaAnswerIn(BaseModel):
+    item_id: Optional[str] = None
+    question: str
+    answer: str
+
+
+class LenaPullRequest(BaseModel):
+    conversation_id: Optional[str] = None
+    turns: Optional[list[dict[str, str]]] = None
+    answers: Optional[list[LenaAnswerIn]] = None
+
+
+@app.post("/api/projects/{pid}/lena/pull")
+@_edit_project
+def pull_lena_call(pid: str, req: LenaPullRequest):
+    from copilot.agents.voice import assistant, call_answers, simulate
+
+    p = _get(pid)
+    cid = (req.conversation_id or "").strip()
+    turns: list[dict[str, str]] = list(req.turns or [])
+
+    if cid:
+        if cid in p.pulled_calls:
+            return p.pulled_calls[cid]
+        if not (os.getenv("ELEVENLABS_API_KEY") and os.getenv("ELEVENLABS_AGENT_ID")):
+            raise HTTPException(503, "ELEVENLABS_API_KEY and ELEVENLABS_AGENT_ID required for live pull")
+        if not assistant.conversation_done(cid):
+            return JSONResponse({"pending": True, "conversation_id": cid}, status_code=202)
+        turns = assistant.fetch_turns(cid)
+
+    # Interactive in-app follow-up answers (works both with and without ElevenLabs keys)
+    if req.answers:
+        for a in req.answers:
+            ans = a.answer.strip()
+            if not ans:
+                continue
+            turns.append({"role": "agent", "message": a.question.strip()})
+            turns.append({"role": "user", "message": ans})
+            if a.item_id and a.item_id in p.by_id:
+                target = p.by_id[a.item_id]
+                val: Any = [ans] if target.type == "Checkbox" else ans
+                twins = [i.id for i in p.checklist if i.title == target.title and i.type == target.type]
+                for iid in twins or [a.item_id]:
+                    if iid not in p.overrides:
+                        p.lena_items[iid] = ItemResult(
+                            item_id=iid,
+                            value=val,
+                            status="filled",
+                            confidence=0.90,
+                            review_state="ai_estimate",
+                            source_agent="voice",
+                            evidence=[Evidence(type="voice_note", quote=f"{a.question.strip()} -> {ans}", source_agent="voice")],
+                        )
+
+    if not turns:
+        raise HTTPException(400, "conversation_id, turns, or answers required")
+
+    notes = simulate.turns_to_notes(turns)
+    p.voice_notes.extend(notes)
+    extra, _ = call_answers.from_call(turns, p.checklist)
+    for r in extra:
+        if r.item_id in p.by_id and r.status == "filled" and r.item_id not in p.overrides:
+            p.lena_items[r.item_id] = r.model_copy(
+                update={"review_state": "ai_estimate", "source_agent": "voice"}
+            )
+
+    res = _run_with_delta(p, source="voice")
+    if res["batch_delta"]["affected_item_ids"]:
+        n_unique = len({p.by_id[i].title for i in res["batch_delta"]["affected_item_ids"] if i in p.by_id})
+        res["batch_delta"]["toast_title"] = f"Lena · {n_unique} filled"
+    if cid:
+        p.pulled_calls[cid] = res
+    return res
 
 
 @app.get("/api/projects/{pid}/mia/widget", response_class=HTMLResponse)
@@ -949,6 +1280,7 @@ class MiaAnswerRequest(BaseModel):
 
 
 @app.post("/api/projects/{pid}/mia/answer")
+@_edit_project
 def submit_mia_answer(pid: str, req: MiaAnswerRequest):
     p = _get(pid)
     if req.conversation_id:
@@ -969,16 +1301,21 @@ class RoofSubReview(BaseModel):
     field: Literal["mossiness", "roof_condition"]
     action: Literal["confirm", "override", "dismiss"]
     value: Optional[str] = None
+    expected: dict | None = None
 
 
 @app.post("/api/projects/{pid}/roof/review")
+@_edit_project
 def review_roof_sub(pid: str, req: RoofSubReview):
     p = _get(pid)
+    cur = p._roof_insights()[req.field]
+    if req.expected is not None and req.expected != cur:
+        raise HTTPException(409, "This roof assessment changed. Review the current value before saving again.")
     if req.action == "dismiss":
         p.roof_overrides[req.field] = {"value": None, "review_state": None, "dismissed": True}
         return p.state()
-    ins = p._roof_insights()
-    cur = ins[req.field]
+    if req.action == "confirm" and cur["review_state"] == "needs_human":
+        raise HTTPException(422, "Choose a roof assessment before confirming")
     val = req.value if req.action == "override" else cur["value"]
     if not val:
         raise HTTPException(400, "value required")
@@ -991,70 +1328,68 @@ class Review(BaseModel):
     action: Literal["confirm", "override", "dismiss", "skip", "acknowledge_flag", "append_note"]
     item_id: Optional[str] = None
     value: Any = None
+    expected_version: Optional[str] = None
     flag_key: Optional[str] = None
     note_item_id: Optional[str] = None
     note_text: Optional[str] = None
 
 
-@app.post("/api/projects/{pid}/items/review")
-def review(pid: str, req: Review):
-    p = _get(pid)
-    if req.action == "dismiss":
-        if req.item_id not in p.by_id:
+def _check_version(cur: ItemResult, expected: str | None) -> None:
+    if expected is not None and expected != item_version(cur):
+        raise HTTPException(409, "This field changed since you opened it. Review the current value before saving again.")
+
+
+def _check_review_value(item: FlatItem, value: Any) -> None:
+    if item.title == "Customer's date of birth":
+        try:
+            if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+                raise ValueError()
+            if date.fromisoformat(value) > date.today():
+                raise ValueError()
+        except ValueError as exc:
+            raise HTTPException(422, "Enter a valid date of birth on or before today") from exc
+    if item.type == "Freetext" and (not isinstance(value, str) or not value.strip()):
+        raise HTTPException(422, "Enter a value before saving")
+
+
+def _apply_review(p: Project, req: Review) -> None:
+    if req.action in ("confirm", "override", "dismiss"):
+        item = p.by_id.get(req.item_id)
+        if item is None:
             raise HTTPException(400, "unknown item")
-        cur = p.items.get(req.item_id) or ItemResult(item_id=req.item_id)
-        title = p.by_id[req.item_id].title
-        twins = [
-            i.id for i in p.checklist
-            if i.title == title and i.type == p.by_id[req.item_id].type
-            and repr((p.items.get(i.id) or ItemResult(item_id=i.id)).value) == repr(cur.value)
-        ]
-        for iid in twins or [req.item_id]:
-            c = p.items.get(iid) or ItemResult(item_id=iid)
-            refs = sorted({e.file or f"segment:{e.segment}" for e in c.evidence if e.file or e.segment is not None})
-            p.overrides[iid] = ItemResult(
-                item_id=iid,
-                value=None,
-                status="missing",
-                confidence=0.0,
-                evidence=[],
-                note=None,
-                source_agent="user",
-                review_state=None,
-                acknowledged_evidence_refs=refs,
-            )
-    elif req.action in ("confirm", "override"):
-        if req.item_id not in p.by_id:
-            raise HTTPException(400, "unknown item")
-        cur = p.items.get(req.item_id) or ItemResult(item_id=req.item_id)
+        cur = p.items.get(item.id) or ItemResult(item_id=item.id)
+        _check_version(cur, req.expected_version)
+        if req.action == "dismiss" and (cur.review_state in HUMAN or cur.status in ("conflict", "needs_human")):
+            raise HTTPException(422, "Resolve the open check or edit the verified value")
+        if req.action == "confirm" and (cur.status != "filled" or cur.value in (None, "", [], {})):
+            raise HTTPException(422, "Review the evidence and supply a usable value first")
+        if req.action == "override" and item.type == "Image":
+            raise HTTPException(422, "Use the photo slot to attach evidence")
         value = req.value if req.action == "override" else cur.value
-        if value in (None, "", [], {}) and req.action == "confirm":
-            raise HTTPException(400, "nothing to confirm: pick or type a value")
-        title = p.by_id[req.item_id].title
-        twins = [
-            i.id for i in p.checklist
-            if i.title == title and i.type == p.by_id[req.item_id].type
-            and repr((p.items.get(i.id) or ItemResult(item_id=i.id)).value) == repr(cur.value)
-        ]
-        for iid in twins or [req.item_id]:
-            c = p.items.get(iid) or ItemResult(item_id=iid)
-            state = "corrected_by_user" if (req.action == "override" and value != c.value) else "confirmed_by_user"
-            refs = sorted({e.file or f"segment:{e.segment}" for e in c.evidence if e.file or e.segment is not None})
-            p.overrides[iid] = c.model_copy(
-                update={
-                    "item_id": iid,
-                    "value": value,
-                    "status": "filled",
-                    "confidence": 1.0,
-                    "review_state": state,
-                    "source_agent": "user",
-                    "note": c.note if req.action == "confirm" else None,
-                    "acknowledged_evidence_refs": refs,
-                }
-            )
+        if req.action != "dismiss":
+            _check_review_value(item, value)
+        twins = [i.id for i in p.checklist if i.title == item.title and i.type == item.type
+                 and (p.items.get(i.id) or ItemResult(item_id=i.id)).value == cur.value]
+        for iid in twins:
+            current = p.items.get(iid) or ItemResult(item_id=iid)
+            if iid != item.id and current.review_state in HUMAN and cur.review_state not in HUMAN:
+                continue
+            refs = sorted({e.file or f"segment:{e.segment}" for e in current.evidence if e.file or e.segment is not None})
+            if req.action == "dismiss":
+                p.photo_attachments.pop(iid, None)
+                updated = ItemResult(item_id=iid, source_agent="user", acknowledged_evidence_refs=refs)
+            else:
+                state = "corrected_by_user" if req.action == "override" and value != current.value else "confirmed_by_user"
+                updated = current.model_copy(update={
+                    "value": value, "status": "filled", "confidence": 1.0,
+                    "review_state": state, "source_agent": "user",
+                    "note": current.note if req.action == "confirm" else None, "acknowledged_evidence_refs": refs,
+                })
+            p.overrides[iid] = p.items[iid] = updated
+
     elif req.action == "acknowledge_flag":
-        if not req.flag_key:
-            raise HTTPException(400, "flag_key needed")
+        if not any(flag_key(f) == req.flag_key for f in p.flags):
+            raise HTTPException(400, "This alert is no longer active")
         p.acknowledged.add(req.flag_key)
     elif req.action == "append_note":
         iid, text = req.note_item_id, (req.note_text or "").strip()
@@ -1063,30 +1398,78 @@ def review(pid: str, req: Review):
         cur = p.items.get(iid) or ItemResult(item_id=iid)
         old = cur.value if isinstance(cur.value, str) else ""
         value = old if text in old else (f"{old}\n{text}".strip())
-        p.overrides[iid] = cur.model_copy(
-            update={
-                "value": value,
-                "status": "filled",
-                "confidence": 1.0,
-                "review_state": "confirmed_by_user",
-                "source_agent": "user",
-            }
-        )
+        p.overrides[iid] = p.items[iid] = cur.model_copy(update={
+            "value": value, "status": "filled", "confidence": 1.0,
+            "review_state": "confirmed_by_user", "source_agent": "user",
+        })
         if req.flag_key:
             p.acknowledged.add(req.flag_key)
-        for f in p.flags:
-            if f.append_note and f.append_note.item_id == iid:
-                p.acknowledged.add(flag_key(f))
-    p.apply_overrides()
+
+
+@app.post("/api/projects/{pid}/items/review")
+@_edit_project
+def review(pid: str, req: Review):
+    p = _get(pid)
+    _apply_review(p, req)
+    if p.finished and not p.readiness()["ready"]:
+        p.finished = False
+    return p.state()
+
+
+@app.post("/api/projects/{pid}/items/confirm")
+@_edit_project
+def confirm_items(pid: str, decisions: list[Review]):
+    p = _get(pid)
+    # Check every revision before applying any decisions. Repeated PV/HP rows
+    # can be confirmed together by one decision.
+    for req in decisions:
+        current = p.items.get(req.item_id)
+        if req.action != "confirm" or current is None or current.status != "filled" or current.value in (None, "", [], {}):
+            raise HTTPException(422, "Only filled answers can be confirmed")
+        _check_version(current, req.expected_version)
+        _check_review_value(p.by_id[req.item_id], current.value)
+    for req in decisions:
+        _apply_review(p, req.model_copy(update={"expected_version": None}))
+    return p.state()
+
+
+@app.post("/api/projects/{pid}/review-queue/{batch_id}/keep")
+@_edit_project
+def keep_estimates(pid: str, batch_id: str):
+    p = _get(pid)
+    for batch in p.review_batches:
+        if batch["batch_id"] == batch_id:
+            batch["affected_item_ids"] = [iid for iid in batch["affected_item_ids"] if iid in p.items
+                                         and p.items[iid].status in ("conflict", "needs_human")]
+            batch["review_roof"] = False
+    return p.state()
+
+
+@app.delete("/api/projects/{pid}/rejected-photos/{name}")
+@_edit_project
+def discard_rejected_photo(pid: str, name: str):
+    p = _get(pid)
+    if not any(f.code == "retake_photo" and any(e.file == name for e in f.evidence) for f in p.flags):
+        raise HTTPException(409, "This photo no longer needs a retake")
+    p.photos = [photo for photo in p.photos if photo.name != name]
+    return _run_with_delta(p, source="photo", replaces=name)
+
+
+@app.post("/api/projects/{pid}/capture-360/{action}")
+@_edit_project
+def exterior_guide(pid: str, action: Literal["skip", "resume"]):
+    p = _get(pid)
+    p.exterior_skipped = action == "skip"
     return p.state()
 
 
 @app.post("/api/projects/{pid}/finish")
+@_edit_project
 def finish(pid: str):
     p = _get(pid)
-    r = p.readiness()
-    p.finished = r["ready"]
-    return {"finished": p.finished, **r}
+    readiness = p.readiness()
+    p.finished = readiness["ready"]
+    return {**p.state(), **readiness}
 
 
 @app.get("/api/projects/{pid}/export")

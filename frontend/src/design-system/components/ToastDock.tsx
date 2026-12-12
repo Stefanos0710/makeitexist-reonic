@@ -20,6 +20,7 @@ export interface ToastItem {
   title: string;
   subtitle: string;
   countBadge?: number;
+  canDismiss?: boolean;
 }
 
 interface ToastDockProps {
@@ -169,11 +170,11 @@ export const ToastDock: React.FC<ToastDockProps> = ({
                       </div>
                     </button>
 
-                    {onDismissToast && item.kind !== "analyzing" && (
+                    {onDismissToast && item.kind !== "analyzing" && item.canDismiss !== false && (
                       <button
                         type="button"
                         onClick={() => onDismissToast(item.id)}
-                        aria-label="Dismiss toast"
+                        aria-label="Keep estimates"
                         className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-black/15 hover:bg-black/25"
                       >
                         <X size={15} weight="bold" />

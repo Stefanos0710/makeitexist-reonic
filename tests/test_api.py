@@ -134,14 +134,19 @@ def test_unified_address_roof3d_and_mia_flow(monkeypatch):
     tile_after = next(i for i in td["checklist"]["items"] if i["id"] == tile_id)
     assert tile_after["value"] is None and tile_after["status"] == "missing" and tile_after["confidence"] == 0.0
 
-    # 3. Voice note & Mia flow work seamlessly in offline mode too
-    mia = c.get(f"/api/projects/{pid}/mia")
-    assert mia.status_code == 200 and mia.json()["questions"]
-    ans = c.post(
-        f"/api/projects/{pid}/mia/answer",
-        json={"question": mia.json()["questions"][0], "answer": "Owner-occupied"},
+    # 3. Voice note, Lena session & pull work seamlessly in offline mode too (without overwriting human answers)
+    sess = c.get(f"/api/projects/{pid}/lena/session")
+    assert sess.status_code == 200 and sess.json()["open_items"]
+    own_item = next(i for i in sess.json()["open_items"] if i["title"] == "Ownership")
+    pulled = c.post(
+        f"/api/projects/{pid}/lena/pull",
+        json={"answers": [{"item_id": own_item["id"], "question": "Ownership?", "answer": "Owner-occupied"}]},
     )
-    assert ans.status_code == 200 and ans.json()["voice_notes"]
+    assert pulled.status_code == 200
+    pj = pulled.json()
+    assert pj["batch_delta"]["toast_title"].startswith("Lena")
+    own_after = _items(pj, "Ownership")[0]
+    assert own_after["value"] == "Owner-occupied" and own_after["review_state"] == "ai_estimate" and own_after["source_agent"] == "voice"
 
     # 4. Maps 3D viewer assets are reachable
     assert c.get("/viewer3d.js").status_code == 200
@@ -156,3 +161,107 @@ def test_generated_test_photos_work_offline():
     pid = c.post("/api/projects", json={"name": "Test", "mode": "offline"}).json()["id"]
     r = _ingest(pid, "syn_meter_digital_readable.jpg")
     assert {i["value"] for i in _items(r, "Meter number")} == {"1EMH0012345678"}
+
+
+def test_reopening_keeps_reviews_and_retakes_cannot_confirm_bad_evidence():
+    pid = c.post("/api/projects", json={"name": "Review recovery", "mode": "offline"}).json()["id"]
+    before = _ingest(pid, GLARE)
+    reopened = c.get(f"/api/projects/{pid}").json()
+    assert reopened["review_batches"][0]["rejected_photos"][0]["file"] == GLARE
+    assert reopened["review_batches"][0]["batch_id"] == before["batch_delta"]["batch_id"]
+    photo = _items(reopened, "Photo of meter 1.8.0 (readable meter number and reading)")[0]
+    assert photo["status"] == "needs_human"
+    assert any(e["file"] == GLARE for e in photo["evidence"])
+    assert c.post(f"/api/projects/{pid}/items/review",
+                  json={"item_id": photo["id"], "action": "confirm"}).status_code == 422
+
+    sharp = _ingest(pid, SHARP, replaces=GLARE)
+    assert all(not batch["rejected_photos"] for batch in sharp["review_batches"])
+    repeated = _ingest(pid, GLARE)
+    assert GLARE not in repeated["photos"]
+    assert repeated["upload"]["rejected"][0]["file"] == GLARE
+
+
+def test_targeted_capture_and_conditional_finish_blockers():
+    base = c.post("/api/projects", json={"mode": "offline"}).json()
+    pid = base["id"]
+    scaffold = _items(base, "Scaffolding area")[0]
+    opt = _items(base, "Can scaffolding be put up?")[0]
+    part = next(iter(scaffold["parts"]))
+    results = c.post(f"/api/projects/{pid}/ingest", data={
+        "demo_photos": json.dumps(["img_5cq8xi5cq8xi5cq8.jpg"]),
+        "target_item_id": scaffold["id"], "target_part_id": part,
+    }).json()
+    assert _items(results, "Scaffolding area")[0]["value"] == {part: ["img_5cq8xi5cq8xi5cq8.jpg"]}
+    for group in results["finish_readiness"]["blocking_sections"]:
+        assert not any(b["item_id"] == scaffold["id"] for b in group["blockers"])
+    after = c.post(f"/api/projects/{pid}/items/review",
+                   json={"item_id": opt["id"], "action": "override", "value": "No"}).json()
+    assert not _items(after, "Scaffolding area")
+
+
+def test_upload_valid_photos_alongside_rejected_files_and_transcript(monkeypatch, tmp_path):
+    from pathlib import Path
+    from copilot.agents.voice import extract
+
+    monkeypatch.setattr(extract, "CACHE", tmp_path)
+    pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
+    photo = "img_lzqddulzqddulzqd.jpg"
+    transcript = Path("eval/cases/case_03_hot_water_conflict/transcript.json").read_bytes()
+    picked = [
+        ("files", ("broken.jpg", b"no pic", "image/jpeg")),
+        ("files", ("broken.json", b"{", "application/json")),
+        ("files", ("meeting.json", transcript, "application/json")),
+        ("files", (photo, Path("data/images", photo).read_bytes(), "image/jpeg")),
+    ]
+    response = c.post(f"/api/projects/{pid}/ingest", files=picked)
+    assert response.status_code == 200
+    state = response.json()
+    assert state["transcript_label"] == "meeting.json"
+    assert state["transcript_notice"]
+    assert state["photos"] == [photo]
+    assert state["upload"]["accepted"] == [photo, "meeting.json"]
+    assert {e["file"] for e in state["upload"]["rejected"]} == {"broken.jpg", "broken.json"}
+
+
+def test_stale_edit_and_invalid_birth_date_are_refused():
+    base = c.post("/api/projects", json={"mode": "offline"}).json()
+    pid = base["id"]
+    note = _items(base, "Other customer wishes")[0]
+    birthday = _items(base, "Customer's date of birth")[0]
+    review = f"/api/projects/{pid}/items/review"
+    body = {"action": "override", "item_id": note["id"], "expected_version": note["version"]}
+    assert c.post(review, json={**body, "value": "newer answer"}).status_code == 200
+    assert c.post(review, json={**body, "value": "stale answer"}).status_code == 409
+    assert c.post(review, json={"action": "dismiss", "item_id": note["id"]}).status_code == 422
+    assert _items(c.get(f"/api/projects/{pid}").json(), note["title"])[0]["value"] == "newer answer"
+    for value in ("ASAP", "1990-02-31", "2099-12-01"):
+        assert c.post(review, json={"action": "override", "item_id": birthday["id"], "value": value}).status_code == 422
+    assert c.post(review, json={"action": "override", "item_id": birthday["id"], "value": "1990-02-28"}).status_code == 200
+
+
+def test_exterior_capture_records_distinct_sides_and_resumes():
+    pid = c.post("/api/projects", json={"mode": "offline"}).json()["id"]
+    front = "img_6rqpx36rqpx36rqp.jpg"
+    start = _ingest(pid, front)
+    assert start["capture_360"]["sides"] == {"front": front}
+    repeated = c.post(f"/api/projects/{pid}/ingest", data={
+        "demo_photos": json.dumps([front]), "side": "left",
+    }).json()
+    assert repeated["capture_360"]["sides"] == {"front": front}
+    assert repeated["upload"]["rejected"]
+    url = f"/api/projects/{pid}/capture-360"
+    assert c.post(url + "/skip").json()["capture_360"]["skipped"]
+    resumed = c.post(url + "/resume").json()
+    assert not resumed["capture_360"]["skipped"]
+    assert resumed["capture_360"]["sides"] == {"front": front}
+    for side, file in [
+        ("left", "img_lvx4omlvx4omlvx4.jpg"),
+        ("back", "img_g965f0g965f0g965.jpg"),
+        ("right", "img_qonin4qonin4qoni.jpg"),
+    ]:
+        result = c.post(f"/api/projects/{pid}/ingest", data={
+            "demo_photos": json.dumps([file]), "side": side,
+        }).json()
+        assert result["capture_360"]["sides"].get(side) == file
+    assert result["roof_insights"]["exterior_angles"] == 4
