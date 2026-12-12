@@ -202,6 +202,7 @@ def test_roof_insights_use_each_fields_best_usable_photo(monkeypatch, tmp_path):
     assert insights["roof_condition"] == {
         "value": "Good", "review_state": "ai_estimate", "confidence": 0.86,
         "reason": "Intact tiles around the panels",
+        "evidence": [api.Evidence(type="photo", file=overview, source_agent="roof").model_dump()],
     }
     assert [batch["batch_id"] for batch in state["review_batches"] if batch["review_roof"]] == [
         state["batch_delta"]["batch_id"]
@@ -242,18 +243,20 @@ def test_reopening_keeps_reviews_and_retakes_cannot_confirm_bad_evidence():
     assert repeated["upload"]["rejected"][0]["file"] == GLARE
 
 
-def test_pv_scope_and_roof_photo_requirements():
+def test_pv_scope_keeps_roof_photos_as_optional_evidence():
     base = c.post("/api/projects", json={"mode": "offline", "visit_type": "pv"}).json()
     pid = base["id"]
     assert [s["id"] for s in base["sections"]] == ["address", "customer", "roof", "electrical"]
     assert not _items(base, "Scaffolding area")
 
     roof = _items(base, "Photos of the roof surfaces")[0]
+    assert not roof["required"] and not roof["required_parts"]
     part = next(part_id for part_id, label in roof["parts"].items() if label == "Roof surfaces not to cover")
     photo = "img_6rqpx36rqpx36rqp.jpg"
     results = _ingest(pid, photo)
-    assert any(part == b.get("part_id") for group in results["finish_readiness"]["blocking_sections"]
-               for b in group["blockers"])
+    assert photo in results["photos"]
+    assert not any(b.get("part_id") for group in results["finish_readiness"]["blocking_sections"]
+                   for b in group["blockers"])
     after = c.post(f"/api/projects/{pid}/photo-assignment",
                    json={"item_id": roof["id"], "part_id": part, "file": photo})
     assert after.status_code == 200, after.text
@@ -261,6 +264,12 @@ def test_pv_scope_and_roof_photo_requirements():
     assert _items(assigned, "Photos of the roof surfaces")[0]["value"][part] == [photo]
     assert not any(part == b.get("part_id") for group in assigned["finish_readiness"]["blocking_sections"]
                    for b in group["blockers"])
+    pitch = _items(assigned, "Roof pitch")[0]
+    evidence = c.post(f"/api/projects/{pid}/photo-assignment", json={"item_id": pitch["id"], "file": photo})
+    assert evidence.status_code == 200, evidence.text
+    linked = _items(evidence.json(), "Roof pitch")[0]
+    assert linked["review_state"] == pitch["review_state"]
+    assert photo in {entry["file"] for entry in linked["evidence"]}
 
 
 def test_upload_valid_photos_alongside_rejected_files_and_transcript(monkeypatch, tmp_path):

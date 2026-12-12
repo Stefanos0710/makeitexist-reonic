@@ -17,6 +17,8 @@ import re
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from copilot.visit_workflow import AUTOMATIC_CHECK_ITEMS
+
 router = APIRouter()
 
 # route stops: outside → roof → heating/basement → meter → paperwork (nobody walks back and forth)
@@ -161,12 +163,14 @@ def build_state(state: dict, role: str = "sales", lang: str = "en") -> dict:
     open_items, seen = [], set()
     for it in items:
         if it.get("type") not in ("Image", "Signature", "Heading", "") and it.get("status") in ("missing", "needs_human", "conflict") \
+                and it["title"] not in AUTOMATIC_CHECK_ITEMS \
                 and it["title"] not in seen:
             seen.add(it["title"])
             open_items.append({"item_id": it["id"], "title": it["title"], "status": it["status"],
                                "required": it.get("required")})
     deferred = set(state.get("follow_ups", []))
-    todo = [s for s in slots if s["status"] != "done" and s["item_id"] not in deferred]
+    todo = [s for s in slots if (s["status"] == "retake" or (s["required"] and s["status"] != "done"))
+            and s["item_id"] not in deferred]
     nxt = next((s for s in todo if s["status"] == "retake"), None) or (todo[0] if todo else None)
     return {"role": role, "lang": lang, "slots": slots, "open_items": open_items[:25],
             "progress": {"photos_done": sum(s["status"] == "done" for s in slots), "photos_total": len(slots),
@@ -215,7 +219,9 @@ def summarize(state: dict, notes: list[str], transcript_label: str | None, role:
     """Notes summary + what's missing + next steps. LLM writes the wording; only open items it was given and the
     notes' own content may appear (anything else is dropped)."""
     g = build_state(state, role, lang)
-    open_titles = [i["title"] for i in g["open_items"]] + [s["title"] for s in g["slots"] if s["status"] != "done"]
+    open_titles = [i["title"] for i in g["open_items"]] + [
+        s["title"] for s in g["slots"] if s["status"] == "retake" or (s["required"] and s["status"] != "done")
+    ]
     fallback_steps = ([f"{'Retake' if lang == 'en' else 'Neu fotografieren'}: {s['label']}" for s in g["slots"] if s["status"] == "retake"] +
                       [f"{'Photo' if lang == 'en' else 'Foto'}: {s['label']}" for s in g["slots"] if s["status"] == "open" and s["required"]] +
                       [f"{'Ask' if lang == 'en' else 'Fragen'}: {t}" for t in [i['title'] for i in g['open_items'] if i['status'] == 'conflict']])[:5]

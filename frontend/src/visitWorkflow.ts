@@ -17,14 +17,15 @@ export const roofFieldOptions: Record<RoofField, string[]> = {
   roof_condition: ["Excellent", "Good", "Mediocre", "Poor"],
 };
 
-export function fileParts(item: ApiItem) {
-  return typeof item.value === "object" && item.value && !Array.isArray(item.value) ? item.value : {};
+export const isPhotoQualityCheck = (item: ApiItem) => item.title === "Photo quality check";
+
+export function hasDifferentAnswers(item: ApiItem) {
+  const answers = item.candidates ?? [];
+  return new Set(answers.map(({ value }) => JSON.stringify(Array.isArray(value) ? [...value].sort() : value))).size > 1;
 }
 
 export function completeItem(item: ApiItem) {
-  if (item.type === "Image" && item.status === "missing" && item.required_parts.length === 0 && item.required) return true;
-  return item.status === "filled" && isHumanVerified(item)
-    && item.required_parts.every((part) => Boolean(fileParts(item)[part]?.length));
+  return item.status === "filled" && isHumanVerified(item);
 }
 
 function itemPriority(item: ApiItem) {
@@ -36,7 +37,7 @@ export function visitSections(project: ProjectState) {
   return project.sections.map((section) => {
     const byTitle = new Map<string, ApiItem>();
     for (const item of project.checklist.items) {
-      if (item.section !== section.id) continue;
+      if (item.section !== section.id || item.type === "Image" || isPhotoQualityCheck(item)) continue;
       const previous = byTitle.get(item.title);
       if (!previous || itemPriority(item) > itemPriority(previous)) byTitle.set(item.title, item);
     }
@@ -46,10 +47,9 @@ export function visitSections(project: ProjectState) {
     const relevant = items.filter((item) => item.required || item.status !== "missing" || project.follow_ups.includes(item.id));
     const observations = section.id === "roof"
       ? roofFields.filter((field) => project.roof_insights[field].review_state) : [];
-    const critical = sectionFlags.filter((flag) => flag.level === "high");
+    const critical = sectionFlags.filter((flag) => flag.level === "high" && flag.code !== "retake_photo");
     const unfinished = relevant.filter((item) => !completeItem(item));
-    const reviewRoof = observations.filter((field) => project.roof_insights[field].review_state === "ai_estimate" ||
-      project.roof_insights[field].review_state === "needs_human");
+    const reviewRoof = observations.filter((field) => ["ai_estimate", "needs_human", "conflict"].includes(project.roof_insights[field].review_state ?? ""));
     const openCritical = critical.filter((flag) => !flag.acknowledged);
     const review = unfinished.filter((item) => item.status !== "missing").length + reviewRoof.length + openCritical.length;
     const total = relevant.length + observations.length + critical.length + Number(section.id === "address");
@@ -62,6 +62,8 @@ export function visitSections(project: ProjectState) {
     return {
       ...section, items, flags, done: total - pending.length, review, total, pending, complete: pending.length === 0,
       deferred: pending.filter((key) => project.follow_ups.includes(key)).length,
+      conflicts: items.filter((item) => item.status === "conflict").length
+        + observations.filter((field) => project.roof_insights[field].review_state === "conflict").length,
       lena: items.filter((item) => item.added_by_lena).length,
     };
   });

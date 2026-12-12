@@ -15,6 +15,7 @@ interface SiteRoof3DCardProps {
   dossier: SiteDossierSummary;
   onExpand?: () => void;
   hideIframe?: boolean;
+  compactPreview?: boolean;
 }
 
 function directionDotColor(dir: string, az?: number | null): string {
@@ -52,8 +53,9 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
   dossier,
   onExpand,
   hideIframe = false,
+  compactPreview = false,
 }) => {
-  const defaultMode = dossier.has_roof3d ? "model" : "faces";
+  const defaultMode = compactPreview ? "photo" : dossier.has_roof3d ? "model" : "faces";
   const embedSrc = buildView3dSrc(projectId, dossier, { mode: defaultMode, compact: true });
   const kwp =
     dossier.panel_kwp != null
@@ -67,16 +69,23 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-blue-soft px-2.5 py-1 text-xs font-semibold text-link">
-            <CubeFocus size={13} weight="regular" className="text-link" />
-            {dossier.has_lod2
-              ? dossier.has_roof3d
-                ? "LoD2 + 3D PV"
-                : "LoD2 3D"
-              : dossier.has_3d_viewer
-              ? "Solar 3D"
-              : embedSrc ? "OSM 3D" : "Measurements"}
-          </span>
+          {compactPreview ? (
+            <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <CubeFocus size={17} className="text-link" />
+              Property in 3D
+            </h2>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full bg-blue-soft px-2.5 py-1 text-xs font-semibold text-link">
+              <CubeFocus size={13} weight="regular" className="text-link" />
+              {dossier.has_lod2
+                ? dossier.has_roof3d
+                  ? "LoD2 + 3D PV"
+                  : "LoD2 3D"
+                : dossier.has_3d_viewer
+                ? "Solar 3D"
+                : embedSrc ? "OSM 3D" : "Measurements"}
+            </span>
+          )}
           {dossier.roof_form && (
             <span className="rounded-lg border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink">
               {dossier.roof_form}
@@ -92,11 +101,11 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
         {onExpand && (
           <Button
             size="sm"
-            variant="primary"
+            variant={compactPreview ? "secondary" : "primary"}
             leftIcon={<CubeFocus size={15} weight="regular" />}
             onClick={onExpand}
           >
-            {embedSrc ? "Full 3D + Table" : "View measurements"}
+            {compactPreview ? "Expand" : embedSrc ? "Full 3D + Table" : "View measurements"}
           </Button>
         )}
       </div>
@@ -105,10 +114,11 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
       {!hideIframe && embedSrc && (
         <div className="overflow-hidden rounded-2xl border border-line bg-white">
           <iframe
-            key={dossier.address}
+            key={embedSrc}
             title="3D Roof & Solar Model"
             src={embedSrc}
-            className="block h-[clamp(12rem,44dvh,20rem)] w-full"
+            loading={compactPreview ? "lazy" : undefined}
+            className={`block w-full ${compactPreview ? "h-[clamp(16rem,37dvh,22rem)]" : "h-[clamp(12rem,44dvh,20rem)]"}`}
           />
         </div>
       )}
@@ -116,8 +126,7 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
         <p className="text-xs font-semibold text-ink">No 3D model is available for this address.</p>
       )}
 
-      {/* Key Roof & PV Measurements Grid */}
-      <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+      {!compactPreview && <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
         {kwp != null && (
           <div className="rounded-control bg-amber-soft px-3 py-2.5">
             <p className="flex items-center gap-1 text-xs font-medium text-amber">
@@ -185,10 +194,10 @@ export const SiteRoof3DCard: React.FC<SiteRoof3DCardProps> = ({
             )}
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Colored Roof Faces & Pitch / Direction Breakdown */}
-      {dossier.faces && dossier.faces.length > 0 && (
+      {!compactPreview && dossier.faces && dossier.faces.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-[10.5px] font-semibold uppercase tracking-wider text-muted">
             Roof faces ({dossier.faces.length})

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "01-new-customer",
+  "title": "New customer",
+  "videoStartSeconds": 62,
+  "durationMs": 12000,
+  "viewport": { "width": 432, "height": 768 },
+  "hideLena": true,
+  "setup": [
+    { "action": "navigate", "path": "/#/visit" },
+    { "action": "expect", "target": { "text": "No site visits yet." } }
+  ],
+  "steps": [
+    {
+      "id": "open-new-customer",
+      "atMs": 650,
+      "action": "click",
+      "onScreen": "Open the new customer form from Projects.",
+      "target": { "role": "button", "name": "Create New Customer" }
+    },
+    {
+      "id": "type-family-name",
+      "atMs": 1400,
+      "action": "type",
+      "onScreen": "Type Family Weber one character at a time.",
+      "target": { "label": "Customer / family name" },
+      "text": "Family Weber",
+      "keyDelayMs": 78
+    },
+    {
+      "id": "select-solar-only",
+      "atMs": 3000,
+      "action": "click",
+      "onScreen": "Select Solar PV, the solar-only visit type.",
+      "target": { "role": "button", "name": "Solar PV" }
+    },
+    {
+      "id": "create-visit",
+      "atMs": 4000,
+      "action": "click",
+      "onScreen": "Create the visit and open the Hub.",
+      "target": { "role": "button", "name": "Create visit" }
+    },
+    {
+      "id": "check-hub",
+      "atMs": 4750,
+      "action": "expect",
+      "onScreen": "The Family Weber Hub is visible.",
+      "target": { "role": "heading", "name": "Family Weber" }
+    },
+    {
+      "id": "open-address",
+      "atMs": 6000,
+      "action": "click",
+      "onScreen": "Open Address, where the Ownership checklist item lives.",
+      "target": { "role": "button", "name": "1. Address", "exact": false }
+    },
+    {
+      "id": "open-ownership",
+      "atMs": 7330,
+      "action": "click",
+      "onScreen": "Expand the Ownership row.",
+      "target": { "role": "button", "name": "Ownership" }
+    },
+    {
+      "id": "select-owner-only",
+      "atMs": 8910,
+      "action": "click",
+      "onScreen": "Choose Owner only. The row stays expanded in place and the selected answer turns green.",
+      "target": { "role": "button", "name": "Owner only" }
+    },
+    {
+      "id": "check-owner-only",
+      "atMs": 9500,
+      "action": "expect",
+      "onScreen": "Verify that Owner only is selected inside the still-expanded Ownership row.",
+      "target": {
+        "selector": "button[aria-pressed='true']",
+        "has": { "text": "Owner only" },
+        "within": { "selector": "article", "has": { "role": "button", "name": "Ownership" } }
+      }
+    },
+    {
+      "id": "show-confirmed",
+      "atMs": 9700,
+      "action": "expect",
+      "onScreen": "Hold on the expanded Ownership row and its green Confirmed badge.",
+      "target": {
+        "text": "Confirmed",
+        "within": { "selector": "article", "has": { "role": "button", "name": "Ownership" } }
+      }
+    }
+  ],
+  "narration": [
+    { "startMs": 200, "endMs": 3150, "text": "Each visit starts with Reonic's empty checklist." },
+    { "startMs": 3250, "endMs": 8100, "text": "Known facts go in by hand, like ownership: owner only." },
+    { "startMs": 8200, "endMs": 11950, "text": "Whatever a person enters or confirms turns green." }
+  ]
+}

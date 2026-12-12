@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from copilot.checklist import FlatItem
+from copilot.visit_workflow import AUTOMATIC_CHECK_ITEMS
 
 TOPICS = ["Customer wishes", "Building", "Roof", "Heating + hot water", "Electrical + meter", "Outdoor"]
 TOPICS_DE = {"Customer wishes": "Ihre Wünsche", "Building": "Das Gebäude", "Roof": "Das Dach",
@@ -115,11 +116,8 @@ QUESTIONS: dict[str, Q] = {
         "Gibt es etwas zum Garten oder Außenbereich, das wir wissen sollten — Platz, Untergrund, Zugang?"),
 }
 
-NOT_SPOKEN = {"Photo quality check"}   # a tick list about the photos themselves: the installer ticks it, nobody says it
-
-
 def spoken(item: FlatItem) -> bool:
-    return item.type not in ("Image",) and item.title not in NOT_SPOKEN
+    return item.type != "Image" and item.title not in AUTOMATIC_CHECK_ITEMS
 
 
 def question(item: FlatItem) -> Q:

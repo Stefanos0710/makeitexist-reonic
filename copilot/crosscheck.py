@@ -8,11 +8,28 @@ from __future__ import annotations
 from collections import defaultdict
 
 from copilot.checklist import FlatItem, is_visible
-from copilot.schema import CONFIDENCE_GATE, Flag, ItemResult
+from copilot.schema import CONFIDENCE_GATE, Flag, ItemResult, SourceAnswer
 
 
 def _answer_key(value):
     return repr(sorted(value) if isinstance(value, list) else value)
+
+
+def source_answers(item: ItemResult) -> list[SourceAnswer]:
+    if item.candidates:
+        return item.candidates
+    if isinstance(item.value, (str, list)) and item.value:
+        return [SourceAnswer(value=item.value, source_agent=item.source_agent,
+                             tentative=item.status != "filled", evidence=item.evidence)]
+    return []
+
+
+def evidence_refs(item: ItemResult) -> set[str]:
+    return {
+        e.file or (f"segment:{e.segment}" if e.segment is not None else f"{e.type}:{e.quote}")
+        for e in item.evidence
+        if e.file or e.segment is not None or (e.quote and e.type in ("voice_note", "transcript", "geo"))
+    }
 
 
 def merge(candidates: list[ItemResult], items: list[FlatItem], flags: list[Flag] | None = None) -> dict[str, ItemResult]:
@@ -24,36 +41,39 @@ def merge(candidates: list[ItemResult], items: list[FlatItem], flags: list[Flag]
     merged: dict[str, ItemResult] = {}
     for item_id, cands in by_item.items():
         answered = [c for c in cands if c.value not in (None, "", [], {})]
+        sources = list({source.model_dump_json(): source for c in cands for source in source_answers(c)}.values())
+        ev = list({e.model_dump_json(): e for c in cands for e in c.evidence}.values())
         user = [c for c in cands if c.source_agent == "user"]
         if user:
             verified = user[-1]
-            old_refs = set(verified.acknowledged_evidence_refs)
+            old_refs = set(verified.acknowledged_evidence_refs) | evidence_refs(verified)
             new_conflicts = [
                 candidate for candidate in answered
                 if candidate.source_agent != "user" and _answer_key(candidate.value) != _answer_key(verified.value)
                 and candidate.status == "filled" and candidate.confidence >= CONFIDENCE_GATE
-                and not isinstance(candidate.value, dict) and any(
-                    (ev.file or f"segment:{ev.segment}") not in old_refs
-                    for ev in candidate.evidence if ev.file or ev.segment is not None
-                )
+                and (old_refs or candidate.source_agent == "lena")
+                and not isinstance(candidate.value, dict) and evidence_refs(candidate) - old_refs
             ]
-            if not old_refs or verified.value is None or not new_conflicts:
-                merged[item_id] = verified
+            if verified.value is None or not new_conflicts:
+                merged[item_id] = verified.model_copy(update={"evidence": ev, "candidates": sources})
                 continue
             answered = [verified, *new_conflicts]
         values = {_answer_key(c.value) for c in answered}
-        ev = [e for c in cands for e in c.evidence]
+        explicit_conflict = next((c for c in cands if c.status == "conflict"), None)
         if len(values) > 1:
             note = "Sources disagree, human decision needed: " + "; ".join(
                 f"{c.source_agent} says {c.value!r}" for c in answered)
             merged[item_id] = ItemResult(item_id=item_id, value=None, status="conflict", confidence=0.0,
-                                         evidence=ev, note=note, source_agent="crosscheck")
+                                         evidence=ev, note=note, source_agent="crosscheck", candidates=sources)
             if flags is not None:
                 flags.append(Flag(level="medium", text=note, item_ids=[item_id], evidence=ev))
+        elif explicit_conflict:
+            merged[item_id] = explicit_conflict.model_copy(update={"evidence": ev, "candidates": sources})
         else:
             best = max(cands, key=lambda c: c.confidence)
             merged[item_id] = best.model_copy(update={
-                "evidence": ev, "confidence": min(1.0, best.confidence + 0.1 * max(0, len(answered) - 1))})  # bonus only for extra agreeing answers
+                "evidence": ev, "candidates": sources,
+                "confidence": min(1.0, best.confidence + 0.1 * max(0, len(answered) - 1))})  # bonus only for extra agreeing answers
 
     by_id = {i.id: i for i in items}
     values = {k: v.value for k, v in merged.items()}

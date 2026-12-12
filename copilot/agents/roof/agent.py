@@ -27,7 +27,7 @@ from copilot.agents.base import AgentOutput, VisitContext
 from copilot.agents.roof.schema import RoofObservation, TileType
 from copilot.agents.roof.vision import observe_all
 from copilot.checklist import FlatItem
-from copilot.schema import Evidence, Flag, ItemResult, PhotoLabel
+from copilot.schema import Evidence, Flag, ItemResult, PhotoLabel, SourceAnswer
 from copilot.tracing import observe
 
 CONFIDENCE_THRESHOLD = 0.70
@@ -178,6 +178,10 @@ def decide(ctx: VisitContext, obs: list[RoofObservation]) -> AgentOutput:
                             evidence=ev,
                             note=note,
                             source_agent="roof",
+                            candidates=[
+                                SourceAnswer(value=photo_tile, source_agent="roof", evidence=ev[:-1]),
+                                SourceAnswer(value=v_tile, source_agent="voice_note", evidence=[v_ev]),
+                            ],
                         )
                     )
                     flags.append(

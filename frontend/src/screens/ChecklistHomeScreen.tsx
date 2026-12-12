@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowRight, BellSimple, Camera, CaretDown, CaretLeft, CheckCircle, DotsThree, FileCode, GearSix, House, ImageSquare,
-  MapPin, PhoneCall, UploadSimple,
+  ArrowRight, BellSimple, Camera, CaretDown, CaretLeft, CheckCircle, CubeFocus, DotsThree, FileCode, GearSix, House, ImageSquare,
+  MapPin, PhoneCall, SpinnerGap, UploadSimple,
 } from "@phosphor-icons/react";
 import { Button, CalloutBanner, CameraFab, ReviewSheet } from "../design-system";
 import {
-  copilotApi, extractSuggestion, isHumanVerified, parseConflictChoices, photoUrl, photosOf, RequestError,
+  copilotApi, extractSuggestion, isHumanVerified, parseConflictChoices, photoUrl, RequestError,
   toReviewStatus, valueText, visitTypeNames, type ApiFlag, type ApiItem, type BatchDelta, type DemoAddress, type Evidence,
-  type ProjectState, type SectionId, type VisitType,
+  type ProjectState, type SectionId, type SourceAnswer, type VisitType,
 } from "../api/copilotApi";
 import { CaptureScreen, type CaptureShotPayload } from "../components/CaptureScreen";
 import { ChecklistProgress } from "../components/ChecklistProgress";
@@ -17,9 +17,9 @@ import { PhotoWithBoxes } from "../components/PhotoWithBoxes";
 import { SendLenaSheet } from "../components/SendLenaSheet";
 import { SiteRoof3DCard } from "../components/SiteRoof3DCard";
 import { VisitTaskRow, type TaskEditor } from "../components/VisitTaskRow";
-import { completeItem, fileParts, photoSection, roofFieldNames, roofFieldOptions, roofFields, visitSections, type RoofField } from "../visitWorkflow";
+import { completeItem, hasDifferentAnswers, isPhotoQualityCheck, photoSection, roofFieldNames, roofFieldOptions, roofFields, visitSections, type RoofField } from "../visitWorkflow";
 import { VisitHub } from "./VisitHub";
-import { fieldPresentation, photoPartLabel, sectionSummaries } from "../visitPresentation";
+import { fieldPresentation, sectionSummaries } from "../visitPresentation";
 import { GuideSheet } from "../components/voice/GuideSheet";
 import { LenaAvatar } from "../components/voice/LenaAvatar";
 import { firstPhotoSection, nextGuideStep, understandReply } from "../components/voice/visitGuide";
@@ -33,14 +33,26 @@ interface Props {
 
 type CustomerPull = Parameters<typeof copilotApi.pullLena>[1];
 
+const PHOTO_QUALITY_LABELS: Record<string, { clear: string; issue: string }> = {
+  "No distracting reflections": { clear: "Glare-free", issue: "Glare" },
+  "Correct brightness (adjust the brightness settings)": { clear: "Brightness OK", issue: "Poor lighting" },
+  "No fingers, shadows or other objects in the picture": { clear: "Clear view", issue: "Partly obstructed" },
+  "Important areas photographed from different angles": { clear: "Multiple angles", issue: "Limited coverage" },
+};
+
 function sectionFromUrl(project: ProjectState): SectionId | null {
   const section = visitWindow.location.hash.split("/")[3];
   return project.sections.find((entry) => entry.id === section)?.id ?? null;
 }
 
-function photoCanBeExcluded(item: ApiItem, title: string, project: ProjectState) {
-  return title === "Roof surfaces not to cover" || (item.title === "Photos of the solar thermal system"
-    && project.checklist.items.some((other) => other.title === "Is there a solar thermal system?" && other.value === "No" && isHumanVerified(other)));
+function sourceLabel(answer: SourceAnswer) {
+  if (answer.source_agent === "user") return "Saved answer";
+  if (answer.source_agent === "lena") return "Customer via Lena";
+  if (answer.source_agent === "site_geo" || answer.evidence.some((entry) => entry.type === "geo")) return "Maps";
+  if (answer.source_agent === "voice_note" || answer.evidence.some((entry) => entry.type === "voice_note")) return "Voice note";
+  if (answer.source_agent === "voice" || answer.evidence.some((entry) => entry.type === "transcript")) return "Transcript";
+  if (answer.evidence.some((entry) => entry.file)) return "Site photo";
+  return "Analysis";
 }
 
 export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjectUpdate }: Props) {
@@ -65,14 +77,14 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   const [addressDraft, setAddressDraft] = useState(initialProject.metadata.address);
   const [addressOptions, setAddressOptions] = useState<DemoAddress[] | null>(null);
   const [addressFeedback, setAddressFeedback] = useState<{ message: string; suggestion?: string; lookup: boolean } | null>(null);
-  const [openDisclosure, setOpenDisclosure] = useState<string | null>(null);
+  const [openDisclosure, setOpenDisclosure] = useState<{ id: string; checklistOrder?: string[] } | null>(null);
   const [photoPreview, setPhotoPreview] = useState<{
     file: string;
     title: string;
     evidence: Evidence[];
     tone: "red" | "green" | "gold";
   } | null>(null);
-  const [assignment, setAssignment] = useState<{ item: ApiItem; part: string } | null>(null);
+  const [assignment, setAssignment] = useState<ApiItem | null>(null);
   const [settingsDraft, setSettingsDraft] = useState(initialProject.metadata);
   const transcriptInput = useRef<HTMLInputElement>(null);
   const busyRef = useRef(false);
@@ -103,14 +115,21 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
 
   function disclosure(id: string) {
     return {
-      open: openDisclosure === id,
-      onToggle: () => setOpenDisclosure((open) => open === id ? null : id),
-      onSaved: () => setOpenDisclosure((open) => open === id ? null : open),
+      open: openDisclosure?.id === id,
+      onToggle: () => {
+        if (openDisclosure?.id === id) setOpenDisclosure(null);
+        else openTask(id);
+      },
     };
   }
 
+  function openTask(id: string) {
+    const order = checklistRows.map((entry) => entry.id);
+    setOpenDisclosure({ id, checklistOrder: order.includes(id) ? order : undefined });
+  }
+
   function jumpToTask(id: string) {
-    setOpenDisclosure(id);
+    openTask(id);
     requestAnimationFrame(() => {
       const task = document.getElementById(`item-${id}`);
       task?.querySelector("button")?.focus({ preventScroll: true });
@@ -261,7 +280,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     })));
   }
 
-  async function reviewRoof(field: RoofField, action: "confirm" | "override", value?: string) {
+  async function reviewRoof(field: RoofField, action: "confirm" | "override" | "flag_conflict", value?: string) {
     return Boolean(await perform("Saving review…", () => copilotApi.reviewRoofSub(project.id, {
       field, action, value, expected: project.roof_insights[field],
     })));
@@ -286,7 +305,6 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     if (updated) {
       setAddressDraft(updated.metadata.address);
       setAddressOptions(null);
-      setOpenDisclosure((open) => open === "property-address" ? null : open);
       setRecent(updated.batch_delta);
       if (updated.site_dossier?.has_3d_viewer) goTo(null);   // confirmed address with a model: show the house on the hub
     }
@@ -366,14 +384,67 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     );
   }
 
+  function renderPhotoQuality(item: ApiItem) {
+    const issues = Array.from((item.note ?? "").matchAll(/Fails '([^']+)': ([^;]+)/g), ([, check, files]) => ({
+      label: PHOTO_QUALITY_LABELS[check]?.issue ?? check,
+      files: files.split(", "),
+    }));
+    const passed = Array.isArray(item.value) ? item.value.map((check) => PHOTO_QUALITY_LABELS[check]?.clear ?? check) : [];
+    const checkedLabel = item.source_agent === "electrical" ? "Auto-checked" : "Checked";
+    return (
+      <VisitTaskRow id={item.id} {...disclosure(item.id)} label="Photo quality" icon={<ImageSquare size={17} />}
+        summary={issues.map((issue) => issue.label).join(" · ") || passed.slice(0, 2).join(" · ")}
+        status={issues.length ? "needs_review" : undefined}
+        statusLabel={issues.length ? `${issues.length} ${issues.length === 1 ? "issue" : "issues"}` : checkedLabel}>
+        {issues.map(({ label, files }) => (
+          <div key={label} className="flex flex-wrap items-center gap-2">
+            <p className="flex-1 text-sm font-medium text-amber">{label}</p>
+            {files.map((file, index) => (
+              <button key={file} type="button" aria-label={`View photo ${index + 1} with ${label.toLowerCase()}`}
+                className="reonic-interactive size-12 cursor-pointer overflow-hidden rounded-lg border border-line hover:border-action"
+                onClick={() => previewPhoto(file, label, item.evidence, "gold")}>
+                <img src={photoUrl(file)} alt="" className="size-full object-cover" loading="lazy" />
+              </button>
+            ))}
+          </div>
+        ))}
+        {passed.length > 0 && <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+          {passed.map((label) => <span key={label} className="inline-flex items-center gap-1">
+            <CheckCircle size={14} className="text-green" />{label}
+          </span>)}
+        </p>}
+        {!issues.length && !passed.length && <p className="text-xs text-muted">Quality check recorded.</p>}
+      </VisitTaskRow>
+    );
+  }
+
+  function renderEvidence(entries: Evidence[], title: string, tone: "red" | "green" | "gold") {
+    const files = [...new Set(entries.flatMap((entry) => entry.file ? [entry.file] : []))];
+    const quotes = [...new Set(entries.flatMap((entry) => entry.quote && entry.type !== "rule" ? [entry.quote] : []))];
+    if (!files.length && !quotes.length) return null;
+    return (
+      <div className="space-y-1.5">
+        {quotes.map((quote) => <p key={quote} className="text-xs leading-snug wrap-anywhere text-subtle">{quote}</p>)}
+        {files.length > 0 && <div className="flex flex-wrap gap-1.5">
+          {files.map((file, index) => (
+            <button key={file} type="button" aria-label={`View ${title.toLowerCase()} evidence ${index + 1}`}
+              className="reonic-interactive h-12 w-15 cursor-pointer overflow-hidden rounded-lg border border-line bg-paper hover:border-action"
+              onClick={() => previewPhoto(file, title, entries, tone)}>
+              <img className="size-full object-cover" src={photoUrl(file)} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>}
+      </div>
+    );
+  }
+
   function renderRow(item: ApiItem) {
     const verified = completeItem(item);
     const deferred = project.follow_ups.includes(item.id);
     const status = toReviewStatus(item);
-    const photoField = item.type === "Image";
     const presentation = fieldPresentation(item.title);
     const savedAnswer = typeof item.value === "string" ? item.value : "";
-    let editor: TaskEditor | undefined;
+    let editor: TaskEditor;
     if (item.type === "Radio") editor = {
       kind: "single", value: savedAnswer, options: item.options, visual: item.title === "Tile type" ? "tile_type" : undefined,
     };
@@ -383,71 +454,39 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     else if (item.title === "Customer's date of birth") editor = {
       kind: "date", value: savedAnswer, max: new Date().toISOString().slice(0, 10),
     };
-    else if (!photoField) editor = { kind: "text", value: savedAnswer };
-    const photos = photosOf(item);
-    const summaryValue = photoField ? (photos.length ? `${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : undefined)
-      : valueText(item);
-    const evidence = [...new Set([item.note && !item.note.startsWith("No evidence found") ? item.note : undefined,
-      ...item.evidence.flatMap((entry) => entry.quote && entry.type !== "rule" ? [entry.quote] : []).slice(0, 2)]
-      .filter(Boolean))].join(" · ");
-    const confirmable = item.status === "filled" && !isHumanVerified(item) && Boolean(valueText(item));
-    const parts = photoField ? Object.entries(item.parts) : [];
-    const otherPhotoEvidence = photoField ? [] : [...new Set(item.evidence.flatMap((entry) => entry.file ? [entry.file] : []))];
-    const attachments = (files: string[], title: string) => files.length > 0 && (
-      <div className="flex flex-wrap gap-1.5">
-        {files.map((file, index) => (
-          <button key={file} type="button" aria-label={`View ${title.toLowerCase()} ${index + 1}`}
-            className="reonic-interactive h-12 w-15 cursor-pointer overflow-hidden rounded-lg border border-line bg-paper hover:border-action"
-            onClick={() => previewPhoto(file, title, item.evidence, verified ? "green" : "gold")}>
-            <img className="size-full object-cover" src={photoUrl(file)} alt="" loading="lazy" />
-          </button>
-        ))}
-      </div>
-    );
+    else editor = { kind: "text", value: savedAnswer };
+
+    const differentAnswers = hasDifferentAnswers(item);
+    const sourceChoices = status === "conflict" || differentAnswers
+      ? item.candidates?.length ? item.candidates.map((answer) => ({
+          label: sourceLabel(answer), value: answer.value, tentative: answer.tentative,
+          evidence: renderEvidence(answer.evidence, sourceLabel(answer), status === "conflict" ? "red" : "gold"),
+        })) : parseConflictChoices(item)?.map((choice) => ({
+          label: choice.sourceLabel, value: editor.kind === "multiple" ? choice.value.split(", ") : choice.value,
+        }))
+      : undefined;
+    const displayedEvidence = new Set(sourceChoices && item.candidates?.flatMap((answer) => answer.evidence).map((entry) => JSON.stringify(entry)));
+    const remainingEvidence = item.evidence.filter((entry) => !displayedEvidence.has(JSON.stringify(entry)));
+    const note = item.note && !item.note.startsWith("No evidence found") && !sourceChoices?.length ? item.note : undefined;
+    const confirmable = item.status === "filled" && !verified && !differentAnswers && Boolean(valueText(item));
+
     return (
       <VisitTaskRow key={item.id} id={item.id} {...disclosure(item.id)}
-        label={presentation.label} hint={presentation.hint} summary={summaryValue}
-        icon={photoField ? <ImageSquare size={17} /> : undefined}
-        status={verified ? "human_confirmed" : item.added_by_lena && status !== "conflict" ? "transcript_preliminary" : status}
-        statusLabel={!verified && item.added_by_lena && status !== "conflict" ? "Lena · To review" : deferred && !verified ? "Follow-up needed" : undefined}
-        editor={editor} version={item.version} evidence={evidence || undefined} busy={Boolean(busy)}
-        suggestion={editor ? extractSuggestion(item) : undefined} conflictChoices={editor ? parseConflictChoices(item) : undefined}
-        onAnswer={editor ? (value, version) => reviewItem({ action: "override", item_id: item.id, value }, version) : undefined}
+        label={presentation.label} hint={presentation.hint} summary={valueText(item) || undefined}
+        status={verified ? "human_confirmed" : differentAnswers && status !== "conflict" ? "needs_review"
+          : item.added_by_lena && status !== "conflict" ? "transcript_preliminary" : status}
+        statusLabel={deferred && !verified ? "Follow-up needed" : differentAnswers && !verified && status !== "conflict" ? "Sources differ"
+          : !verified && item.added_by_lena && status !== "conflict" ? "Lena · To review" : undefined}
+        editor={editor} version={item.version} evidence={note} busy={Boolean(busy)}
+        evidenceContent={renderEvidence(remainingEvidence, presentation.label, verified ? "green" : status === "conflict" ? "red" : "gold")}
+        suggestion={extractSuggestion(item)} sourceChoices={sourceChoices}
+        onAnswer={(value, version) => reviewItem({ action: "override", item_id: item.id, value }, version)}
         onConfirm={confirmable ? () => reviewItem({ action: "confirm", item_id: item.id }) : undefined}
+        onFlagConflict={status !== "conflict" && (valueText(item) || item.candidates?.length || item.evidence.length)
+          ? () => reviewItem({ action: "flag_conflict", item_id: item.id }) : undefined}
         deferred={deferred} onFollowUp={!verified ? () => void defer(item.id) : undefined}>
-        {parts.length > 0 && (
-          <div className={parts.length > 1 ? "divide-y divide-line" : ""}>
-            {parts.map(([part, label]) => {
-              const excluded = project.excluded_parts.includes(part);
-              const files = item.status === "filled" ? (fileParts(item)[part] ?? []) : [];
-              const partTitle = parts.length > 1 ? photoPartLabel(label) : presentation.label;
-              return (
-                <div key={part} className={`flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 ${parts.length > 1 ? "py-1" : ""}`}>
-                  {parts.length > 1 && <span className="w-full text-xs font-semibold text-subtle">{partTitle}</span>}
-                  {files.length ? attachments(files, partTitle) : (
-                    <span className="min-w-0 flex-1 text-xs text-muted">
-                      {excluded ? "Not applicable" : "No photo yet"}
-                    </span>
-                  )}
-                  <div className="ml-auto flex flex-wrap items-center gap-0.5">
-                    {!excluded && <Button size="sm" variant="secondary" disabled={Boolean(busy)} className="!px-2 !text-xs"
-                      leftIcon={project.photos.length ? <ImageSquare size={15} /> : <Camera size={15} />}
-                      onClick={() => project.photos.length ? setAssignment({ item, part }) : setCapture({})}>
-                      {project.photos.length ? "Choose photo" : "Take a photo"}
-                    </Button>}
-                    {photoCanBeExcluded(item, label, project) && !files.length && (
-                      <Button size="sm" variant="ghost" disabled={Boolean(busy)} className="!px-2 !text-xs" onClick={() => void perform("Updating photo requirement…",
-                        () => copilotApi.assignPhoto(project.id, item.id, part, undefined, !excluded))}>
-                        {excluded ? "Restore requirement" : "Not applicable"}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {attachments(otherPhotoEvidence, presentation.label)}
+        {project.photos.length > 0 && <Button size="sm" variant="ghost" leftIcon={<ImageSquare size={15} />}
+          className="!px-1.5 !text-xs" disabled={Boolean(busy)} onClick={() => setAssignment(item)}>Link visit photo</Button>}
       </VisitTaskRow>
     );
   }
@@ -459,11 +498,15 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
       <VisitTaskRow key={field} id={field} {...disclosure(field)} icon={<House size={17} />} label={roofFieldNames[field]}
         editor={{ kind: "single", options: roofFieldOptions[field], value: insight.value ?? "", visual: field }}
         summary={insight.value ?? undefined}
-        status={verified ? "human_confirmed" : insight.review_state === "ai_estimate" ? "ai_preliminary" : "needs_review"}
+        status={verified ? "human_confirmed" : insight.review_state === "ai_estimate" ? "ai_preliminary"
+          : insight.review_state === "conflict" ? "conflict" : "needs_review"}
         statusLabel={project.follow_ups.includes(field) && !verified ? "Follow-up needed" : undefined}
         busy={Boolean(busy)} evidence={insight.reason}
+        evidenceContent={renderEvidence(insight.evidence ?? [], roofFieldNames[field], verified ? "green" : "gold")}
         onAnswer={(value) => reviewRoof(field, "override", String(value))}
         onConfirm={insight.review_state === "ai_estimate" ? () => reviewRoof(field, "confirm") : undefined}
+        onFlagConflict={insight.review_state !== "conflict" && (insight.value || insight.evidence?.length)
+          ? () => reviewRoof(field, "flag_conflict") : undefined}
         deferred={project.follow_ups.includes(field)} onFollowUp={!verified ? () => void defer(field) : undefined} />
     );
   }
@@ -479,11 +522,14 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   const queuedFlags = new Set(batches.flatMap(({ flags }) => flags.map((flag) => flag.key)));
   const priority = new Set(batches.flatMap(({ items }) => items.map((item) => item.id)));
   const roofObservations = current?.id === "roof" ? roofFields.filter((field) => project.roof_insights[field].review_state) : [];
+  const photoQuality = project.checklist.items.find((item) => current && item.section === current.id
+    && isPhotoQualityCheck(item) && item.status === "filled");
+  const siteDossier = project.site_dossier?.mode !== "manual" ? project.site_dossier : undefined;
   const submitAddress = (event: FormEvent) => { event.preventDefault(); void saveAddress(addressDraft.trim()); };
   const addressDisabled = Boolean(busy) || addressDraft.trim().length < 3;
   const suggestedAddress = addressFeedback?.suggestion;
   const address = current?.id === "address" && (
-    <VisitTaskRow id="property-address" {...disclosure("property-address")} label="Property address"
+    <VisitTaskRow key="property-address" id="property-address" {...disclosure("property-address")} label="Property address"
       icon={<MapPin size={17} />} summary={project.metadata.address} hint={!project.metadata.address ? "Street, number, postcode and city" : undefined}
       status={project.metadata.address ? "human_confirmed" : "missing"}
       statusLabel={project.site_dossier?.mode === "manual" ? "Saved without a map match"
@@ -521,11 +567,24 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
         <Button key={option.address} size="sm" variant="secondary" className="!text-xs"
           onClick={() => { setAddressDraft(option.address); setAddressOptions(null); setAddressFeedback(null); }}>{option.address}</Button>
       ))}</div>}
-      {project.site_dossier && project.site_dossier.mode !== "manual" && (
-        <SiteRoof3DCard projectId={project.id} dossier={project.site_dossier} hideIframe onExpand={() => setLod2Open(true)} />
-      )}
     </VisitTaskRow>
   );
+  const addressRow = address ? [{ id: "property-address", element: address }] : [];
+  const roofComplete = (field: RoofField) =>
+    ["confirmed_by_user", "corrected_by_user"].includes(project.roof_insights[field].review_state ?? "");
+  const checklistRows = [
+    ...(!project.metadata.address ? addressRow : []),
+    ...roofObservations.filter((field) => !roofComplete(field)).map((field) => ({ id: field, element: renderRoofField(field) })),
+    ...[...(current?.items ?? [])].sort((a, b) => Number(completeItem(a)) - Number(completeItem(b))
+      || Number(priority.has(b.id)) - Number(priority.has(a.id))).map((item) => ({ id: item.id, element: renderRow(item) })),
+    ...roofObservations.filter(roofComplete).map((field) => ({ id: field, element: renderRoofField(field) })),
+    ...(project.metadata.address ? addressRow : []),
+  ];
+  // An open item keeps its place while someone reviews it. Closing it restores the section's usual order.
+  const openOrder = openDisclosure?.checklistOrder;
+  const orderById = new Map(openOrder?.map((id, index) => [id, index]));
+  const displayedRows = openOrder ? [...checklistRows].sort((a, b) =>
+    (orderById.get(a.id) ?? openOrder.length) - (orderById.get(b.id) ?? openOrder.length)) : checklistRows;
 
   return (
     <div className={current ? undefined : "flex h-dvh flex-col"}>
@@ -592,18 +651,25 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
             </div>
           </div>
         </div>
+        {busy && (
+          <div className={busy === "Saving review…" ? "sr-only" : "border-t border-blue-line bg-blue-soft"}>
+            <p role="status" className="mx-auto flex min-h-9 max-w-[58rem] items-center gap-2 px-[var(--app-gutter)] py-1 text-sm font-medium text-link">
+              <SpinnerGap size={19} weight="bold" className="shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+              {busy}
+            </p>
+          </div>
+        )}
       </header>
-      {(error || busy) && (
-        <div className="mx-auto grid w-full max-w-[var(--app-width)] shrink-0 gap-1 px-[var(--app-gutter)] pt-1.5">
-          {busy && <p role="status" className="rounded-control border border-blue-line bg-blue-soft px-2.5 py-1 text-xs text-link">{busy}</p>}
-          {error && <p role="alert" className="rounded-control border border-red-line bg-red-soft px-2.5 py-1 text-xs text-red-deep wrap-anywhere">{error}</p>}
+      {error && (
+        <div className="mx-auto max-w-[58rem] px-[var(--app-gutter)] pt-1.5">
+          <p role="alert" className="rounded-control border border-red-line bg-red-soft px-2.5 py-1 text-xs text-red-deep wrap-anywhere">{error}</p>
         </div>
       )}
 
       {current ? (
         <main className="mx-auto max-w-[58rem] space-y-2.5 px-[var(--app-gutter)] pt-3 pb-36">
           {batches.map(({ batch, items, flags, roof }) => {
-            const confirmable = items.filter((item) => item.status === "filled" && valueText(item) && !isHumanVerified(item));
+            const confirmable = items.filter((item) => item.status === "filled" && valueText(item) && !isHumanVerified(item) && !hasDifferentAnswers(item));
             const canConfirm = confirmable.length + roof.length > 0;
             const batchPanel = `findings-${batch.batch_id}`;
             const review = disclosure(batchPanel);
@@ -659,20 +725,26 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
             );
           })}
           {recent?.photos.length && !redirect && !batches.length && recent.affected_item_ids.length === 0 && recent.new_flags.length === 0
-            ? <p role="status" className="rounded-control border border-line bg-paper p-3 text-sm text-muted">Photo saved. Choose it from a checklist photo field if it supports an answer.</p> : null}
+            ? <p role="status" className="rounded-control border border-line bg-paper p-3 text-sm text-muted">Photo saved to the visit.</p> : null}
           {current.flags.filter((flag) => !queuedFlags.has(flag.key)).map(renderFlag)}
+          {photoQuality && renderPhotoQuality(photoQuality)}
+          {current.id === "address" && siteDossier && (
+            <SiteRoof3DCard projectId={project.id} dossier={siteDossier}
+              compactPreview={Boolean(siteDossier.has_3d_viewer)} hideIframe={!siteDossier.has_3d_viewer}
+              onExpand={() => setLod2Open(true)} />
+          )}
+          {current.id === "roof" && siteDossier?.has_3d_viewer && (
+            <Button size="sm" variant="outline" leftIcon={<CubeFocus size={17} />} onClick={() => setLod2Open(true)}>
+              View property in 3D
+            </Button>
+          )}
 
           <input ref={transcriptInput} type="file" accept=".json,application/json" hidden onChange={(event) => {
             const file = event.target.files?.[0]; event.target.value = "";
             if (file) void capturePhoto({ files: [file] });
           }} />
           <section aria-label={`${current.title} checklist`} className="space-y-2">
-            {!project.metadata.address && address}
-            {roofObservations.filter((field) => project.roof_insights[field].review_state === "ai_estimate" || project.roof_insights[field].review_state === "needs_human").map(renderRoofField)}
-            {[...current.items].sort((a, b) => Number(completeItem(a)) - Number(completeItem(b))
-              || Number(priority.has(b.id)) - Number(priority.has(a.id))).map(renderRow)}
-            {roofObservations.filter((field) => project.roof_insights[field].review_state === "confirmed_by_user" || project.roof_insights[field].review_state === "corrected_by_user").map(renderRoofField)}
-            {Boolean(project.metadata.address) && address}
+            {displayedRows.map(({ element }) => element)}
           </section>
         </main>
       ) : (
@@ -737,9 +809,8 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
         {error && <p role="alert" className="text-sm text-red">{error}</p>}
       </ReviewSheet>
 
-      <ReviewSheet compact open={Boolean(assignment)} title={assignment ? (Object.keys(assignment.item.parts).length > 1
-        ? `Photo for ${photoPartLabel(assignment.item.parts[assignment.part]).toLowerCase()}`
-        : `Photo for ${fieldPresentation(assignment.item.title).label.toLowerCase()}`) : "Choose a photo"}
+      <ReviewSheet compact open={Boolean(assignment)}
+        title={assignment ? `Photo evidence for ${fieldPresentation(assignment.title).label.toLowerCase()}` : "Link a visit photo"}
         onCompactToToast={() => setAssignment(null)}>
         {error && <p role="alert" className="text-sm text-red">{error}</p>}
         {project.photos.length === 0
@@ -749,7 +820,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
               {project.photos.map((file) => <Button key={file} variant="outline" disabled={Boolean(busy)} className="!block overflow-hidden !p-2"
                 onClick={async () => {
                   if (!assignment) return;
-                  if (await perform("Attaching photo…", () => copilotApi.assignPhoto(project.id, assignment.item.id, assignment.part, file))) setAssignment(null);
+                  if (await perform("Attaching photo…", () => copilotApi.linkPhotoEvidence(project.id, assignment.id, file))) setAssignment(null);
                 }}>
                 <img className="aspect-square w-full rounded-control object-cover" src={photoUrl(file)} alt={file} />
                 <span className="mt-1 block truncate text-xs">{project.photo_labels.find((label) => label.file === file)?.category.split("_").join(" ") ?? "Visit photo"}</span>

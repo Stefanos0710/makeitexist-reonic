@@ -15,7 +15,7 @@ import re
 from contextlib import contextmanager
 
 from copilot.agents.base import AgentOutput, VisitContext
-from copilot.schema import Evidence, Flag, ItemResult
+from copilot.schema import Evidence, Flag, ItemResult, SourceAnswer
 from copilot.tracing import observe
 
 
@@ -163,7 +163,9 @@ def run(ctx: VisitContext) -> AgentOutput:
 
         # A matched footprint can explain what to check about the property type, even with no reliable option.
         property_type_hint = it.title == "Property type" and status == "needs_human" and precise_building and note
-        if (status == "missing" and val is None) or (it.type == "Image" and val is None) or (conf < 0.50 and not property_type_hint):
+        if (status == "missing" and val is None) or (it.type == "Image" and val is None) or (
+            conf < 0.50 and not (property_type_hint or (ctx.evidence_first and status == "conflict"))
+        ):
             continue
 
         # Format Roof pitch cleanly for field display while preserving full roof plane details in note/Evidence
@@ -205,19 +207,21 @@ def run(ctx: VisitContext) -> AgentOutput:
                     source_agent="site_geo",
                 )
             )
-        elif val is not None or status == "needs_human":
+        elif val is not None or status in ("needs_human", "conflict"):
             hint = note
             if val is not None and f"{val}" not in hint:
                 hint = f"Map suggestion: '{val}'. {hint}".strip()
             results.append(
                 ItemResult(
                     item_id=iid,
-                    value=None if conf < 0.70 else val,
+                    value=None if conf < 0.70 or status == "conflict" else val,
                     status="needs_human",
                     confidence=min(0.69, max(0.0, conf)) if conf < 0.70 else conf,
                     evidence=ev_list,
                     note=hint,
                     source_agent="site_geo",
+                    candidates=[SourceAnswer(value=val, source_agent="site_geo", tentative=True, evidence=ev_list)]
+                    if status != "conflict" and isinstance(val, (str, list)) else [],
                 )
             )
 

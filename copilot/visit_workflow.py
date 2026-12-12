@@ -18,6 +18,7 @@ ADDRESS_ITEMS = {"Ownership", "Property type", "Is the building listed (heritage
                  "More information about the building"}
 ROOF_ITEMS = {"Existing PV system (incl. balcony solar)", "Details of the existing system (kWp, inverter type, year installed)"}
 REMOVED_ITEMS = {"Can scaffolding be put up?", "Scaffolding area"}
+AUTOMATIC_CHECK_ITEMS = {"Photo quality check"}
 
 
 def section_for(item: FlatItem) -> str:

@@ -1,8 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { CaretDown, Check, Clock } from "@phosphor-icons/react";
-import { Button, StatusBadge, type ConflictChoice, type ReviewStatus } from "../design-system";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { CaretDown, Check, Clock, Flag } from "@phosphor-icons/react";
+import { Button, StatusBadge, type ReviewStatus } from "../design-system";
 import { OptionIllustration, OPTION_HINTS } from "./roof/RoofSvgs";
 import type { CardId } from "./roof/roofTypes";
+
+const Roof3DGraphic = lazy(() => import("./roof/Roof3DScene").then((scene) => ({ default: scene.Roof3DGraphic })));
+const roofSwatchSize = "h-[4.75rem] w-full sm:h-24";
 
 type Answer = string | string[];
 
@@ -16,8 +19,7 @@ interface VisitTaskRowProps {
   label: string;
   open: boolean;
   onToggle: () => void;
-  onSaved: () => void;
-  status: ReviewStatus;
+  status?: ReviewStatus;
   statusLabel?: string;
   summary?: string;
   hint?: string;
@@ -25,11 +27,13 @@ interface VisitTaskRowProps {
   editor?: TaskEditor;
   version?: string;
   suggestion?: string;
-  conflictChoices?: readonly ConflictChoice[];
+  sourceChoices?: { label: string; value: Answer; tentative?: boolean; evidence?: ReactNode }[];
   evidence?: string;
+  evidenceContent?: ReactNode;
   busy?: boolean;
   deferred?: boolean;
   onFollowUp?: () => void;
+  onFlagConflict?: () => Promise<boolean>;
   onConfirm?: () => Promise<boolean>;
   onAnswer?: (answer: Answer, version?: string) => Promise<boolean>;
   children?: ReactNode;
@@ -41,8 +45,8 @@ function answerMatches(left: Answer, right: Answer) {
 }
 
 export function VisitTaskRow({
-  id, label, open, onToggle, onSaved, status, statusLabel, summary, hint, icon,
-  editor, version, suggestion, conflictChoices, evidence, busy, deferred, onFollowUp, onConfirm, onAnswer, children,
+  id, label, open, onToggle, status, statusLabel, summary, hint, icon,
+  editor, version, suggestion, sourceChoices, evidence, evidenceContent, busy, deferred, onFollowUp, onFlagConflict, onConfirm, onAnswer, children,
 }: VisitTaskRowProps) {
   const panelId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -58,8 +62,12 @@ export function VisitTaskRow({
   const answer = typed ? inputValue.trim() : selected;
   const canSave = changed && !stale && answer.length > 0
     && !(editor?.kind === "date" && editor.max && inputValue > editor.max);
-  const usableSuggestion = onAnswer && suggestion && !conflictChoices
+  const usableSuggestion = onAnswer && suggestion && !sourceChoices?.length
     && (editor?.kind !== "single" || editor.options.includes(suggestion));
+  const visualOptions = editor?.kind === "single" && Boolean(editor.visual);
+  const evidenceText = evidence && <p className={`leading-snug wrap-anywhere whitespace-pre-line ${
+    visualOptions ? "text-xs text-muted" : "text-sm text-subtle"
+  }`}>{evidence}</p>;
   const edit = (next: Answer) => setDraft((previous) => editor && answerMatches(next, editor.value)
     ? undefined : { value: next, version: previous ? previous.version : version });
 
@@ -87,7 +95,6 @@ export function VisitTaskRow({
       && (panel.current.contains(document.activeElement) || (startedInPanel && document.activeElement === document.body))) {
       trigger.current?.focus({ preventScroll: true });
     }
-    onSaved();
   }
 
   function useSource(value: string) {
@@ -95,6 +102,15 @@ export function VisitTaskRow({
     const answer = editor?.kind === "multiple" ? value.split(", ").filter(Boolean) : value;
     if (answer.length) void commit(() => onAnswer(answer, version));
   }
+
+  const flagBesideSources = Boolean(sourceChoices?.length);
+  const flagAction = onFlagConflict && <Button size="sm" variant="ghost" disabled={busy} className="!px-1.5 !text-xs"
+    leftIcon={<Flag size={15} />} onClick={async () => {
+      if (!await onFlagConflict()) return;
+      const button = trigger.current;
+      button?.focus({ preventScroll: true });
+      button?.closest("article")?.scrollIntoView({ block: "start" });
+    }}>Flag disagreement</Button>;
 
   return (
     <article id={`item-${id}`} className={`min-w-0 scroll-mt-20 rounded-xl border bg-paper ${
@@ -118,9 +134,9 @@ export function VisitTaskRow({
           {(summary || hint) && <span id={`${panelId}-summary`} className="mt-0.5 block truncate text-xs leading-snug text-muted">{summary || hint}</span>}
         </span>
         <span id={`${panelId}-status`} className="flex max-w-[42%] shrink-0 flex-col items-end gap-0.5">
-          {status === "missing" && !statusLabel
-            ? <span className="whitespace-nowrap text-[11px] font-medium text-muted">To do</span>
-            : <StatusBadge status={status} compact label={statusLabel} />}
+          {status && (status !== "missing" || statusLabel)
+            ? <StatusBadge status={status} compact label={statusLabel} />
+            : <span className="whitespace-nowrap text-[11px] font-medium text-muted">{statusLabel ?? "To do"}</span>}
           {changed && <span className="text-[11px] font-medium text-muted">Draft</span>}
         </span>
         <CaretDown size={16} aria-hidden="true" className={`shrink-0 text-muted ${open ? "rotate-180" : ""}`} />
@@ -141,33 +157,46 @@ export function VisitTaskRow({
               </Button>
             </div>
           )}
-          {conflictChoices && (
-            <div className="grid grid-cols-2 gap-1.5">
-              {conflictChoices.map((choice) => (
-                <button key={choice.sourceLabel} type="button" disabled={busy || changed}
-                  className="reonic-interactive min-w-0 rounded-control border border-line p-2.5 text-left hover:border-action disabled:opacity-50"
-                  onClick={() => useSource(choice.value)}>
-                  <span className="block text-xs text-muted">{choice.sourceLabel}</span>
-                  <span className="mt-0.5 block text-sm font-semibold wrap-anywhere">{choice.value}</span>
-                  <span className="mt-1 block text-xs font-medium text-link">Use this answer</span>
-                </button>
+          {sourceChoices && (
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-1.5">
+              {sourceChoices.map((choice, index) => (
+                <div key={`${choice.label}-${index}`} className="flex min-w-0 flex-col gap-1 rounded-control border border-line p-2.5">
+                  <p className="text-xs text-muted">{choice.label}{choice.tentative ? " · Hint" : ""}</p>
+                  <p className="flex-1 text-sm font-semibold wrap-anywhere">{[choice.value].flat().join(", ")}</p>
+                  {choice.evidence}
+                  {onAnswer && <Button size="sm" variant="secondary" className="!px-1.5 !text-xs" disabled={busy || changed}
+                    aria-label={`Use ${[choice.value].flat().join(", ")} from ${choice.label}`}
+                    onClick={() => void commit(() => onAnswer(choice.value, version))}>
+                    Use this answer
+                  </Button>}
+                </div>
               ))}
             </div>
           )}
-          {evidence && <p className="text-sm leading-snug wrap-anywhere whitespace-pre-line text-subtle">{evidence}</p>}
+          {evidenceContent}
+          {!visualOptions && evidenceText}
+          {flagBesideSources && flagAction}
 
           {editor?.kind === "single" && (
             <div className={`grid gap-1.5 ${editor.visual ? "grid-cols-2 sm:grid-cols-3" : "sm:grid-cols-2"}`}>
               {editor.options.map((option) => {
                 const current = editor.value === option;
                 const locked = current && (Boolean(onConfirm) || status === "human_confirmed");
+                const tint = !current ? "border-line hover:border-action hover:bg-canvas"
+                  : status === "human_confirmed" ? "border-green-line bg-green-soft text-green-deep" : "border-blue-line bg-blue-soft text-link";
                 return (
                   <button key={option} type="button" aria-pressed={current} aria-disabled={locked || undefined} disabled={busy}
                     className={`reonic-interactive flex min-h-11 min-w-0 flex-col rounded-control border px-2.5 py-1.5 text-left text-sm font-medium wrap-anywhere disabled:opacity-50 ${
-                      current ? "border-blue-line bg-blue-soft text-link" : "border-line hover:border-action hover:bg-canvas"
+                      tint
                     } ${editor.visual ? "justify-start" : "justify-center"}`}
                     onClick={() => { if (!locked) useSource(option); }}>
-                    {editor.visual && <OptionIllustration cardId={editor.visual} option={option} className="mb-1 h-12 w-full" />}
+                    {editor.visual && (
+                      <div aria-hidden="true" className="mb-1 w-full">
+                        <Suspense fallback={<OptionIllustration cardId={editor.visual} option={option} className={roofSwatchSize} />}>
+                          <Roof3DGraphic cardId={editor.visual} option={option} selected={current} className={roofSwatchSize} />
+                        </Suspense>
+                      </div>
+                    )}
                     <span className="flex w-full items-center justify-between gap-1">
                       <span>{option}</span>
                       {current && <Check size={14} className="shrink-0" aria-hidden="true" />}
@@ -178,6 +207,7 @@ export function VisitTaskRow({
               })}
             </div>
           )}
+          {visualOptions && evidenceText}
 
           {hasDraftEditor && onAnswer && (
             <form className="space-y-2" onSubmit={(event) => {
@@ -217,11 +247,13 @@ export function VisitTaskRow({
             </form>
           )}
           {children}
-          {onFollowUp && (
-            <div className="flex justify-start border-t border-line pt-0.5">
-              <Button size="sm" variant="ghost" disabled={busy} className="!px-1.5 !text-xs" leftIcon={<Clock size={15} />} onClick={onFollowUp}>
+          {(onFollowUp || (!flagBesideSources && flagAction)) && (
+            <div className="flex flex-wrap gap-1 border-t border-line pt-0.5">
+              {!flagBesideSources && flagAction}
+              {onFollowUp && <Button size="sm" variant="ghost" disabled={busy} className="!px-1.5 !text-xs"
+                leftIcon={<Clock size={15} />} onClick={onFollowUp}>
                 {deferred ? "Reopen item" : "Follow up later"}
-              </Button>
+              </Button>}
             </div>
           )}
         </>}
