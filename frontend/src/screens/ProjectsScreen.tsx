@@ -1,10 +1,10 @@
 import React, { useEffect, useId, useState } from "react";
 import { CaretRight, CheckCircle, FolderOpen, House, MapPin, Plus } from "@phosphor-icons/react";
 import { Button, IconBadge, StatusBadge } from "../design-system";
-import { copilotApi, type ProjectSummary } from "../api/copilotApi";
+import { copilotApi, type ProjectSummary, type VisitType, visitTypeNames } from "../api/copilotApi";
 
 interface ProjectsScreenProps {
-  onCreateCustomer: (name: string, mode: "offline" | "live") => Promise<void>;
+  onCreateCustomer: (name: string, mode: "offline" | "live", visitType: VisitType) => Promise<void>;
   onSelectVisit: (projectId: string) => Promise<void>;
 }
 
@@ -13,6 +13,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
   const [mode, setMode] = useState<"live" | "offline" | null>(null);
   const [creating, setCreating] = useState(false);
   const [customerName, setCustomerName] = useState("");
+  const [visitType, setVisitType] = useState<VisitType | null>(null);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -22,18 +23,18 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
   const refresh = () => {
     setLoadError("");
     copilotApi.listProjects().then(setProjects).catch(() => setLoadError("Could not load site visits."));
-    copilotApi.systemStatus().then((status) => setMode(status.default_mode)).catch(() => setMode("live"));
+    copilotApi.systemStatus().then((status) => setMode(status.default_mode)).catch(() => setMode("offline"));
   };
 
   useEffect(refresh, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim() || busy || !mode) return;
+    if (!customerName.trim() || busy || !mode || !visitType) return;
     setBusy(true);
     setError("");
     try {
-      await onCreateCustomer(customerName.trim(), mode);
+      await onCreateCustomer(customerName.trim(), mode, visitType);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create the visit.");
     } finally {
@@ -92,12 +93,21 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
               placeholder="e.g. Family Weber"
               className="min-h-12 w-full rounded-control border border-line bg-well px-3 text-base placeholder:text-muted"
             />
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-semibold">Visit type</legend>
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(visitTypeNames) as VisitType[]).map((type) => (
+                  <Button key={type} size="sm" variant={visitType === type ? "primary" : "outline"}
+                    aria-pressed={visitType === type} onClick={() => setVisitType(type)}>{visitTypeNames[type]}</Button>
+                ))}
+              </div>
+            </fieldset>
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setCreating(false); setError(""); }}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={!customerName.trim() || busy || !mode}>
-                {busy ? "Creating…" : "Create Checklist"}
+              <Button type="submit" size="sm" disabled={!customerName.trim() || busy || !mode || !visitType}>
+                {busy ? "Creating…" : "Create visit"}
               </Button>
             </div>
           </form>
@@ -127,7 +137,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
         ) : (
           <ul className="overflow-hidden rounded-panel border border-line bg-paper">
             {projects.map((project) => {
-              const progress = project.total ? Math.round((project.filled / project.total) * 100) : 0;
+              const progress = project.total ? Math.round((project.verified / project.total) * 100) : 0;
               return (
                 <li key={project.id} className="border-b border-line last:border-b-0">
                   <button
@@ -143,20 +153,25 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({ onCreateCustomer
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-base leading-snug font-semibold tracking-tight wrap-anywhere">{project.name}</span>
+                        {project.lena_pending > 0 && (
+                          <StatusBadge status="transcript_preliminary" compact label={`Lena · ${project.lena_pending} to review`} />
+                        )}
                         {project.finished ? (
                           <StatusBadge status="human_confirmed" compact label="Finished" />
+                        ) : project.submitted_at ? (
+                          <StatusBadge status="needs_review" compact label="Submitted with open items" />
                         ) : project.conflicts > 0 ? (
                           <StatusBadge status="conflict" compact label={`${project.conflicts} ${project.conflicts === 1 ? "conflict" : "conflicts"}`} />
                         ) : null}
                       </div>
                       <p className="mt-0.5 flex items-start gap-1 text-[13px] leading-snug text-muted">
                         <MapPin size={14} className="mt-0.5 shrink-0" />
-                        <span className="wrap-anywhere">{project.address || "No address pinned"}</span>
+                        <span className="wrap-anywhere">{visitTypeNames[project.visit_type]} · {project.address || "Address pending"}</span>
                       </p>
                     </div>
                     <div className="flex items-center gap-2.5 text-muted">
                       <span className="w-12 text-center">
-                        <span className="block text-xs font-medium tabular-nums">{project.filled}/{project.total}</span>
+                        <span className="block text-xs font-medium tabular-nums">{project.verified}/{project.total}</span>
                         <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-well" aria-hidden="true">
                           <span className={`block h-full rounded-full ${project.finished ? "bg-green" : "bg-action"}`} style={{ width: `${progress}%` }} />
                         </span>

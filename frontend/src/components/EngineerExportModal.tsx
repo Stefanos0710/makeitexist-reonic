@@ -87,20 +87,32 @@ export const EngineerExportModal: React.FC<EngineerExportModalProps> = ({
           {!exportData && <Button size="sm" variant="outline" onClick={() => setRequestNumber((n) => n + 1)}>Retry</Button>}
         </div>
       )}
-      <div className="rounded-2xl border border-green-line bg-green-soft p-3.5">
+      <div className={`rounded-2xl border p-3.5 ${project.finished ? "border-green-line bg-green-soft" : "border-amber-line bg-amber-soft"}`}>
         <div className="flex items-center gap-2.5">
-          <CheckCircle size={22} weight="regular" className="shrink-0 text-green" />
+          <CheckCircle size={22} weight="regular" className={`shrink-0 ${project.finished ? "text-green" : "text-amber"}`} />
           <div>
-            <p className="text-sm font-semibold text-green-deep">
-              {project.finished ? "Project Approved & Complete" : "Draft Handover Ready"}
+            <p className={`text-sm font-semibold ${project.finished ? "text-green-deep" : "text-amber"}`}>
+              {project.finished ? "Submitted and complete" : project.submitted_at ? "Submitted with open items" : "Export includes open items"}
             </p>
-            {exportData && <p className="text-xs font-semibold text-green-deep">
+            {exportData && <p className="text-xs font-semibold text-subtle">
               {metrics.filled} filled · {metrics.human_verified_pct}% human-verified · {metrics.ai_estimated_pct}% AI-estimated
             </p>}
           </div>
         </div>
       </div>
 
+      {project.finish_readiness.blocking_sections.length > 0 && (
+        <details className="rounded-2xl border border-line bg-paper px-3 text-ink">
+          <summary className="cursor-pointer py-3 text-sm font-semibold">Open items in this export</summary>
+          <div className="grid gap-2 pb-3 text-sm">
+            {project.finish_readiness.blocking_sections.map((section, index) => (
+              <div key={`${section.segment}-${index}`}><strong>{section.segment}</strong>
+                <ul className="ml-4 list-disc text-muted">{section.reasons.map((reason, i) => <li key={i}>{reason}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
       <details className="rounded-2xl border border-line bg-paper px-3 text-ink">
         <summary className="cursor-pointer py-3 text-sm font-semibold text-link">
           <FileCode size={16} weight="regular" className="mx-1.5 inline align-middle" />

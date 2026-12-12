@@ -2,21 +2,21 @@ import { useEffect, useState } from "react";
 import { CaretLeft, Lightning } from "@phosphor-icons/react";
 import { Button } from "./design-system";
 import { DesignSystemShowcase } from "./design-system/DesignSystemShowcase";
-import { copilotApi, type ProjectState } from "./api/copilotApi";
+import { copilotApi, type ProjectState, type VisitType } from "./api/copilotApi";
 import { ProjectsScreen } from "./screens/ProjectsScreen";
 import { ChecklistHomeScreen } from "./screens/ChecklistHomeScreen";
 
 type AppView = "projects" | "visit" | "design_system";
 
 export function App() {
-  const [restoring, setRestoring] = useState(() => /^#\/visit\/[a-f0-9]+$/.test(location.hash));
+  const [restoring, setRestoring] = useState(() => /^#\/visit\/[a-f0-9]+(?:\/[a-z_]+)?$/.test(location.hash));
   const [restoreError, setRestoreError] = useState("");
   const [activeProject, setActiveProject] = useState<ProjectState | null>(null);
   const [view, setView] = useState<AppView>("projects");
   const [listVersion, setListVersion] = useState(0);
 
-  const handleCreateCustomer = async (name: string, mode: "offline" | "live") => {
-    const created = await copilotApi.createProject(name, { mode });
+  const handleCreateCustomer = async (name: string, mode: "offline" | "live", visitType: VisitType) => {
+    const created = await copilotApi.createProject(name, { mode, visit_type: visitType });
     setActiveProject(created);
     setView("visit");
     history.replaceState(null, "", `#/visit/${created.id}`);
@@ -30,7 +30,7 @@ export function App() {
   };
 
   useEffect(() => {
-    const pid = /^#\/visit\/([a-f0-9]+)$/.exec(location.hash)?.[1];
+    const pid = /^#\/visit\/([a-f0-9]+)(?:\/[a-z_]+)?$/.exec(location.hash)?.[1];
     if (!pid) return;
     let active = true;
     copilotApi.getProject(pid).then((project) => {
@@ -62,40 +62,25 @@ export function App() {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-md">
-        <div className="mx-auto grid min-h-16 w-full max-w-[var(--app-width)] grid-cols-[1fr_auto] items-center gap-2 px-[var(--app-gutter)] sm:min-h-18">
-          <div className="flex min-w-0 items-center gap-3">
-            {inVisit || inKit ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={inKit ? "Back to app" : "Back to projects"}
-                className="size-11 shrink-0 !px-0"
-                onClick={inKit ? () => setView("projects") : openProjects}
-              >
-                <CaretLeft size={22} />
-              </Button>
-            ) : (
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-ink text-white">
-                <Lightning size={20} weight="fill" />
-              </span>
-            )}
-            <div className="min-w-0 py-2">
-              {inVisit ? (
-                <>
-                  <span className="block text-xs leading-tight text-muted">Site visit</span>
-                  <h1 className="mt-0.5 text-lg leading-tight font-semibold tracking-tight wrap-anywhere sm:text-xl">{activeProject.metadata.name}</h1>
-                </>
+      {!inVisit && (
+        <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur-md">
+          <div className="mx-auto flex min-h-16 w-full max-w-[var(--app-width)] items-center justify-between gap-2 px-[var(--app-gutter)]">
+            <div className="flex items-center gap-3">
+              {inKit ? (
+                <Button size="sm" variant="ghost" aria-label="Back to app" className="size-11 !px-0" onClick={openProjects}>
+                  <CaretLeft size={22} />
+                </Button>
               ) : (
-                <span className="text-sm font-semibold tracking-tight sm:text-base">Site Visit Copilot</span>
+                <span className="inline-flex size-9 items-center justify-center rounded-[11px] bg-ink text-white">
+                  <Lightning size={20} weight="fill" />
+                </span>
               )}
+              <span className="text-sm font-semibold tracking-tight sm:text-base">Site Visit Copilot</span>
             </div>
+            {!inKit && <Button size="sm" variant="ghost" onClick={() => setView("design_system")}>UI Kit</Button>}
           </div>
-          {!inKit && !inVisit && (
-            <Button size="sm" variant="ghost" onClick={() => setView("design_system")}>UI Kit</Button>
-          )}
-        </div>
-      </header>
+        </header>
+      )}
 
       {inKit ? <DesignSystemShowcase /> : (
         <>
@@ -112,6 +97,7 @@ export function App() {
             <ChecklistHomeScreen
               key={activeProject.id}
               initialProject={activeProject}
+              onBackToProjects={openProjects}
               onProjectUpdate={(next) => setActiveProject((current) =>
                 current?.id === next.id && current.revision <= next.revision ? next : current
               )}

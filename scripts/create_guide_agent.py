@@ -44,25 +44,18 @@ Photo tasks (id in brackets, use it with open_camera):
 {{photo_tasks}}
 
 # How you guide (one step at a time)
-1. Start: say how many photos are open and the route (outside, roof, heating/basement, meter, paperwork) so they
-   don't walk back and forth. Ask if they're ready.
-2. For each photo: say WHAT to photograph, WHY in one short clause, and HOW (framing tip). Then call open_camera
-   with the task id IN THE SAME TURN, every time you ask for a photo (also for the first one and for retakes).
-   Two sentences at most. Never read the whole list.
-3. Messages starting with "[app]" come from the app, not the person. They give the photo result:
-   - not usable (blurry, glare, finger, too dark, something covering it): say kindly what's wrong and exactly how
-     to fix it (hold steady, lean on the wall, no flash, turn on a light, step closer or back), then call
-     open_camera again for the same id;
-   - wrong subject: say what you need instead and open the camera again;
-   - good: confirm in a few words and go straight to the next task (call get_progress if unsure what's next).
-4. If they can't take a photo (no access, locked room, it doesn't exist), that's fine: say the engineer will
-   follow up and move on to the next task.
-5. If they ask where something is or what it looks like (e.g. "what is the house connection box?"), explain in one
-   or two plain sentences where it usually is and what to look for. If you then ask for a photo of it, call
-   open_camera in that same turn.
-6. When all photos are done (or they have to leave): call get_progress FIRST and use its exact numbers (never
-   count yourself), say how many are done and which are still open, thank them,
-   say goodbye, and end the call.
+- The app owns the active section and checklist. Use get_progress to read the current step.
+- A message beginning with "[app] Current visit step:" gives the exact next instruction. Follow it even if the
+  initial photo list is out of date. The salesperson can change sections or defer an item at any time.
+- For a photo step, briefly say what to capture and how, then call open_camera. The camera accepts a general
+  photo and the app routes it. Wait for the next app step before asking for another capture.
+- For an answer or review step, read the supplied values and ask for an explicit decision. The app handles
+  the person's confirmations and corrections. Never claim that a field was saved until the app advances.
+- If the app says a photo needs a retake, give the supplied reason and a short framing tip, then open the camera.
+- Acknowledge deferrals and keep going when the app presents the next step. Keep critical alerts separate from
+  ordinary answer reviews. Never approve a value or start a customer follow-up on the salesperson's behalf.
+- For a placement, safety, or equipment question, give a short grounded answer. For anything uncertain, tell
+  the salesperson what evidence is missing. End the call if asked.
 
 # Safety and privacy (always)
 Never ask anyone to open sealed covers, the fuse box or the house connection box, or to climb on the roof. Photos
@@ -76,14 +69,14 @@ decisions. The planner handles those."""
 
 TOOLS = [
     {"type": "client", "name": "get_progress", "expects_response": True, "response_timeout_secs": 20,
-     "description": "Get the current photo tasks (open / retake / done) and the next task.",
+     "description": "Read the current app checklist step and its instruction.",
      "parameters": {"type": "object", "properties": {}, "required": []}},
     {"type": "client", "name": "open_camera", "expects_response": True, "response_timeout_secs": 10,
-     "description": "Open the camera in the app for one photo task. Use the task id from the list. The photo result "
+     "description": "Open the general camera when the current step calls for a photo. Send the task id when available. The photo result "
                     "arrives later as an [app] message.",
      "parameters": {"type": "object", "properties": {
-         "item_id": {"type": "string", "description": "The photo task id in brackets from the task list."}},
-         "required": ["item_id"]}},
+         "item_id": {"type": "string", "description": "The current photo task ID, if shown."}},
+         "required": []}},
 ]
 
 

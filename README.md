@@ -190,21 +190,24 @@ No new judging logic: the summary equals the all-at-once result on the same phot
 - Terminal harness: `ELECTRICAL_OFFLINE=1 python -m copilot.guided demo old_house|modern_house|gaps` or
   `python -m copilot.guided interactive`.
 
-## Site visit app (mobile flow, storyboard beats)
+## Guided site visit app
 
-Project Store API per `.agents/skills/reonic-ux-workflow/references/ui_and_api_contract.md` plus the mobile flow
-built from Benno's design system (`frontend/src/visit/`):
+Run the Project Store and frontend on loopback:
 
 ```bash
-uvicorn copilot.api.app:app --port 8010          # API (offline without a key, live with OPENAI_API_KEY)
-cd frontend && npm install && npm run dev         # http://127.0.0.1:5174/#/visit  (?mode=offline to force labels)
+python -m uvicorn copilot.api.app:app --host 127.0.0.1 --port 8010
+cd frontend && npm run dev
 ```
 
-Camera FAB -> take a photo (phone camera / file) or tap a demo photo -> the app returns to the checklist at once,
-the result lands in the bottom toast stack (`batch_delta`) -> tap it: retake sheet (beat 4), meter review with
-editable meter number (beat 4b), outdated-cabinet callout with "?" + "Add to further notes" + "Confirm & close"
-(beat 5), conflict choices (beat 6). Finish runs the finish gate and badges the blocking sections. Human answers
-are stored as `confirmed_by_user` / `corrected_by_user` and survive later batches.
+Open [the local app](http://127.0.0.1:5174). Create a PV, Heat Pump, or combined visit, then open a section
+from the Hub. The camera routes photos through the existing orchestrator. Review suggestions, retakes, and
+alerts at the top of their sections. Follow-ups remain with their checklist steps. Submit or export the
+current visit with open items included. The API stores visits and submission snapshots in `out/projects`
+by default. Set `REONIC_PROJECT_STORE` to use a different local directory.
+
+Without API keys the default is offline and the app can process the bundled and locally prepared photo
+fixtures. The guided controls and typed replies work offline. See [Lena in the guided visit](docs/LENA_SITE_GUIDE.md)
+for local speech, optional live voice configuration, and the customer follow-up flow.
 
 ## Agent Lab (watch the agents run)
 

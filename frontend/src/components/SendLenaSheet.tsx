@@ -26,8 +26,9 @@ interface SendLenaSheetProps {
   onClose: () => void;
   onSubmitPull: (payload: {
     conversation_id?: string;
+    item_ids?: string[];
     answers?: { item_id?: string; question: string; answer: string }[];
-  }) => void;
+  }) => Promise<boolean>;
 }
 
 type CallState = "idle" | "connecting" | "live" | "ended" | "error";
@@ -46,14 +47,6 @@ function questionFor(it: LenaOpenItem): string {
   return t.endsWith("?") ? t : `What should we record for "${t}"?`;
 }
 
-/**
- * Unified "Send Lena" Voice Follow-Up Sheet:
- * - When ElevenLabs (`ELEVENLABS_AGENT_ID` + `ELEVENLABS_API_KEY`) is configured in `.env`,
- *   immediately starts the live ElevenLabs conversational call and pulls answers on hang-up.
- * - When ElevenLabs keys are not configured locally, runs the same turn-by-turn conversational
- *   Lena follow-up flow directly in-app (browser TTS + SpeechRecognition + 1-tap chips),
- *   so clicking "Send Lena" always begins with Lena's live greeting and walks through gaps.
- */
 export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
   open,
   projectId,
@@ -61,6 +54,13 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
   onSubmitPull,
 }) => {
   const [session, setSession] = useState<LenaSession | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [running, setRunning] = useState(false);
+  const [liveFlow, setLiveFlow] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const activeSelection = useRef<string[]>([]);
+  const visible = useRef(open);
+  visible.current = open;
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [textDraft, setTextDraft] = useState("");
   const [turnIdx, setTurnIdx] = useState(0);
@@ -104,7 +104,12 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
       }
       return;
     }
+    setSession(null);
     setError(null);
+    setSelected([]);
+    setRunning(false);
+    setLiveFlow(false);
+    setSaving(false);
     setDrafts({});
     setTextDraft("");
     setTurnIdx(0);
@@ -112,26 +117,11 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
     setSeconds(0);
     setCallState("idle");
 
-    copilotApi
-      .getLenaSession(projectId)
-      .then((s) => {
-        setSession(s);
-        if (s.live_enabled && s.agent_id) {
-          void startLiveCall(s);
-        } else {
-          const nOpen = s.open_items.length;
-          const greeting =
-            nOpen > 0
-              ? `Hi, it's Lena from the planning team. Before you finish up — have you got a minute? There ${
-                  nOpen === 1 ? "is 1 item" : `are ${nOpen} things`
-                } still open. ${questionFor(s.open_items[0])}`
-              : "Hi, it's Lena! Everything looks complete — you're ready to click Finish.";
-          setLines([{ who: "agent", text: greeting }]);
-          setCallState("live");
-          speak(greeting);
-        }
-      })
-      .catch(() => setError("Could not reach Lena session endpoint."));
+    let active = true;
+    copilotApi.getLenaSession(projectId)
+      .then((response) => { if (active) setSession(response); })
+      .catch(() => { if (active) setError("Could not load open questions."); });
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, projectId]);
 
@@ -169,14 +159,17 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
     };
   }, [callState]);
 
-  const finishLiveCall = () => {
+  const finishLiveCall = async () => {
     if (finished.current) return;
     finished.current = true;
     conv.current = null;
     setCallState("ended");
     if (convId.current) {
-      onSubmitPull({ conversation_id: convId.current });
-      onClose();
+      setSaving(true);
+      const saved = await onSubmitPull({ conversation_id: convId.current, item_ids: activeSelection.current });
+      setSaving(false);
+      if (saved && visible.current) onClose();
+      else if (!saved) setError("Could not save the conversation yet. Retrieve the answers to try again.");
     } else {
       setError("Call ended before connecting.");
     }
@@ -196,13 +189,17 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
       conv.current = await VoiceConversation.startSession({
         agentId: s.agent_id,
         connectionType: "websocket",
-        dynamicVariables: s.variables,
+        dynamicVariables: {
+          ...s.variables,
+          open_questions: s.open_items.map(questionFor).join("\n"),
+          n_open: String(s.open_items.length),
+        },
         ...(lang === "de" ? { overrides: { agent: { language: "de" } } } : {}),
         onConnect: ({ conversationId }) => {
           convId.current = conversationId;
           setCallState("live");
         },
-        onDisconnect: () => finishLiveCall(),
+        onDisconnect: () => { void finishLiveCall(); },
         onError: (msg: unknown) =>
           setError(String((msg as { message?: string })?.message ?? msg)),
         onModeChange: ({ mode }) => setSpeaking(mode === "speaking"),
@@ -211,7 +208,7 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
             [...prev, { who: (source === "ai" ? "agent" : "user") as Line["who"], text: message }].slice(-6)
           ),
       } as Parameters<typeof VoiceConversation.startSession>[0]);
-      if (finished.current) {
+      if (finished.current || !visible.current) {
         await conv.current?.endSession();
         conv.current = null;
         return;
@@ -234,18 +231,33 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
   };
 
   const endLiveCall = async () => {
-    if (session?.live_enabled) {
+    if (liveFlow) {
       try {
         await conv.current?.endSession();
       } finally {
-        finishLiveCall();
+        await finishLiveCall();
       }
       return;
     }
     await submitLocalConversation();
   };
 
-  const openItems = session?.open_items ?? [];
+  const available = session?.open_items ?? [];
+  const openItems = available.filter((item) => selected.includes(item.id));
+  const begin = (useVoice: boolean) => {
+    if (!session || !openItems.length) return;
+    activeSelection.current = selected;
+    setRunning(true);
+    setLiveFlow(useVoice);
+    if (useVoice) {
+      void startLiveCall({ ...session, open_items: openItems });
+    } else {
+      const first = questionFor(openItems[0]);
+      setLines([{ who: "agent", text: first }]);
+      setCallState("live");
+      speak(first);
+    }
+  };
   const currentItem = openItems[turnIdx];
 
   const advanceLocalTurn = (answerText?: string) => {
@@ -316,12 +328,17 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
       answer: drafts[it.id].trim(),
     }));
 
-  const submitLocalConversation = () => {
-    if (!answeredList.length) {
-      onClose();
-      return;
-    }
-    onSubmitPull({ answers: answeredList });
+  const submitLocalConversation = async () => {
+    if (!answeredList.length) return;
+    setSaving(true);
+    const saved = await onSubmitPull({ item_ids: activeSelection.current, answers: answeredList });
+    setSaving(false);
+    if (saved) onClose();
+    else setError("Could not save the answers. Try applying them again.");
+  };
+
+  const close = () => {
+    if (liveFlow && conv.current) void conv.current.endSession();
     onClose();
   };
 
@@ -331,12 +348,12 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
   return (
     <ReviewSheet
       open={open}
-      eyebrow={session?.live_enabled && live ? `Live call · ${mmss}` : undefined}
+      eyebrow={liveFlow && live ? `Live call · ${mmss}` : undefined}
       title="Lena follow-up"
-      onCompactToToast={onClose}
-      footer={
+      onCompactToToast={close}
+      footer={running ? (
         <div className="flex justify-end">
-          {session?.live_enabled && live ? (
+          {liveFlow && live ? (
             <Button
               variant="danger"
               size="sm"
@@ -345,19 +362,23 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
             >
               End call & apply
             </Button>
-          ) : (
+          ) : liveFlow && convId.current ? (
+            <Button size="sm" disabled={saving} onClick={() => { finished.current = false; void finishLiveCall(); }}>
+              {saving ? "Retrieving…" : "Retrieve answers"}
+            </Button>
+          ) : !liveFlow ? (
             <Button
               variant="primary"
               size="sm"
-              disabled={answeredList.length === 0}
+              disabled={saving || answeredList.length === 0}
               leftIcon={<PaperPlaneRight size={16} weight="regular" />}
-              onClick={submitLocalConversation}
+              onClick={() => void submitLocalConversation()}
             >
               {answeredList.length > 0 ? `Apply ${answeredList.length} & verify` : "Apply answers"}
             </Button>
-          )}
+          ) : null}
         </div>
-      }
+      ) : undefined}
     >
       {error && (
         <div role="alert" className="rounded-xl border border-red bg-red-soft px-3 py-2 [overflow-wrap:anywhere] text-xs font-semibold text-red-deep">
@@ -365,6 +386,24 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
         </div>
       )}
 
+      {!running && (
+        <div className="space-y-3">
+          {session && available.length === 0 ? <p className="text-sm text-muted">There are no open questions Lena can ask right now.</p>
+            : <p className="text-sm text-muted">Choose the open questions to ask the customer.</p>}
+          <div className="divide-y divide-line rounded-panel border border-line bg-paper">
+            {available.map((item) => <label key={item.id} className="flex cursor-pointer items-start gap-3 p-3 text-sm">
+              <input type="checkbox" className="mt-1 accent-action" checked={selected.includes(item.id)}
+                onChange={(event) => setSelected(event.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id))} />
+              <span>{questionFor(item)}</span>
+            </label>)}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {session?.live_enabled && <Button size="sm" disabled={!selected.length} onClick={() => begin(true)}>Start live follow-up</Button>}
+            {available.length > 0 && <Button size="sm" variant="outline" disabled={!selected.length} onClick={() => begin(false)}>Enter customer answers</Button>}
+          </div>
+        </div>
+      )}
+      {running && <>
       {/* Conversational Lena Voice Call Panel */}
       <div className="rounded-panel border border-line bg-well p-3 text-ink sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -388,7 +427,7 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
                   : `Lena · ${openItems.length} open item${openItems.length === 1 ? "" : "s"}`}
               </p>
               <p className="text-xs text-muted">
-                {session?.live_enabled
+                {liveFlow
                   ? "Live voice session"
                   : "Answer by voice or text"}
               </p>
@@ -396,7 +435,7 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {session?.live_enabled && live ? (
+            {liveFlow && live ? (
               <button
                 type="button"
                 onClick={() => {
@@ -449,7 +488,7 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
         )}
 
         {/* Typed reply during live ElevenLabs call (for noisy rooms / silent testing) */}
-        {session?.live_enabled && live && (
+        {liveFlow && live && (
           <div className="mt-3 flex items-center gap-2">
             <input
               value={textDraft}
@@ -489,7 +528,7 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
       </div>
 
       {/* Turn-by-turn interactive answer card when running in-app follow-up */}
-      {!session?.live_enabled && currentItem && (
+      {!liveFlow && currentItem && (
         <div
           className={`rounded-2xl border p-3 ${
             currentItem.status === "conflict"
@@ -577,6 +616,7 @@ export const SendLenaSheet: React.FC<SendLenaSheetProps> = ({
           </div>
         </div>
       )}
+      </>}
     </ReviewSheet>
   );
 };

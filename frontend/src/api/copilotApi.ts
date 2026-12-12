@@ -10,12 +10,19 @@ export interface Evidence {
   box?: number[] | null;
 }
 
+export type VisitType = "pv" | "heat_pump" | "both";
+export type SectionId = "address" | "customer" | "roof" | "electrical" | "heating" | "placement";
+export const visitTypeNames: Record<VisitType, string> = { pv: "Solar PV", heat_pump: "Heat Pump", both: "Solar PV + Heat Pump" };
+
 export interface ApiItem {
   id: string;
   title: string;
   type: "Radio" | "Checkbox" | "Freetext" | "Image" | string;
   block: string;
   segment: string;
+  section: SectionId;
+  added_by_lena: boolean;
+  required_parts: string[];
   required: boolean;
   version: string;
   options: string[];
@@ -32,6 +39,7 @@ export interface ApiItem {
 
 export interface ApiFlag {
   key: string;
+  section: SectionId;
   level: "high" | "medium" | "low";
   code?: string | null;
   text: string;
@@ -128,8 +136,14 @@ export interface ProjectState {
     mode: "offline" | "live";
     address: string;
     phone: string;
+    visit_type: VisitType;
   };
   finished: boolean;
+  submitted_at: string | null;
+  sections: { id: SectionId; title: string }[];
+  follow_ups: string[];
+  excluded_parts: string[];
+  lena_pending: string[];
   photos: string[];
   photo_labels: PhotoLabel[];
   voice_notes: string[];
@@ -160,17 +174,22 @@ export interface BatchDelta {
 }
 
 export interface UploadResult extends ProjectState {
+  batch_delta: BatchDelta | null;
   upload: { accepted: string[]; rejected: { file: string; reason: string }[] };
   transcript_notice?: string;
 }
 
 export interface ProjectSummary {
   id: string;
+  visit_type: VisitType;
+  lena_pending: number;
+  submitted_at: string | null;
   name: string;
   address: string;
   mode: "offline" | "live";
   finished: boolean;
   filled: number;
+  verified: number;
   total: number;
   conflicts: number;
 }
@@ -180,6 +199,7 @@ export interface SystemStatus {
   maps_live: boolean;
   elevenlabs_configured: boolean;
   mia_configured: boolean;
+  guide_live: boolean;
   default_mode: "offline" | "live";
 }
 
@@ -258,24 +278,24 @@ const JSON_HDR = { "Content-Type": "application/json" };
 export const copilotApi = {
   systemStatus: () => reqJson<SystemStatus>("/api/system-status"),
   listProjects: () => reqJson<ProjectSummary[]>("/api/projects"),
-  createProject: (name: string, opts?: { address?: string; mode?: "offline" | "live" }) =>
+  createProject: (name: string, opts?: { address?: string; mode?: "offline" | "live"; visit_type?: VisitType }) =>
     reqJson<ProjectState>("/api/projects", {
       method: "POST",
       headers: JSON_HDR,
-      body: JSON.stringify({ name, address: opts?.address ?? "", mode: opts?.mode }),
+      body: JSON.stringify({ name, address: opts?.address ?? "", mode: opts?.mode, visit_type: opts?.visit_type }),
     }),
   getProject: (pid: string) => reqJson<ProjectState>(`/api/projects/${pid}`),
-  updateMetadata: (pid: string, body: { name?: string; phone?: string }) =>
+  updateMetadata: (pid: string, body: { name?: string; phone?: string; visit_type?: VisitType }) =>
     reqJson<ProjectState>(`/api/projects/${pid}/metadata`, {
       method: "PATCH",
       headers: JSON_HDR,
       body: JSON.stringify(body),
     }),
-  setAddress: (pid: string, address: string) =>
+  setAddress: (pid: string, address: string, manual = false) =>
     reqJson<ProjectState & { batch_delta: BatchDelta }>(`/api/projects/${pid}/address`, {
       method: "POST",
       headers: JSON_HDR,
-      body: JSON.stringify({ address }),
+      body: JSON.stringify({ address, manual }),
     }),
   ingest: (
     pid: string,
@@ -323,6 +343,7 @@ export const copilotApi = {
     pid: string,
     body: {
       conversation_id?: string;
+      item_ids?: string[];
       turns?: { role: string; message: string }[];
       answers?: { item_id?: string; question: string; answer: string }[];
     }
@@ -373,6 +394,15 @@ export const copilotApi = {
     reqJson<ProjectState>(`/api/projects/${pid}/review-queue/${batchId}/keep`, { method: "POST" }),
   discardRejectedPhoto: (pid: string, file: string) =>
     reqJson<ProjectState>(`/api/projects/${pid}/rejected-photos/${encodeURIComponent(file)}`, { method: "DELETE" }),
+  followUp: (pid: string, key: string, deferred: boolean) =>
+    reqJson<ProjectState>(`/api/projects/${pid}/follow-up`, {
+      method: "POST", headers: JSON_HDR, body: JSON.stringify({ key, deferred }),
+    }),
+  assignPhoto: (pid: string, itemId: string, partId: string, file?: string, notApplicable = false) =>
+    reqJson<ProjectState>(`/api/projects/${pid}/photo-assignment`, {
+      method: "POST", headers: JSON_HDR,
+      body: JSON.stringify({ item_id: itemId, part_id: partId, file, not_applicable: notApplicable }),
+    }),
   finishProject: (pid: string) =>
     reqJson<ProjectState>(`/api/projects/${pid}/finish`, {
       method: "POST",
@@ -393,7 +423,7 @@ export function toReviewStatus(it: ApiItem): ReviewStatus {
     return "human_confirmed";
   }
   const fromTranscript =
-    it.source_agent === "voice" ||
+    it.added_by_lena || it.source_agent === "voice" ||
     it.evidence.some((e) => e.type === "transcript" || e.type === "voice_note");
   return fromTranscript ? "transcript_preliminary" : "ai_preliminary";
 }
@@ -453,7 +483,8 @@ export function parseConflictChoices(it: ApiItem): [ConflictChoice, ConflictChoi
     const src = m[1];
     out.push({
       sourceLabel:
-        src === "voice" || src === "transcript"
+        src === "lena" ? "Lena"
+          : src === "voice" || src === "transcript"
           ? "Transcript"
           : src === "site_geo" || src === "geo"
           ? "Maps"
@@ -463,7 +494,7 @@ export function parseConflictChoices(it: ApiItem): [ConflictChoice, ConflictChoi
           ? "Electrical AI"
           : "Photo AI",
       sourceType:
-        src === "voice" || src === "transcript"
+        src === "lena" || src === "voice" || src === "transcript"
           ? "transcript"
           : src === "site_geo" || src === "geo"
           ? "maps"
@@ -471,7 +502,10 @@ export function parseConflictChoices(it: ApiItem): [ConflictChoice, ConflictChoi
       value: val,
     });
   }
-  if (out.length >= 2) return [out[0], out[1]];
+  if (out.length >= 2) {
+    const lena = out.find((choice) => choice.sourceLabel === "Lena");
+    return [out[0], out[0].sourceLabel !== "Lena" && lena ? lena : out[1]];
+  }
 
   // Case B: roof agent format -> "Photo shows 'X' (90%), but voice note mentions 'Y'"
   const rm = /Photo shows '([^']+)'[^,]*,\s*but voice note mentions '([^']+)'/i.exec(note);

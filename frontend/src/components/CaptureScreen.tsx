@@ -29,7 +29,7 @@ const GROUPS = ["All", "Roof", "Electrical", "Heating & HP"] as const;
 
 function matchesGroup(category: string, group: (typeof GROUPS)[number]): boolean {
   if (group === "All") return true;
-  if (group === "Roof") return /roof|solar_thermal|existing_pv|scaffolding/i.test(category);
+  if (group === "Roof") return /roof|solar_thermal|existing_pv/i.test(category);
   if (group === "Electrical") return /meter|service_connection|wallbox/i.test(category);
   return /heating|hot_water|hp_|wall_penetration/i.test(category);
 }
@@ -212,7 +212,6 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
           ref={fileRef}
           type="file"
           accept=".jpg,.jpeg,.png"
-          multiple={!retakeOf}
           hidden
           onChange={(e) => {
             const files = Array.from(e.target.files ?? []);

@@ -4,7 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 
 const API = process.env.API_TARGET || "http://127.0.0.1:8010";   // copilot API (uvicorn copilot.api.app:app)
 const proxy = Object.fromEntries(
-  ["/api", "/viewer3d.js", "/maps-viewer", "/map3d.html", "/maps"].map((path) => [
+  ["/api", "/vendor/three", "/viewer3d.js", "/maps-viewer", "/map3d.html", "/maps"].map((path) => [
     path,
     { target: API, changeOrigin: true },
   ]),

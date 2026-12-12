@@ -28,9 +28,6 @@ STOP_NAMES = {"en": {"outside": "Outside", "roof": "Roof", "heating": "Heating &
 
 # slot title → (stop, why, how for the salesperson, how for the homeowner) — EN and DE. Safety lives in "how".
 HINTS: dict[str, dict] = {
-    "Scaffolding area": dict(stop="outside",
-        en=("The installer plans the scaffolding from it.", "Wide shot of the walls where panels go, with the ground in front (hedge, terrace, paving).", "Step back and photograph the wall under the roof edge, with the ground in front of it."),
-        de=("Daraus plant der Monteur das Gerüst.", "Weitwinkel der Wände unter den Modulflächen, mit dem Boden davor (Hecke, Terrasse, Pflaster).", "Gehen Sie ein paar Schritte zurück und fotografieren Sie die Wand unter der Dachkante mit dem Boden davor.")),
     "Photos of the roof surfaces": dict(stop="roof",
         en=("Shows usable area, obstacles and condition for the panel layout.", "Each roof face from the ground or a window — never climb the roof. Include dormers, skylights, chimney.", "Photograph each side of the roof from the garden or a window. Please don't climb up."),
         de=("Zeigt Fläche, Hindernisse und Zustand für die Modulplanung.", "Jede Dachfläche vom Boden oder Fenster aus — nie aufs Dach steigen. Gauben, Fenster, Kamin mit drauf.", "Fotografieren Sie jede Dachseite vom Garten oder Fenster aus. Bitte nicht aufs Dach steigen.")),
@@ -113,7 +110,6 @@ def _retake_files(state: dict, item_id: str | None = None) -> dict[str, list[str
 
 
 TITLE_DE = {   # German names of the photo tasks (the checklist template is English)
-    "Scaffolding area": "Gerüststellfläche",
     "Heat pump location outdoors": "Aufstellort Wärmepumpe (außen)",
     "Wall penetration, outside": "Wanddurchbruch außen",
     "Photos of the roof surfaces": "Fotos der Dachflächen",
@@ -144,7 +140,7 @@ def _slot(state: dict, item: dict, lang: str, role: str) -> dict:
     return {"item_id": item["id"], "part_id": first_part, "title": item["title"],
             "label": TITLE_DE.get(item["title"], item["title"]) if lang == "de" else item["title"],
             "required": item.get("required"),
-            "stop": h["stop"], "stop_name": STOP_NAMES[lang][h["stop"]], "why": why,
+            "section": item.get("section"), "stop": h["stop"], "stop_name": STOP_NAMES[lang][h["stop"]], "why": why,
             "how": how_home if role == "home" else how_sales, "status": status, "issues": issues,
             "issues_text": [ISSUE_TEXT[lang].get(i, i.replace("_", " ")) for i in issues],
             "photos": [p["file"] for p in photos]}
@@ -159,7 +155,9 @@ def build_state(state: dict, role: str = "sales", lang: str = "en") -> dict:
         if it.get("type") == "Image" and it["title"] not in seen:
             seen.add(it["title"])
             slots.append(_slot(state, it, lang, role))
-    slots.sort(key=lambda s: (STOPS[s["stop"]], s["status"] == "done", not s["required"]))
+    sections = {section["id"]: (index, section["title"]) for index, section in enumerate(state.get("sections", []))}
+    slots.sort(key=lambda s: (sections.get(s["section"], (STOPS[s["stop"]], ""))[0],
+                              s["status"] == "done", not s["required"]))
     open_items, seen = [], set()
     for it in items:
         if it.get("type") not in ("Image", "Signature", "Heading", "") and it.get("status") in ("missing", "needs_human", "conflict") \
@@ -167,13 +165,14 @@ def build_state(state: dict, role: str = "sales", lang: str = "en") -> dict:
             seen.add(it["title"])
             open_items.append({"item_id": it["id"], "title": it["title"], "status": it["status"],
                                "required": it.get("required")})
-    todo = [s for s in slots if s["status"] != "done"]
+    deferred = set(state.get("follow_ups", []))
+    todo = [s for s in slots if s["status"] != "done" and s["item_id"] not in deferred]
     nxt = next((s for s in todo if s["status"] == "retake"), None) or (todo[0] if todo else None)
     return {"role": role, "lang": lang, "slots": slots, "open_items": open_items[:25],
             "progress": {"photos_done": sum(s["status"] == "done" for s in slots), "photos_total": len(slots),
                          "retakes": sum(s["status"] == "retake" for s in slots), "open_items": len(open_items)},
             "next": nxt,
-            "route": [STOP_NAMES[lang][k] for k in sorted({s["stop"] for s in todo}, key=STOPS.get)],
+            "route": list(dict.fromkeys(sections.get(s["section"], (0, s["stop_name"]))[1] for s in todo)),
             "voice_notes": len(state.get("voice_notes", [])), "has_transcript": bool(state.get("transcript_label"))}
 
 
@@ -274,7 +273,7 @@ def guide_summary(pid: str, body: SummaryIn):
 @router.get("/api/guide/agent")
 def guide_agent():
     """Agent id for the in-app guide call (ELEVENLABS_GUIDE_AGENT_ID, falls back to ELEVENLABS_AGENT_ID)."""
-    aid = os.getenv("ELEVENLABS_GUIDE_AGENT_ID") or os.getenv("ELEVENLABS_AGENT_ID")
+    aid = os.getenv("ELEVENLABS_GUIDE_AGENT_ID")
     if not aid:
         raise HTTPException(503, "guide agent not configured (ELEVENLABS_GUIDE_AGENT_ID)")
     return {"agent_id": aid, "name": os.getenv("VOICE_AGENT_NAME", "Lena")}

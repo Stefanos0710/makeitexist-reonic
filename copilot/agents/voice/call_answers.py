@@ -44,17 +44,17 @@ def voice_scope_titles() -> set[str]:
     return {t for t, _ in ITEMS.values()}
 
 
-def in_scope(items: list[FlatItem]) -> list[FlatItem]:
+def in_scope(items: list[FlatItem], *, include_voice: bool = False) -> list[FlatItem]:
     from copilot.agents.voice.questions import spoken
     vs = voice_scope_titles()
-    return [i for i in items if spoken(i) and i.title not in vs]
+    return [i for i in items if spoken(i) and (include_voice or i.title not in vs)]
 
 
-def extract(turns: list[dict], items: list[FlatItem]) -> CallAnswers:
+def extract(turns: list[dict], items: list[FlatItem], *, include_voice: bool = False) -> CallAnswers:
     """LLM step (traced): which checklist questions did the person answer in this call, with what exact words."""
     from copilot.tracing import openai
 
-    scope, seen, lines = in_scope(items), set(), []
+    scope, seen, lines = in_scope(items, include_voice=include_voice), set(), []
     for it in scope:
         if it.title in seen:
             continue
@@ -101,9 +101,10 @@ def _match(values: list[str], item: FlatItem) -> list[str] | None:
     return out or None
 
 
-def to_results(answers: CallAnswers, turns: list[dict], items: list[FlatItem]) -> tuple[list[ItemResult], list[str]]:
+def to_results(answers: CallAnswers, turns: list[dict], items: list[FlatItem], *,
+               include_voice: bool = False) -> tuple[list[ItemResult], list[str]]:
     """Pure: verified answers -> ItemResults on every in-scope item with that title. Returns (results, unknown titles)."""
-    scope = in_scope(items)
+    scope = in_scope(items, include_voice=include_voice)
     by_title: dict[str, list[FlatItem]] = {}
     for it in scope:
         by_title.setdefault(it.title, []).append(it)
@@ -133,10 +134,11 @@ def to_results(answers: CallAnswers, turns: list[dict], items: list[FlatItem]) -
     return results, unknown
 
 
-def from_call(turns: list[dict], items: list[FlatItem]) -> tuple[list[ItemResult], list[str]]:
+def from_call(turns: list[dict], items: list[FlatItem], *,
+              include_voice: bool = False) -> tuple[list[ItemResult], list[str]]:
     if not turns or not os.getenv("OPENAI_API_KEY"):
         return [], []
-    return to_results(extract(turns, items), turns, items)
+    return to_results(extract(turns, items, include_voice=include_voice), turns, items, include_voice=include_voice)
 
 
 def dump(results: list[ItemResult]) -> str:
