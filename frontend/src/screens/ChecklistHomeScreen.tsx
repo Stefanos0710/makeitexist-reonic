@@ -317,11 +317,11 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
   }
 
   /** Lena's "Simulate a visit": upload a sample photo as if the user took it (no camera). */
-  async function simulatePhoto(file: string, retakeOf?: string) {
+  async function simulatePhoto(file: string, retakeOf?: string, target?: { itemId: string; partId: string }) {
     setRecent(null);
     setRedirect(null);
     return perform(retakeOf ? "Checking retake…" : "Analyzing photo…",
-      () => copilotApi.ingest(project.id, { demo: [file], replaces: retakeOf }));
+      () => copilotApi.ingest(project.id, { demo: [file], replaces: retakeOf, target }));
   }
 
   async function capturePhoto(payload: CaptureShotPayload) {

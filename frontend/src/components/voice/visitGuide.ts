@@ -12,6 +12,11 @@ export interface GuideStep {
   retakeOf?: string;
 }
 
+/** Photo files already attached per part of an Image item (part id -> files). */
+function photoParts(item: ApiItem): Record<string, string[] | undefined> {
+  return typeof item.value === "object" && item.value && !Array.isArray(item.value) ? item.value as Record<string, string[]> : {};
+}
+
 export function nextGuideStep(project: ProjectState, section?: VisitSection): GuideStep {
   if (!section) {
     const remaining = visitSections(project).some((entry) => entry.pending.some((key) => !project.follow_ups.includes(key)));
@@ -27,6 +32,14 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
     prompt: retake.explanation || retake.text, retakeOf: retake.evidence.find((evidence) => evidence.file)?.file ?? undefined,
     items: section.items.filter((item) => retake.item_ids.includes(item.id)).slice(0, 1),
   };
+  // Lena is a photo guide first: missing photos come right after retakes (like the original walk-through).
+  const photoItem = section.items.find((candidate) => candidate.type === "Image" && !completeItem(candidate) && open(candidate.id)
+    && (candidate.required || candidate.status !== "filled"));
+  if (photoItem) {
+    const part = photoItem.required_parts.find((partId) => !photoParts(photoItem)[partId]?.length);
+    const title = part ? photoItem.parts[part] : photoItem.title;
+    return { kind: "photo", key: part ?? photoItem.id, section: id, title, prompt: `Take a clear photo of ${title.toLowerCase()}.`, items: [photoItem] };
+  }
   const alert = section.flags.find((flag) => flag.level === "high" && flag.code !== "retake_photo" && open(flag.key));
   if (alert) return { kind: "alert", key: alert.key, section: id, title: "Review this alert", prompt: alert.text };
   const unresolved = section.items.filter((item) => !completeItem(item) && open(item.id));

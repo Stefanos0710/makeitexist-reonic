@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Camera, ChatCircleDots, Check, NotePencil, CircleNotch, Keyboard, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Stop, Warning, X } from "@phosphor-icons/react";
-import { copilotApi } from "../../api/copilotApi";
 import { LenaAvatar } from "./LenaAvatar";
 import { VoiceNoteButton } from "./VoiceNoteButton";
 import { VoiceConversation } from "@elevenlabs/client";
@@ -28,7 +27,7 @@ interface Props {
   onCamera: () => void;
   onCommand: (text: string) => Promise<boolean>;
   /** Simulation only: upload a sample photo as if the user took it (retakeOf = the photo it replaces). */
-  onDemoPhoto?: (file: string, retakeOf?: string) => Promise<ProjectState | null>;
+  onDemoPhoto?: (file: string, retakeOf?: string, target?: { itemId: string; partId: string }) => Promise<ProjectState | null>;
   /** Save a voice note (audio) or a typed note; the voice pipeline fills the checklist from it. */
   onNote?: (note: { text?: string; audio?: File }) => Promise<boolean>;
 }
@@ -111,7 +110,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   const [simShot, setSimShot] = useState<{ file: string; title: string; phase: "shot" | "checking" | "good" | "retake" } | null>(null);
   const [simDone, setSimDone] = useState(false);
   const [, setSimSays] = useState("");   // the customer line is spoken + added to the transcript
-  const sim = useRef({ on: false, used: new Set<string>(), bad: new Set<string>(), steps: 0, photos: [] as { file: string; category: string }[] });       // the app has been busy for a while → say what to do
+  const sim = useRef({ on: false, used: new Set<string>(), bad: new Set<string>(), steps: 0 });
   const connection = useRef<VoiceConversation | null>(null);
   const started = useRef(false);
   const connectingRef = useRef(false);
@@ -211,31 +210,42 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     return () => { sentence.onend = null; synthesis.cancel(); };
   }, [voice, canSpeak, paused, live, busy, canOpenCamera, step.key]);
 
-  // Which sample photo category belongs to a photo task; bad photos are tried first for two tasks to show the retake.
-  const SIM_CATEGORY: [RegExp, string][] = [
-    [/roof surface/i, "roof_overview"], [/roof tile/i, "roof_tile"], [/meter cabinet/i, "meter_cabinet_open"],
-    [/solar thermal/i, "solar_thermal"], [/current heating/i, "heating_system"], [/indoor unit/i, "hp_indoor_location"],
-    [/penetration, inside/i, "wall_penetration_inside"], [/heat pump location/i, "hp_outdoor_location"],
-    [/penetration, outside/i, "wall_penetration_outside"], [/2\.8\.0/, "meter_reading"], [/1\.8\.0/, "meter_reading"],
-    [/service connection/i, "service_connection_box"],
+  // Demo photos per task — only our own generated test photos that live in the repo (eval/synthetic/photos), so the
+  // demo works on every laptop. Bad photos first for some tasks to show the retake coaching.
+  const SIM_FILES: [RegExp, { bad?: string; good: string[] }][] = [
+    [/scaffold/i, { bad: "syn_scaffolding_blurry.jpg", good: ["syn_scaffolding_wall.jpg"] }],
+    [/roof surface/i, { bad: "syn_roof_blurry.jpg", good: ["syn_roof_side.jpg", "syn_roof_side_b.jpg"] }],
+    [/roof tile/i, { good: ["syn_roof_tile.jpg"] }],
+    [/solar thermal/i, { good: ["syn_solar_thermal.jpg"] }],
+    [/meter cabinet/i, { bad: "syn_cabinet_too_dark.jpg", good: ["syn_cabinet_old_metal_no_rcd.jpg", "syn_cabinet_modern_rcd_free_space.jpg"] }],
+    [/1\.8\.0/, { bad: "syn_meter_thumb_over_display.jpg", good: ["syn_meter_digital_readable.jpg", "syn_meter_ferraris_readable.jpg"] }],
+    [/2\.8\.0/, { good: ["syn_meter_feed_in_2_8_0.jpg"] }],
+    [/service connection/i, { good: ["syn_hak_3x63_readable.jpg", "syn_hak_3x25_readable.jpg"] }],
+    [/current heating/i, { good: ["syn_oil_boiler_with_tank.jpg", "syn_combi_gas_boiler_kitchen.jpg"] }],
+    [/indoor unit/i, { good: ["syn_hp_indoor_with_tank.jpg"] }],
+    [/penetration, inside/i, { good: ["syn_wall_inside.jpg"] }],
+    [/heat pump location/i, { good: ["syn_hp_location_garden.jpg"] }],
+    [/penetration, outside/i, { good: ["syn_wall_outside.jpg"] }],
+    [/attorney/i, { good: ["syn_power_of_attorney.jpg"] }],
   ];
-  const SIM_BAD: [RegExp, string][] = [[/meter cabinet/i, "syn_cabinet_too_dark.jpg"], [/1\.8\.0/, "syn_meter_thumb_over_display.jpg"]];
-  const SIM_PREFER: [RegExp, string][] = [[/1\.8\.0/, "syn_meter_digital_readable.jpg"], [/2\.8\.0/, "syn_meter_feed_in_2_8_0.jpg"],
-    [/meter cabinet/i, "syn_cabinet_old_metal_no_rcd.jpg"], [/service connection/i, "syn_hak_3x63_readable.jpg"]];
-  const NEVER_GOOD = new Set(["syn_cabinet_too_dark.jpg", "syn_meter_thumb_over_display.jpg"]);
+  const simFiles = (current: GuideStep) => SIM_FILES.find(([re]) => re.test(current.items?.[0]?.title ?? current.title))?.[1];
 
-  function simPhotoFor(current: GuideStep): string | null {
-    const title = current.items?.[0]?.title ?? current.title;
-    const bad = SIM_BAD.find(([re]) => re.test(title))?.[1];
-    if (bad && !current.retakeOf && !sim.current.bad.has(title)) { sim.current.bad.add(title); return bad; }
-    const prefer = SIM_PREFER.find(([re]) => re.test(title))?.[1];
-    if (prefer && !sim.current.used.has(prefer)) return prefer;
-    const category = SIM_CATEGORY.find(([re]) => re.test(title))?.[1];
-    if (!category) return null;
-    return sim.current.photos.find((photo) => photo.category === category && !sim.current.used.has(photo.file) && !NEVER_GOOD.has(photo.file))?.file ?? null;
+  function simPhotoFor(current: GuideStep, wantBad = true): string | null {
+    const files = simFiles(current);
+    if (!files) return null;
+    if (wantBad && files.bad && !current.retakeOf && !sim.current.bad.has(files.bad)) { sim.current.bad.add(files.bad); return files.bad; }
+    return files.good.find((file) => !sim.current.used.has(file)) ?? null;
   }
 
-  /** The simulated customer speaks a line out loud (ElevenLabs voice via the backend) and it shows in the panel. */
+  /** The checklist slot a photo is for, so the demo photo lands on exactly this task. */
+  function simTarget(current: GuideStep) {
+    const item = current.items?.[0];
+    if (!item || current.retakeOf) return undefined;
+    const partId = item.parts[current.key] !== undefined ? current.key : Object.keys(item.parts)[0];
+    return partId ? { itemId: item.id, partId } : undefined;
+  }
+
+  /** The simulated customer speaks a line out loud (ElevenLabs voice via the backend) and it shows in the transcript. */
   async function customerSays(text: string) {
     if (!sim.current.on) return;
     setSimSays(text);
@@ -252,12 +262,8 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
 
   async function demoPhoto(kind: "bad" | "good") {
     if (!onDemoPhoto || busy) return;
-    if (!sim.current.photos.length) {
-      try { sim.current.photos = (await copilotApi.demoPhotos()).map((photo) => ({ file: photo.file, category: photo.category })); } catch { return; }
-    }
-    const title = step.items?.[0]?.title ?? step.title;
-    const file = kind === "bad" ? SIM_BAD.find(([re]) => re.test(title))?.[1] : simPhotoFor({ ...step, retakeOf: step.retakeOf ?? "demo" });
-    if (file) { sim.current.used.add(file); await onDemoPhoto(file, step.retakeOf); }
+    const file = kind === "bad" ? simFiles(step)?.bad : simPhotoFor(step, false);
+    if (file) { sim.current.used.add(file); await onDemoPhoto(file, step.retakeOf, kind === "bad" || !step.retakeOf ? simTarget(step) : undefined); }
   }
 
   async function saveNote(payload: { text?: string; audio?: File }) {
@@ -275,9 +281,6 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
 
   async function startSimulation() {
     if (!onDemoPhoto) return;
-    try {
-      sim.current.photos = (await copilotApi.demoPhotos()).map((photo) => ({ file: photo.file, category: photo.category }));
-    } catch { setNotice("Couldn't load the sample photos."); return; }
     sim.current = { ...sim.current, on: true, used: new Set(), bad: new Set(), steps: 0 };
     setSimDone(false);
     setPaused(false);
@@ -313,7 +316,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
       setSimShot({ file, title, phase: "shot" });
       await new Promise((resolve) => window.setTimeout(resolve, 1500));
       setSimShot({ file, title, phase: "checking" });
-      const updated = await onDemoPhoto?.(file, current.retakeOf);
+      const updated = await onDemoPhoto?.(file, current.retakeOf, simTarget(current));
       const retake = updated?.checklist.flags.some((flag) => flag.code === "retake_photo"
         && (flag.evidence ?? []).some((evidence) => evidence.file === file)) ?? false;
       setSimShot({ file, title, phase: retake ? "retake" : "good" });
@@ -580,7 +583,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
             </div>
             {onDemoPhoto && step.kind === "photo" && !simulating && (
               <div className="flex flex-wrap gap-1.5">
-                {!step.retakeOf && SIM_BAD.some(([re]) => re.test(step.items?.[0]?.title ?? step.title)) &&
+                {!step.retakeOf && simFiles(step)?.bad &&
                   <button type="button" className={`${pillBtn} !min-h-8 !px-3 !text-xs bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50`} disabled={busy} onClick={() => void demoPhoto("bad")}>{T.demoBad}</button>}
                 <button type="button" className={`${pillBtn} !min-h-8 !px-3 !text-xs bg-white text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-50`} disabled={busy} onClick={() => void demoPhoto("good")}>{T.demoGood}</button>
               </div>
