@@ -1,0 +1,169 @@
+{
+ "name": "data/transcripts/transcript-2.json",
+ "model": "gpt-4.1-mini",
+ "extractions": [
+  {
+   "item": "Is there a solar thermal system?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 13,
+   "quote": "So instead I just put a solar thermal system up there. Nine square metres.",
+   "confidence": 0.95,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "Is the building listed (heritage protection)?",
+   "values": [
+    "No"
+   ],
+   "segment": 17,
+   "quote": "No, no. Not listed. The building office just had its own ideas about roofs back then.",
+   "confidence": 0.95,
+   "candidates": [
+    "Yes"
+   ]
+  },
+  {
+   "item": "Property type",
+   "values": [
+    "Single-family house"
+   ],
+   "segment": 35,
+   "quote": "Okay. So on paper a single-family house.",
+   "confidence": 0.9,
+   "candidates": [
+    "Multi-family house",
+    "Semi-detached house",
+    "Apartment",
+    "Barn",
+    "Garage",
+    "Carport"
+   ]
+  },
+  {
+   "item": "Existing PV system (incl. balcony solar)",
+   "values": [
+    "Yes"
+   ],
+   "segment": 267,
+   "quote": "And on the roof I've now got eighteen kilowatt peak. Forty modules, four hundred fifty-five watt, glass-glass.",
+   "confidence": 0.95,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "Details of the existing system (kWp, inverter type, year installed)",
+   "values": [
+    "Two panels, 400 watt each, 800 watt inverter, cheap micro inverter, installed summer before last (2024)"
+   ],
+   "segment": 86,
+   "quote": "Two panels. Four hundred watt each, I think. And an eight hundred watt inverter, one of those little micro ones.",
+   "confidence": 0.9,
+   "candidates": []
+  },
+  {
+   "item": "Can scaffolding be put up?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 93,
+   "quote": "Pavement, yes. About two metres wide. We had scaffolding there in 2000, no problem.",
+   "confidence": 0.95,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "More information about the building",
+   "values": [
+    "Living area 350-360 sqm including fully heated basement, attic converted not heated above. Walls solid brick over 30 cm with insulation, timber roof with 20 cm insulation, basement ceiling brick arches not insulated, windows double glazed from 2000, radiators everywhere no underfloor heating."
+   ],
+   "segment": 224,
+   "quote": "With the basement, three-fifty, three-sixty.",
+   "confidence": 0.95,
+   "candidates": []
+  },
+  {
+   "item": "Ownership",
+   "values": [
+    "Owner and primary residence"
+   ],
+   "segment": 320,
+   "quote": "It goes in my name.",
+   "confidence": 0.9,
+   "candidates": [
+    "Owner only",
+    "Not the owner"
+   ]
+  },
+  {
+   "item": "How is hot water supplied?",
+   "values": [
+    "Hot water storage tank",
+    "Instantaneous water heater"
+   ],
+   "segment": 154,
+   "quote": "Solar tank under the stairs. Three hundred litres. That works together with the boiler. And the boiler has another two hundred.",
+   "confidence": 0.95,
+   "candidates": [
+    "Hot water storage tank",
+    "Instantaneous water heater"
+   ]
+  },
+  {
+   "item": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+   "values": [
+    "76 cm wide by 185 cm high"
+   ],
+   "segment": 169,
+   "quote": "Seventy-six clear. And the height, here under the vault at the bottom of the stairs... one eighty-five. That's the lowest point.",
+   "confidence": 0.95,
+   "candidates": []
+  },
+  {
+   "item": "Desired system size in kWp",
+   "values": [
+    "As much as possible"
+   ],
+   "segment": 269,
+   "quote": "if the solar thermal comes off and I use the bits next to the roof window, I get to eighteen.",
+   "confidence": 0.8,
+   "candidates": [
+    "< 5 kWp",
+    "5-7 kWp",
+    "7-10 kWp",
+    "10-15 kWp"
+   ]
+  },
+  {
+   "item": "Does the customer want smart energy management?",
+   "values": [
+    "Yes"
+   ],
+   "segment": 276,
+   "quote": "If it all talks to each other, that's what I want. One system, one app. Not five different things.",
+   "confidence": 0.9,
+   "candidates": [
+    "No"
+   ]
+  },
+  {
+   "item": "When should the project be carried out?",
+   "values": [
+    "In 2-3 months"
+   ],
+   "segment": 315,
+   "quote": "Two, three months from now.",
+   "confidence": 0.95,
+   "candidates": [
+    "As soon as possible",
+    "In 4-6 months",
+    "In 6-12 months"
+   ]
+  }
+ ]
+}
