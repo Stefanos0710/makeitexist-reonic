@@ -39,7 +39,7 @@ from typing import Any, Literal, Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
 # Load root .env (override stale shell env unless running pytest), with quiet fallback to roof PoC .env
@@ -57,7 +57,7 @@ from copilot.agents.roof.vision import observe_all as roof_observe_all  # noqa: 
 from copilot.agents.site_geo.agent import fetch_dossier_sync, get_cached_dossier  # noqa: E402
 from copilot.checklist import FlatItem, flatten, load_checklist  # noqa: E402
 from copilot.review import finish_readiness  # noqa: E402
-from copilot.schema import ChecklistOutput, Flag, ItemResult  # noqa: E402
+from copilot.schema import ChecklistOutput, Evidence, Flag, ItemResult  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKLIST = "data/checklist.example.en.json"
@@ -98,6 +98,8 @@ class Project:
         self.roof_overrides: dict[str, dict[str, Any]] = {}
         self.site_dossier: dict | None = None
         self.overrides: dict[str, ItemResult] = {}
+        self.lena_items: dict[str, ItemResult] = {}
+        self.pulled_calls: dict[str, dict] = {}
         self.acknowledged: set[str] = set()
         self.batches = 0
         self.finished = False
@@ -124,6 +126,9 @@ class Project:
             self.site_dossier = get_cached_dossier(self.address)
 
     def apply_overrides(self) -> None:
+        for iid, lena_r in self.lena_items.items():
+            if iid not in self.overrides:
+                self.items[iid] = lena_r
         for iid, o in self.overrides.items():
             self.items[iid] = o
 
@@ -913,21 +918,124 @@ async def ingest_voice(
     return _run_with_delta(p, source="voice")
 
 
-# ---------------------------------------------------------------- Mia "Before You Leave" Assistant (Harismitha)
+# ---------------------------------------------------------------- Lena / Mia Follow-up Agent (Harismitha)
+@app.get("/api/projects/{pid}/lena/session")
 @app.get("/api/projects/{pid}/mia")
-def get_mia_state(pid: str):
+def get_lena_session(pid: str):
     from copilot.agents.voice.assistant import dynamic_variables, open_questions
 
     p = _get(pid)
     out = ChecklistOutput(items=p.items, flags=p.flags, photos=p.labels)
     qs = open_questions(out, p.checklist)
     dv = dynamic_variables(out, p.checklist, visit_name=p.name)
+
+    # Build deduplicated open + conflicted items so Lena can tidy up anything blocking Finish
+    open_items: list[dict[str, Any]] = []
+    seen_titles: set[str] = set()
+    for it in p.checklist:
+        if it.type == "Image" or it.title in seen_titles:
+            continue
+        cur = p.items.get(it.id)
+        status = cur.status if cur else "missing"
+        is_conflict = status == "conflict"
+        is_missing = status == "missing" and it.required
+        is_needs_human = status == "needs_human" and (cur is None or cur.value is None)
+        if not (is_conflict or is_missing or is_needs_human):
+            continue
+        seen_titles.add(it.title)
+        open_items.append({
+            "id": it.id,
+            "title": it.title,
+            "type": it.type,
+            "options": [o for o in (it.options or []) if o],
+            "status": status,
+            "note": cur.note if cur else None,
+        })
+
     return {
+        "name": "Lena",
         "questions": qs,
+        "open_items": open_items[:12],
+        "open": str(len(open_items) or len(qs)),
+        "variables": {k: str(v) for k, v in dv.items()},
         "dynamic_variables": dv,
         "agent_id": os.getenv("ELEVENLABS_AGENT_ID") or None,
         "live_enabled": bool(os.getenv("ELEVENLABS_AGENT_ID") and os.getenv("ELEVENLABS_API_KEY")),
     }
+
+
+class LenaAnswerIn(BaseModel):
+    item_id: Optional[str] = None
+    question: str
+    answer: str
+
+
+class LenaPullRequest(BaseModel):
+    conversation_id: Optional[str] = None
+    turns: Optional[list[dict[str, str]]] = None
+    answers: Optional[list[LenaAnswerIn]] = None
+
+
+@app.post("/api/projects/{pid}/lena/pull")
+def pull_lena_call(pid: str, req: LenaPullRequest):
+    from copilot.agents.voice import assistant, call_answers, simulate
+
+    p = _get(pid)
+    cid = (req.conversation_id or "").strip()
+    turns: list[dict[str, str]] = list(req.turns or [])
+
+    if cid:
+        if cid in p.pulled_calls:
+            return p.pulled_calls[cid]
+        if not (os.getenv("ELEVENLABS_API_KEY") and os.getenv("ELEVENLABS_AGENT_ID")):
+            raise HTTPException(503, "ELEVENLABS_API_KEY and ELEVENLABS_AGENT_ID required for live pull")
+        if not assistant.conversation_done(cid):
+            return JSONResponse({"pending": True, "conversation_id": cid}, status_code=202)
+        turns = assistant.fetch_turns(cid)
+
+    # Interactive in-app follow-up answers (works both with and without ElevenLabs keys)
+    if req.answers:
+        for a in req.answers:
+            ans = a.answer.strip()
+            if not ans:
+                continue
+            turns.append({"role": "agent", "message": a.question.strip()})
+            turns.append({"role": "user", "message": ans})
+            if a.item_id and a.item_id in p.by_id:
+                target = p.by_id[a.item_id]
+                val: Any = [ans] if target.type == "Checkbox" else ans
+                twins = [i.id for i in p.checklist if i.title == target.title and i.type == target.type]
+                for iid in twins or [a.item_id]:
+                    if iid not in p.overrides:
+                        p.lena_items[iid] = ItemResult(
+                            item_id=iid,
+                            value=val,
+                            status="filled",
+                            confidence=0.90,
+                            review_state="ai_estimate",
+                            source_agent="voice",
+                            evidence=[Evidence(type="voice_note", quote=f"{a.question.strip()} -> {ans}", source_agent="voice")],
+                        )
+
+    if not turns:
+        raise HTTPException(400, "conversation_id, turns, or answers required")
+
+    notes = simulate.turns_to_notes(turns)
+    p.voice_notes.extend(notes)
+    extra, _ = call_answers.from_call(turns, p.checklist)
+    for r in extra:
+        if r.item_id in p.by_id and r.status == "filled" and r.item_id not in p.overrides:
+            p.lena_items[r.item_id] = r.model_copy(
+                update={"review_state": "ai_estimate", "source_agent": "voice"}
+            )
+
+    res = _run_with_delta(p, source="voice")
+    if res["batch_delta"]["affected_item_ids"]:
+        n_unique = len({p.by_id[i].title for i in res["batch_delta"]["affected_item_ids"] if i in p.by_id})
+        res["batch_delta"]["toast_title"] = f"Lena · {n_unique} filled"
+    if cid:
+        p.pulled_calls[cid] = res
+    return res
 
 
 @app.get("/api/projects/{pid}/mia/widget", response_class=HTMLResponse)

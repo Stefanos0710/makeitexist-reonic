@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { Button, ReviewSheet } from "../design-system";
 import { copilotApi, type MiaState } from "../api/copilotApi";
+import { VoiceNoteButton } from "./voice/VoiceNoteButton";
 
 interface VoiceMiaSheetProps {
   open: boolean;
@@ -172,6 +173,13 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
             </div>
 
             <div className="mt-2.5 flex flex-wrap gap-2">
+              <VoiceNoteButton
+                onRecorded={(file) => {
+                  onSubmitVoice({ audio: file });
+                  onClose();
+                }}
+              />
+
               <input
                 ref={audioRef}
                 type="file"

@@ -96,6 +96,8 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
       ? "bg-[#FFF5F5] border-[#F8B4B4]"
       : status === "human_confirmed"
       ? "bg-[#F6FDF9] border-[#B6E8C9]"
+      : status === "transcript_preliminary"
+      ? "bg-[#EFF6FF] border-[#93C5FD]"
       : status === "ai_preliminary" || status === "needs_review"
       ? "bg-[#FFFDF5] border-[#F3C85C]"
       : "bg-[#F8FAFF] border-[#D4DDF5]";
@@ -133,6 +135,8 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                 ? "confirmed"
                 : status === "conflict" || status === "outdated"
                 ? "danger"
+                : status === "transcript_preliminary"
+                ? "softBlue"
                 : status === "ai_preliminary" || status === "needs_review"
                 ? "gold"
                 : "softBlue"
@@ -369,7 +373,10 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
               </Button>
             )}
 
-            {(status === "ai_preliminary" || status === "needs_review") && onConfirm && (
+            {(status === "ai_preliminary" ||
+              status === "transcript_preliminary" ||
+              status === "needs_review") &&
+              onConfirm && (
               <Button
                 size="sm"
                 variant="success"

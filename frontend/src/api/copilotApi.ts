@@ -201,6 +201,25 @@ export interface MiaState {
   live_enabled: boolean;
 }
 
+export interface LenaOpenItem {
+  id: string;
+  title: string;
+  type: string;
+  options: string[];
+  status: string;
+  note?: string | null;
+}
+
+export interface LenaSession {
+  name: string;
+  questions: string[];
+  open_items: LenaOpenItem[];
+  open: string;
+  variables: Record<string, string>;
+  agent_id?: string | null;
+  live_enabled: boolean;
+}
+
 async function reqJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
@@ -276,6 +295,23 @@ export const copilotApi = {
     });
   },
   getMia: (pid: string) => reqJson<MiaState>(`/api/projects/${pid}/mia`),
+  getLenaSession: (pid: string) => reqJson<LenaSession>(`/api/projects/${pid}/lena/session`),
+  pullLena: (
+    pid: string,
+    body: {
+      conversation_id?: string;
+      turns?: { role: string; message: string }[];
+      answers?: { item_id?: string; question: string; answer: string }[];
+    }
+  ) =>
+    reqJson<(ProjectState & { batch_delta: BatchDelta }) | { pending: true; conversation_id: string }>(
+      `/api/projects/${pid}/lena/pull`,
+      {
+        method: "POST",
+        headers: JSON_HDR,
+        body: JSON.stringify(body),
+      }
+    ),
   answerMia: (pid: string, body: { question?: string; answer?: string; conversation_id?: string }) =>
     reqJson<ProjectState & { batch_delta: BatchDelta }>(`/api/projects/${pid}/mia/answer`, {
       method: "POST",
@@ -320,7 +356,10 @@ export function toReviewStatus(it: ApiItem): ReviewStatus {
   if (it.review_state === "confirmed_by_user" || it.review_state === "corrected_by_user") {
     return "human_confirmed";
   }
-  return "ai_preliminary";
+  const fromTranscript =
+    it.source_agent === "voice" ||
+    it.evidence.some((e) => e.type === "transcript" || e.type === "voice_note");
+  return fromTranscript ? "transcript_preliminary" : "ai_preliminary";
 }
 
 export function isHumanVerified(it: ApiItem): boolean {

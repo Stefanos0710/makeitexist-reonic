@@ -148,3 +148,13 @@ def fetch_turns(conversation_id: str) -> list[dict]:
     r.raise_for_status()
     return [{"role": "agent" if t.get("role") == "agent" else "user", "message": (t.get("message") or "").strip()}
             for t in r.json().get("transcript", []) if (t.get("message") or "").strip()]
+
+
+def conversation_done(conversation_id: str) -> bool:
+    """ElevenLabs finishes processing a call a few seconds after it ends; only then is the transcript complete."""
+    import httpx
+
+    r = httpx.get(f"{API}/convai/conversations/{conversation_id}",
+                  headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]}, timeout=30)
+    r.raise_for_status()
+    return r.json().get("status") in ("done", "failed")

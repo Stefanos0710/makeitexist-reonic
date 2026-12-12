@@ -21,6 +21,7 @@ import {
   EyeSlash,
   NotePencil,
   WarningCircle,
+  PhoneCall,
 } from "@phosphor-icons/react";
 import {
   Button,
@@ -49,6 +50,7 @@ import {
 import { CaptureScreen, type CaptureShotPayload } from "../components/CaptureScreen";
 import { SettingsAddressSheet } from "../components/SettingsAddressSheet";
 import { VoiceMiaSheet } from "../components/VoiceMiaSheet";
+import { SendLenaSheet } from "../components/SendLenaSheet";
 import { Lod2ViewerModal } from "../components/Lod2ViewerModal";
 import { EngineerExportModal } from "../components/EngineerExportModal";
 import { PhotoWithBoxes } from "../components/PhotoWithBoxes";
@@ -197,6 +199,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   // Non-blocking sheets & modals
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [lenaOpen, setLenaOpen] = useState(false);
   const [lod2Open, setLod2Open] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [capture, setCapture] = useState<{ open: boolean; retakeOf?: string }>({
@@ -888,7 +891,16 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             leftIcon={<Microphone size={16} weight="bold" />}
             onClick={() => setVoiceOpen(true)}
           >
-            Voice & Mia
+            Voice Note
+          </Button>
+
+          <Button
+            size="sm"
+            variant="gold"
+            leftIcon={<PhoneCall size={16} weight="bold" />}
+            onClick={() => setLenaOpen(true)}
+          >
+            Send Lena
           </Button>
 
           <Button
@@ -1079,6 +1091,45 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         </div>
       </SectionCard>
 
+      {/* END-OF-VISIT WRAP-UP: SEND LENA TO TIDY UP OR FINISH */}
+      <SectionCard
+        surface="navy"
+        eyebrow="Wrap Up Site Visit"
+        title="Ready to Finish?"
+        subtitle="Send Lena to follow up on missing or conflicted details, verify answers, then Finish."
+        icon={<PhoneCall size={22} weight="bold" />}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <Button
+            variant="gold"
+            size="md"
+            leftIcon={<PhoneCall size={18} weight="bold" />}
+            onClick={() => setLenaOpen(true)}
+          >
+            Send Lena to Tidy Up
+          </Button>
+          {project.finished ? (
+            <Button
+              variant="success"
+              size="md"
+              leftIcon={<FileCode size={18} weight="bold" />}
+              onClick={() => setExportOpen(true)}
+            >
+              View Engineer JSON
+            </Button>
+          ) : (
+            <Button
+              variant="success"
+              size="md"
+              leftIcon={<CheckCircle size={18} weight="bold" />}
+              onClick={handleFinish}
+            >
+              Finish Project
+            </Button>
+          )}
+        </div>
+      </SectionCard>
+
       {/* GOLDEN RULE EXPANDABLE STEP-BY-STEP TOAST STACK + CAMERA FAB */}
       <ToastDock
         toasts={dockToasts}
@@ -1159,6 +1210,18 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
                     }}
                   >
                     Snap Next Angle
+                  </Button>
+                ) : expandedJob.finishBlocking ? (
+                  <Button
+                    variant="gold"
+                    size="md"
+                    leftIcon={<PhoneCall size={18} weight="bold" />}
+                    onClick={() => {
+                      dismissJob(expandedJob.id);
+                      setLenaOpen(true);
+                    }}
+                  >
+                    Send Lena to Tidy Up
                   </Button>
                 ) : hasConfirmableAi || hasHighAlerts ? (
                   <Button
@@ -1310,6 +1373,16 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         onClose={() => setVoiceOpen(false)}
         onSubmitVoice={runVoicePayload}
         onSubmitMiaAnswer={runMiaAnswer}
+      />
+
+      <SendLenaSheet
+        open={lenaOpen}
+        projectId={project.id}
+        onClose={() => setLenaOpen(false)}
+        onPulled={(res) => {
+          applyProjectUpdate(res);
+          pushDeltaJob(`lena-${Date.now()}`, res);
+        }}
       />
 
       <Lod2ViewerModal

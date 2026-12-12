@@ -121,14 +121,19 @@ def test_unified_address_roof3d_and_mia_flow():
     tile_after = next(i for i in td["checklist"]["items"] if i["id"] == tile_id)
     assert tile_after["value"] is None and tile_after["status"] == "missing" and tile_after["confidence"] == 0.0
 
-    # 3. Voice note & Mia flow work seamlessly in offline mode too
-    mia = c.get(f"/api/projects/{pid}/mia")
-    assert mia.status_code == 200 and mia.json()["questions"]
-    ans = c.post(
-        f"/api/projects/{pid}/mia/answer",
-        json={"question": mia.json()["questions"][0], "answer": "Owner-occupied"},
+    # 3. Voice note, Lena session & pull work seamlessly in offline mode too (without overwriting human answers)
+    sess = c.get(f"/api/projects/{pid}/lena/session")
+    assert sess.status_code == 200 and sess.json()["open_items"]
+    own_item = next(i for i in sess.json()["open_items"] if i["title"] == "Ownership")
+    pulled = c.post(
+        f"/api/projects/{pid}/lena/pull",
+        json={"answers": [{"item_id": own_item["id"], "question": "Ownership?", "answer": "Owner-occupied"}]},
     )
-    assert ans.status_code == 200 and ans.json()["voice_notes"]
+    assert pulled.status_code == 200
+    pj = pulled.json()
+    assert pj["batch_delta"]["toast_title"].startswith("Lena")
+    own_after = _items(pj, "Ownership")[0]
+    assert own_after["value"] == "Owner-occupied" and own_after["review_state"] == "ai_estimate" and own_after["source_agent"] == "voice"
 
     # 4. Maps 3D viewer assets are reachable
     assert c.get("/viewer3d.js").status_code == 200

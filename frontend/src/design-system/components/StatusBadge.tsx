@@ -6,11 +6,13 @@ import {
   ArrowsLeftRight,
   CircleDashed,
   ShieldWarning,
+  ChatCircleText,
 } from "@phosphor-icons/react";
 
 export type ReviewStatus =
   | "human_confirmed"
   | "ai_preliminary"
+  | "transcript_preliminary"
   | "needs_review"
   | "conflict"
   | "missing"
@@ -40,6 +42,11 @@ const STATUS_META: Record<
     defaultLabel: "AI Estimate",
     classes: "bg-[#FFF6DC] text-[#7D5200] border-[#F3C85C]",
     icon: <Sparkle size={16} weight="bold" />,
+  },
+  transcript_preliminary: {
+    defaultLabel: "From Transcript",
+    classes: "bg-[#DBEAFE] text-[#1D4ED8] border-[#60A5FA]",
+    icon: <ChatCircleText size={16} weight="bold" />,
   },
   needs_review: {
     defaultLabel: "Needs Review",
