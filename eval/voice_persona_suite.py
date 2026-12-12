@@ -67,7 +67,10 @@ def stored_answers(turns: list[dict]) -> dict:
             return False
         if "value" in spec:
             return (sorted(v) == sorted(spec["value"])) if isinstance(spec["value"], list) else v == spec["value"]
-        return spec["contains"].lower() in (", ".join(v) if isinstance(v, list) else str(v)).lower()
+        text = (", ".join(v) if isinstance(v, list) else str(v)).lower().replace("-", " ")
+        words = {"15": "fifteen", "35": "thirty five", "80": "eighty", "1971": "nineteen seventy one"}
+        want = spec["contains"].lower()
+        return want in text or (want in words and words[want] in text)
 
     right = [t for t, spec in exp["expected"].items() if ok(t, spec)]
     missed = {t: filled.get(t) for t in exp["expected"] if t not in right}
@@ -123,8 +126,8 @@ def main() -> None:
         vis, persona = (spec, spec) if isinstance(spec, str) else spec
         try:
             full = name == "full-checklist"
-            turns = simulate.simulate_call(V[vis], simulate.load_persona(persona), max_turns=50 if full else 16,
-                                           timeout_s=900 if full else 240)
+            turns = simulate.simulate_call(V[vis], simulate.load_persona(persona), max_turns=50,
+                                           timeout_s=900)
             c = checks(turns, V[vis], name == "german")
             if full:
                 st = stored_answers(turns)

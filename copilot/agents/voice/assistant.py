@@ -35,7 +35,7 @@ def _q(item: FlatItem, status: str, note: str | None) -> str:
         q = f"Please take a photo: {item.title}."
     else:
         ask = question(item).en
-        q = item.title + (f' — ask like: "{ask}"' if ask.rstrip("?") != item.title.rstrip("?") else "")
+        q = item.title + (f' — ask like: "{ask}"' if status != "conflict" and ask.rstrip("?") != item.title.rstrip("?") else "")
         if item.type in ("Radio", "Checkbox"):
             q += f" (options: {', '.join(o for o in item.options if o)})"
     if status == "conflict" and note:
