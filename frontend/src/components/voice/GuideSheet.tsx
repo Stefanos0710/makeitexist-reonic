@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Camera, Check, Microphone, MicrophoneSlash, Pause, Play, Sparkle, X } from "@phosphor-icons/react";
+import { ArrowRight, Camera, Check, Keyboard, Microphone, MicrophoneSlash, Pause, Play, Sparkle, X } from "@phosphor-icons/react";
 import { VoiceConversation } from "@elevenlabs/client";
 import { Button } from "../../design-system";
 import { valueText, type ProjectState } from "../../api/copilotApi";
@@ -45,11 +45,14 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   const [live, setLive] = useState(false);
   const [voice, setVoice] = useState(false);
   const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [typing, setTyping] = useState(false);
   const [reply, setReply] = useState("");
   const [hint, setHint] = useState<Slot>();
   const [notice, setNotice] = useState("");
-  const [uttered, setUttered] = useState("");
   const connection = useRef<VoiceConversation | null>(null);
+  const started = useRef(false);
+  const connectingRef = useRef(false);
   const recognition = useRef<Recognition | null>(null);
   const active = useRef(true);
   const blocked = useRef(false);
@@ -96,7 +99,6 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   useEffect(() => {
     setNotice("");
     setReply("");
-    setUttered("");
   }, [step.key]);
 
   useEffect(() => {
@@ -140,7 +142,6 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   async function send(text: string) {
     if (!text.trim() || state.current.paused || state.current.busy || inFlight.current) return;
     inFlight.current = true;
-    setUttered(text.trim());
     setReply("");
     setNotice("");
     try {
@@ -180,14 +181,24 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     }
   }
 
+  useEffect(() => {
+    if (!liveAvailable || started.current) return;
+    started.current = true;
+    void connect();
+  }, [liveAvailable]);
+
   async function connect() {
-    if (connecting || connection.current || !liveAvailable) return;
+    if (connectingRef.current || connection.current || !liveAvailable) return;
+    connectingRef.current = true;
     setConnecting(true);
     setNotice("");
     setVoice(false);
     try {
       const session = await fetch(`/api/projects/${project.id}/guide/session?role=sales&lang=en`);
-      if (!session.ok) throw new Error("Live Lena is unavailable.");
+      if (!session.ok) {
+        const { detail } = await session.json().catch(() => ({})) as { detail?: string };
+        throw new Error(detail ?? "Live Lena is unavailable.");
+      }
       const config = await session.json() as { agent_id: string; variables: Record<string, string> };
       const current = state.current.step;
       const result = await VoiceConversation.startSession({
@@ -209,10 +220,20 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
             return "The general camera is open. Wait for the new app step.";
           },
         },
-        onDisconnect: () => { connection.current = null; if (active.current) setLive(false); },
+        onDisconnect: () => {
+          connection.current = null;
+          if (active.current) {
+            setLive(false);
+            setListening(false);
+            setSpeaking(false);
+          }
+        },
         onError: () => { if (active.current) setNotice("The live connection was interrupted. You can continue here."); },
         onModeChange: ({ mode }) => {
-          if (active.current) setListening(mode === "listening");
+          if (active.current) {
+            setListening(mode === "listening");
+            setSpeaking(mode === "speaking");
+          }
           if (mode === "listening" && !blocked.current) listenedStep.current = state.current.step.key;
         },
         onMessage: ({ message, source }) => {
@@ -228,20 +249,26 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     } catch (reason) {
       if (active.current) setNotice(reason instanceof Error ? reason.message : "Could not connect live voice.");
     } finally {
+      connectingRef.current = false;
       if (active.current) setConnecting(false);
     }
   }
 
+  const voiceStatus = connecting ? "Connecting voice…"
+    : live ? paused || busy || !canOpenCamera ? "Mic paused" : speaking ? "Speaking…" : listening ? "Listening…" : "Voice connected"
+    : liveAvailable ? "Voice disconnected" : "Live voice isn’t configured in this preview.";
+
   return (
-    <section aria-label="Lena visit guide" className="mt-1.5">
-      <div className="space-y-1 rounded-control border border-blue-line bg-blue-soft px-2 py-1.5">
+    <section aria-label="Lena visit guide" className="px-3 py-2.5">
+      <div className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-x-1.5">
-          <h2 className="flex items-center gap-1 text-xs font-semibold text-link"><Sparkle size={15} weight="fill" /> Lena</h2>
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-1 text-sm font-semibold text-link"><Sparkle size={16} weight="fill" /> Lena</h2>
+            <p className="mt-0.5 text-xs text-subtle" role="status">{voiceStatus}</p>
+          </div>
           <div className="flex flex-wrap items-center gap-0.5">
-            {liveAvailable && !live && <Button size="sm" variant="secondary" className="!px-2 !text-xs" disabled={connecting} onClick={() => void connect()}>
-              {connecting ? "Connecting…" : "Start live voice"}
-            </Button>}
-            {!live && canSpeak && <Button size="sm" variant="ghost" className="!px-2 !text-xs" aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? "Voice on" : "Read aloud"}</Button>}
+            <Button size="sm" variant="ghost" className="size-11 !px-0" aria-label="Type a reply"
+              aria-expanded={typing} title="Type a reply" onClick={() => setTyping(!typing)}><Keyboard size={18} /></Button>
             <Button size="sm" variant="ghost" className="size-11 !px-0" onClick={() => setPaused(!paused)} aria-label={paused ? "Resume Lena" : "Pause Lena"}>
               {paused ? <Play size={18} /> : <Pause size={18} />}
             </Button>
@@ -261,18 +288,25 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
               {step.section && <Button size="sm" variant="outline" disabled={busy} onClick={() => void send(step.kind === "complete" ? "Next" : "Follow up later")}
                 rightIcon={step.kind === "complete" ? <ArrowRight size={17} /> : undefined}>{step.kind === "complete" ? "Continue" : "Follow up later"}</Button>}
             </div>
-            <form className="flex gap-1" onSubmit={(event) => { event.preventDefault(); void send(reply); }}>
-              <input aria-label="Reply to Lena" placeholder="Type a reply or correction" value={reply}
-                onChange={(event) => setReply(event.target.value)} className="min-h-11 min-w-0 flex-1 rounded-control border border-blue-line bg-paper px-2 text-sm" />
-              {!live && <Button size="sm" variant="outline" className="size-11 shrink-0 !px-0" disabled={!canOpenCamera || busy}
-                aria-label={listening ? "Stop listening" : "Speak to Lena"}
-                onClick={() => listening ? recognition.current?.abort() : listen(true)}>
-                {listening ? <MicrophoneSlash size={18} /> : <Microphone size={18} />}
-              </Button>}
-              <Button type="submit" size="sm" variant="secondary" className="!px-2 !text-xs" disabled={!reply.trim() || busy}>Send</Button>
-            </form>
-            {live && <p className="text-xs font-medium text-link" role="status">{listening && !busy && canOpenCamera ? "Mic active · Listening" : "Live voice connected"}</p>}
-            {uttered && <p className="text-xs text-subtle">You said “{uttered}”</p>}
+            {typing && (
+              <form className="flex gap-1" onSubmit={(event) => { event.preventDefault(); void send(reply); }}>
+                <input aria-label="Reply to Lena" placeholder="Type a reply or correction" value={reply}
+                  onChange={(event) => setReply(event.target.value)} className="min-h-11 min-w-0 flex-1 rounded-control border border-blue-line bg-paper px-2 text-sm" />
+                <Button type="submit" size="sm" variant="secondary" className="!px-2 !text-xs" disabled={!reply.trim() || busy}>Send</Button>
+              </form>
+            )}
+            {!live && !connecting && (
+              <div className="flex flex-wrap gap-0.5">
+                {liveAvailable && <Button size="sm" variant="secondary" className="!px-2 !text-xs" onClick={() => void connect()}>Reconnect voice</Button>}
+                {!liveAvailable && canSpeak && <Button size="sm" variant="ghost" className="!px-2 !text-xs"
+                  aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? "Device voice on" : "Read aloud on device"}</Button>}
+                {!liveAvailable && <Button size="sm" variant="ghost" className="size-11 !px-0"
+                  aria-label={listening ? "Stop listening" : "Speak to Lena"} disabled={!canOpenCamera || busy}
+                  onClick={() => listening ? recognition.current?.abort() : listen(true)}>
+                  {listening ? <MicrophoneSlash size={18} /> : <Microphone size={18} />}
+                </Button>}
+              </div>
+            )}
             {notice && <p role="status" className="text-sm text-amber">{notice}</p>}
           </>
         )}

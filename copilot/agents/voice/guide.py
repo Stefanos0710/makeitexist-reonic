@@ -272,7 +272,7 @@ def guide_summary(pid: str, body: SummaryIn):
 
 @router.get("/api/guide/agent")
 def guide_agent():
-    """Agent id for the in-app guide call (ELEVENLABS_GUIDE_AGENT_ID, falls back to ELEVENLABS_AGENT_ID)."""
+    """Client connection for the dedicated on-site guide agent."""
     aid = os.getenv("ELEVENLABS_GUIDE_AGENT_ID")
     if not aid:
         raise HTTPException(503, "guide agent not configured (ELEVENLABS_GUIDE_AGENT_ID)")
