@@ -68,7 +68,8 @@ def dynamic_variables(output: ChecklistOutput, items: list[FlatItem], visit_name
         if it and r.status == "filled" and it.title not in seen and r.value not in (None, "", [], {}):
             seen.add(it.title)
             val = ", ".join(r.value) if isinstance(r.value, list) else str(r.value)
-            noted.append(f"{it.title.rstrip('?')}: {val[:80]}")
+            short = val if len(val) <= 80 else val[:80].rsplit(" ", 1)[0] + "…"   # cut at a word, not mid-word
+            noted.append(f"{it.title.rstrip('?')}: {short}")
     return {"open_questions": "\n".join(f"{n}. {q}" for n, q in enumerate(qs, 1)) or "Nothing open.",
             "visit_name": visit_name, "n_open": str(len(qs)) if qs else "no",
             "context_notes": "; ".join(noted[:6]) or "nothing yet"}

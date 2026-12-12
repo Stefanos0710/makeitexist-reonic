@@ -309,8 +309,8 @@ def screen_call() -> None:
     res: ChecklistOutput = ss.result
     qs = assistant.open_questions(res, VOICE_LIST)
     st.markdown(hero(["Before", "you", "leave."], True, small=True) +
-                "<div class='callhead'><div class='av'>BYL</div><div><b>Before You Leave</b><br>"
-                "<span class='note'>ElevenLabs voice assistant · calls the homeowner</span></div>"
+                "<div class='callhead'><div class='av'>M</div><div><b>Mia</b><br>"
+                "<span class='note'>Planning team · ElevenLabs voice agent · EN / DE</span></div>"
                 f"{'<span class=live>LIVE</span>' if ss.get('calling') else ''}</div>", unsafe_allow_html=True)
     live_box()
     if ss.call is None:
@@ -341,7 +341,7 @@ def live_box() -> None:
     variables = assistant.dynamic_variables(ss.result, VOICE_LIST, transcript().get("meetingName", ss.visit))
     url = "/app/static/voice.html?" + urlencode({"agent": agent_id, "vars": json.dumps(variables), "visit": ss.visit})
     c1, c2 = st.columns(2)
-    c1.link_button("🎙  Talk live (voice mode)", url, type="primary", use_container_width=True)
+    c1.link_button("🎙  Talk to Mia (voice mode)", url, type="primary", use_container_width=True)
     if c2.button("⤵  Pull in my conversation", use_container_width=True, key="pull_live"):
         pull_live(agent_id)
 
