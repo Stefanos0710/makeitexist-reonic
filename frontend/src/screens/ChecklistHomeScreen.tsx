@@ -311,6 +311,14 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     return updated;
   }
 
+  /** Lena's "Simulate a visit": upload a sample photo as if the user took it (no camera). */
+  async function simulatePhoto(file: string, retakeOf?: string) {
+    setRecent(null);
+    setRedirect(null);
+    return perform(retakeOf ? "Checking retake…" : "Analyzing photo…",
+      () => copilotApi.ingest(project.id, { demo: [file], replaces: retakeOf }));
+  }
+
   async function capturePhoto(payload: CaptureShotPayload) {
     const origin = sectionId;
     const retake = capture?.retakeOf;
@@ -767,7 +775,7 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
         <GuideSheet project={project} step={guideStep} liveAvailable={liveGuide}
           canOpenCamera={!capture && !redirect && !lenaOpen && !exportOpen && !settings && !assignment && !photoPreview}
           busy={Boolean(busy)} onClose={() => { setGuideOpen(false); setGuideExpanded(false); }}
-          onCamera={() => setCapture({ retakeOf: guideStep.retakeOf })} onCommand={runGuideCommand} />
+          onCamera={() => setCapture({ retakeOf: guideStep.retakeOf })} onCommand={runGuideCommand} onDemoPhoto={simulatePhoto} />
       </div>}
       <ReviewSheet compact open={Boolean(photoPreview)} title={photoPreview?.title ?? "Photo evidence"}
         onCompactToToast={() => setPhotoPreview(null)}>
