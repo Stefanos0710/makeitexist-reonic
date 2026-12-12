@@ -305,6 +305,8 @@ Our own synthetic site visits live in `eval/cases/` (photos + transcript + expec
 `python eval/run_cases.py` runs them all and prints value accuracy, status accuracy and flag recall per case.
 Missed flags are expected while agents are unfinished (e.g. asbestos until the roof agent exists).
 
+The Maps agent has a separate [live validation](#maps-validation-how-good-is-it) and offline regression suite.
+
 ## Data
 See [`data/README.md`](data/README.md). Reonic's data is fictional and for this hackathon only, so photos,
 transcripts and the brief are **not committed** (public repo): `scripts/setup_data.py` copies them from the
@@ -319,11 +321,11 @@ _(fill in before submission: where it still fails)_
 
 ## Maps agent: pre-visit dossier (Site Visit Copilot)
 
-Enter an address, get up to 19 pre-filled checklist items plus a site plan.
+Enter an address to get a pre-visit dossier with up to 19 checklist results and a site plan where data is available. Some fields are filled as preliminary estimates; others are left for review or marked missing.
 `POST /maps/dossier {"address": "..."}` returns `{stage, mode, address, geo, items[], raw{}, licenses[]}`.
 `items` are `ItemAnswer`s (`stage: "pre_visit"`, `agent: "maps"`). The agent never writes into the checklist, it only suggests.
 In the copilot pipeline, `copilot/agents/site_geo` runs the same dossier for `VisitContext.address` and hands its answers to the orchestrator as `ItemResult`s (evidence type `geo`, `not_applicable` dropped), where crosscheck and the 0.70 gate apply as for every agent.
-No hit, error or timeout (8 s per module) becomes `missing` with a `note`, never an invented value.
+Most provider misses and timeouts become `missing` with a `note`. A malformed Solar bounding box is a known exception that can abort the dossier.
 
 ### Start
 
@@ -354,16 +356,43 @@ Live examples with clean data (detached houses, Solar and LoD2 agree, tiles impo
 Mock demo addresses (only these have fixtures for `MAPS_MOCK=1`, matched exactly after normalisation): `Marienplatz 8, 80331 München`,
 `Prinzregentenstraße 60, 81675 München`, `Werner-Heisenberg-Allee 25, 80939 München`.
 
+### Maps Validation: How Good Is It?
+
+**Useful for pre-visit review, but not reliable enough for unattended roof autofills.** In the December 12, 2026 pilot, the agent matched address components at **11 of 12** public sites, but the Solar roof fell within the intended building's reference area at only **8 of 12**. At all four sites outside that area, the agent still autofilled a roof field.
+
+We ran **15 live cases** through the Maps dossier and the final checklist: 12 public sites across Bavaria, Baden-Württemberg, and Berlin, plus three incomplete or invalid addresses. The sample covered a city skyscraper, a small detached former home, a village house, an isolated farmstead, and large or connected buildings. We checked against OpenStreetMap building outlines, official heritage registers, and documented rooftop PV installations. Street View was off.
+
+| What We Checked | Result |
+|---|---|
+| Precise match on street, number, postcode, and state | **11/12** public sites; one coarse result |
+| Solar roof near the intended building | **8/12** passed the distance check; all four misses still produced roof autofills |
+| Existing rooftop PV | **3/4** documented positives autofilled correctly; the fourth stayed in review rather than repeating the Solar detector's incorrect `No` |
+| Heritage protection | **5/7** documented positives autofilled correctly; one incorrect `No` and one missing result outside Bavaria |
+| Incomplete or invalid address | **2/3** produced no autofill; the city-only input `Oberammergau` still autofilled solar thermal |
+| End-to-end runtime | **20 s median**, **39 s p95**; all 15 cases completed |
+
+**Three cases show the difference between a good answer, a useful abstention, and a failure:**
+
+- **Münter-Haus, Murnau:** The Solar roof centre was 2 m from the reference, and the agent correctly filled heritage protection.
+- **Freiburg City Hall:** The agent left PV for review rather than turning the detector's incorrect negative into a checklist answer.
+- **BMW Tower, Munich:** The postal address matched, but the selected roof was 124 m from the tower reference. Roof pitch, PV, and solar thermal were still autofilled.
+
+**Offline validation:** The full test suite recorded **264 passes and 4 expected failures**. The expected failures reproduce known Maps defects: a neighbouring roof can retarget the building lookup, an unrecognizable roof can support a `No PV` answer, a malformed Solar response can abort the dossier, and a roof-pitch conflict can disappear before it reaches the checklist.
+
+This is a small, non-random pilot, not a Germany-wide accuracy estimate. Passing the distance check is not proof of roof identity. LoD2 results were limited by Bavaria-only support and missing local tiles. The live set did not establish roof-pitch accuracy, PV false-positive rates, or solar-thermal detection accuracy. **The next priority is to verify the building before any roof-dependent field is autofilled, and route uncertain matches to review.**
+
+See the [full scorecard and reproduction steps](eval/MAPS_VALIDATION.md) and the [15 cases with reference sources](eval/maps_cases.json).
+
 ### The items
 
 | Item | Id | Module | Kind |
 |---|---|---|---|
 | Property type | `95a7efc3` | buildings | ALKIS building function (AdV codelist, `maps_agent/alkis_functions.json`): garage/barn/mixed-use suggestions, non-residential left empty; `filled` for a clear detached house or block |
-| More information about the building | `c492d8da` | buildings | measured LoD2 facts, `filled` when the Solar roof confirms the building |
+| More information about the building | `c492d8da` | buildings | LoD2 facts, eligible for `filled` when the footprint matches the Solar roof box |
 | Distance to neighbouring buildings | `a2aa5384` | buildings | bucket from footprints, `filled` away from bucket edges |
 | Can scaffolding be put up? | `bd6aa2b7` | buildings | `Yes` is `filled` for a detached building (eaves at most 12 m, two sides with 4+ m free), otherwise suggestion; never `filled` with `No` |
 | Ownership | `f2e029d6` | buildings | guess for a detached single-family house, otherwise `missing` |
-| More information about the outdoor area | `ba7ef50f` | buildings | measured free space per side and neighbour distance, `filled` for a detached building confirmed by the Solar roof |
+| More information about the outdoor area | `ba7ef50f` | buildings | footprint-based clearance estimate per side, eligible for `filled` on a detached building matched to the Solar roof box |
 | Heat pump location outdoors | `aaa8f15f` | buildings | photo plan: free space per compass side |
 | Scaffolding area | `b3d365c5` | buildings | photo plan: sides with room for scaffolding |
 | Is the building listed | `e38f2040` | heritage | BLfD WMS, `filled` on an address match or a clean no-hit |
@@ -381,14 +410,13 @@ Mock demo addresses (only these have fixtures for `MAPS_MOCK=1`, matched exactly
 Checked and left out: the other checklist items are customer wishes, photos of the meter or heating system, or meter details that no open source holds.
 OpenStreetMap was tested as an extra source (Overpass was unreliable and the house had only `building=yes`) and the Marktstammdatenregister has no coordinates or street for small PV units, so neither is used.
 
-The response of `/maps/dossier` contains these items in this order (plus `title`); the two derived items appear only when their parent item is answered. By design almost everything is `needs_human`
-or `missing`: `filled` only for what is measured (roof pitch at HIGH imagery quality).
+The response of `/maps/dossier` includes these items and their statuses. The two system follow-up items appear only when their parent item has an answer the dossier can act on.
 
-### How the right building is found
+### How a building is selected
 
 Geocoding gives a point, often on the street. The Solar API analyses a specific roof and returns the boxes of its roof segments.
-The agent runs Solar first and uses that box as the building identity: all LoD2 polygons under it are merged into one building
-(LoD2 splits complexes into parts), so footprint area, roof pitch, storeys and neighbour distance refer to the same building the Solar API analysed.
+The agent runs Solar first and uses that box to select and group LoD2 polygons (LoD2 can split complexes into parts).
+This aligns the geometry with the roof Solar selected, but it does not independently verify that Solar selected the building at the requested address.
 The same box centres the aerial image for vision and gives a second point for the monument lookup. Garages and commercial buildings
 touching the house do not count as the other half of a semi-detached house.
 
@@ -412,7 +440,7 @@ Not connected: Marktstammdatenregister fallback, PVGIS, ALKIS, Solaratlas.
 
 - Numeric confidence as in the example (high 0.9, medium 0.6, low 0.3). `filled` only from 0.8, otherwise `needs_human` (`contract.item` enforces this).
 - Solar API: quality HIGH/MEDIUM = `filled` (0.9), BASE (satellite) = `needs_human`. Cached 30 days in `cache/solar/`.
-- Geocode not `ROOFTOP`: everything location-bound becomes `needs_human`, confidence at most 0.3.
+- Geocode not `ROOFTOP`: Solar, LoD2 and heritage item confidence is capped at 0.3. Aerial solar-thermal results can still autofill on a coarse pin, as observed in the live validation.
 - Cross-check: LoD2 `Flat roof` against a Solar pitch above 10° = `conflict` (`sources_disagree`, single-part buildings only);
   Solar ground area against footprint outside 0.6 to 1.6 = `needs_human`. Thresholds are estimates.
 - Property type (single-family up to 2 storeys, multi-family from 3) is only a rule of thumb at confidence 0.3. Attached building: suggestion `semi`
@@ -443,17 +471,17 @@ Benchmarked 2026-12-12 on 20 aerial roof images, labelled blind (same prompt, tw
 "no PV" on a glass atrium the detector mistook for modules; the dossier then keeps "Existing PV" as `needs_human` instead of `filled`.
 Still untested: solar thermal "Yes" (no labelled roof has collectors).
 
-## When an item is `filled` (no human review)
+## When an item is `filled` (preliminary AI estimate)
 
-An item is `filled` only when evidence settles it and its option id exists in `checklist_map.json`; everything else stays a suggestion (`needs_human`) or `missing`.
+`filled` means the result passed the current autofill rules, not that an installer confirmed it. Radio answers also need a matching option ID in `checklist_map.json`. Uncertain or conflicting results should stay open for review.
 
 | Item | `filled` when |
 |---|---|
-| Roof pitch | Solar API imagery quality HIGH |
+| Roof pitch | Solar API imagery quality HIGH or MEDIUM, unless a precision or cross-check rule downgrades it |
 | Existing PV | Solar API detector and the aerial-image check agree (both "no PV" or detector sees PV) |
 | Is the building listed | The monument list has an entry with the same address (Yes), or no hit at the address point and the roof centre (No) |
-| Property type | LoD2 says residential, building identity confirmed by the Solar roof, and it is clearly a detached house (at most 2 storeys, at most 300 m²) or a block (4+ storeys and at least 9 m to the eaves, since LoD2 counts mansard levels as storeys) |
-| Neighbour distance | Building identity confirmed and the measured distance is at least 0.75 m away from a bucket edge (5/10/20/50 m) |
+| Property type | LoD2 building use and geometry meet the heuristic for a detached house or a block; this is not a verified dwelling or unit type |
+| Neighbour distance | A footprint matches the Solar roof box and the distance between footprints is at least 0.75 m from a bucket edge (5/10/20/50 m). This is not a measurement from a proposed heat-pump position. |
 | Solar thermal | "No" only, from the sharp 10 cm Solar image, two model runs agree with confidence 0.85 or more (0.8 let an unclear roof with possible collectors through) |
 
 Also `filled`: the building facts (storeys, height, roof form, footprint) and a scaffolding "Yes" under the rules in the table above. Best case on clean detached houses: 9 of 17 filled plus 2 not applicable.

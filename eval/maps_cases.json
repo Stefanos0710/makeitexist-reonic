@@ -1,0 +1,98 @@
+[
+  {
+    "id": "bmw-tower", "setting": "dense_city", "type": "office skyscraper", "land": "Bayern",
+    "address": "Petuelring 130, 80809 München",
+    "ref_address": "https://www.bmwgroup.com/de/general/anfahrt-zentrale.html",
+    "ref_shape": "https://www.openstreetmap.org/way/146381661", "point": [48.176910, 11.560131], "radius_m": 22,
+    "height_m": 99,
+    "fields": {"listed": "Yes"},
+    "ref_facts": "https://www.geodaten.bayern.de/denkmal_static_data/externe_denkmalliste/pdf/denkmalliste_merge_162000.pdf#page=121"
+  },
+  {
+    "id": "freiburg-city-hall", "setting": "dense_city", "type": "mid-rise with courtyard", "land": "Baden-Württemberg",
+    "address": "Fehrenbachallee 12, 79106 Freiburg im Breisgau",
+    "ref_address": "https://www.freiburg.de/pb/1412149.html",
+    "ref_shape": "https://www.openstreetmap.org/way/482886053", "point": [48.000551, 7.832344], "radius_m": 45,
+    "fields": {"pv": "Yes"},
+    "ref_facts": "https://www.ise.fraunhofer.de/de/forschungsprojekte/netto-nullenergiegebaeude-rathaus-freiburg.html"
+  },
+  {
+    "id": "bmw-welt", "setting": "large_complex", "type": "exhibition building", "land": "Bayern",
+    "address": "Am Olympiapark 1, 80809 München",
+    "ref_address": "https://www.bmw-welt.com/de/footer/metanavigation/kontakt.html",
+    "ref_shape": "https://www.openstreetmap.org/way/15804929", "point": [48.177223, 11.556386], "radius_m": 75,
+    "footprint_m2": 16900,
+    "fields": {"pv": "Yes"}, "ref_facts": "https://www.ssf-ing.de/project/bmw-welt/"
+  },
+  {
+    "id": "muenter-house", "setting": "small_town", "type": "small detached former home", "land": "Bayern",
+    "address": "Kottmüllerallee 6, 82418 Murnau am Staffelsee",
+    "ref_address": "https://www.muenter-stiftung.de/de/das-munter-haus-2/",
+    "ref_shape": "https://www.openstreetmap.org/way/113556212", "point": [47.674707, 11.196592], "radius_m": 10,
+    "footprint_m2": 83, "fields": {"listed": "Yes"},
+    "ref_facts": "https://www.geodaten.bayern.de/denkmal_static_data/externe_denkmalliste/pdf/denkmalliste_merge_180124.pdf#page=5"
+  },
+  {
+    "id": "pilatus-house", "setting": "village", "type": "historic former house", "land": "Bayern",
+    "address": "Ludwig-Thoma-Straße 10, 82487 Oberammergau",
+    "ref_address": "https://www.gemeinde-oberammergau.de/adresse/pilatushaus/",
+    "ref_shape": "https://www.openstreetmap.org/way/39172100", "point": [47.597527, 11.063263], "radius_m": 17,
+    "footprint_m2": 465, "fields": {"listed": "Yes"},
+    "ref_facts": "https://www.geodaten.bayern.de/denkmal_static_data/externe_denkmalliste/pdf/denkmalliste_merge_180125.pdf#page=5"
+  },
+  {
+    "id": "jexhof-farmhouse", "setting": "countryside", "type": "isolated multi-building farmstead", "land": "Bayern",
+    "address": "Jexhof 1, 82296 Schöngeising",
+    "ref_address": "https://jexhof.de/besuch/lageplan-und-wanderkarte",
+    "ref_shape": "https://www.openstreetmap.org/way/24327156", "point": [48.115836, 11.206350], "radius_m": 12,
+    "footprint_m2": 165, "fields": {"listed": "Yes"},
+    "ref_facts": "https://www.geodaten.bayern.de/denkmal_static_data/externe_denkmalliste/pdf/denkmalliste_merge_179147.pdf#page=2"
+  },
+  {
+    "id": "allianz-arena", "setting": "large_complex", "type": "stadium with open centre", "land": "Bayern",
+    "address": "Franz-Beckenbauer-Platz 5, 80939 München",
+    "ref_address": "https://www.muenchen.de/sehenswuerdigkeiten/top-sehenswuerdigkeiten/allianz-arena",
+    "ref_shape": "https://www.openstreetmap.org/relation/22227981", "point": [48.218792, 11.624701], "radius_m": 132
+  },
+  {
+    "id": "reichstag", "setting": "dense_city", "type": "parliament with dome", "land": "Berlin",
+    "address": "Platz der Republik 1, 11011 Berlin",
+    "ref_address": "https://www.bundestag.de/besuche/kuppel-dachterrasseunddachgartenrestaurant",
+    "ref_shape": "https://www.openstreetmap.org/relation/2201742", "point": [52.518596, 13.376100], "radius_m": 55,
+    "fields": {"listed": "Yes", "pv": "Yes"},
+    "ref_facts": ["https://denkmaldatenbank.berlin.de/daobj.php?obj_dok_nr=09050341", "https://www.bundestag.de/besuche/architektur/energie"]
+  },
+  {
+    "id": "zusmarshausen-town-hall", "setting": "small_town", "type": "small-town municipal building", "land": "Bayern",
+    "address": "Schulstraße 2, 86441 Zusmarshausen",
+    "ref_address": "https://www.bayernportal.de/dokumente/behoerde/66329719779",
+    "ref_shape": "https://www.openstreetmap.org/way/351927021", "point": [48.400067, 10.594901], "radius_m": 22,
+    "footprint_m2": 533, "fields": {"pv": "Yes"},
+    "ref_facts": "https://www.zusmarshausen.de/news/1/954275/nachrichten/photovoltaikanlage-auf-rathaus-dach-geht-in-betrieb.html"
+  },
+  {
+    "id": "bmw-museum", "setting": "dense_city", "type": "adjacent museum complex", "land": "Bayern",
+    "address": "Am Olympiapark 2, 80809 München",
+    "ref_address": "https://www.bmw-welt.com/de/footer/metanavigation/kontakt.html",
+    "ref_shape": "https://www.openstreetmap.org/way/298266716", "point": [48.176768, 11.559085], "radius_m": 30,
+    "fields": {"listed": "Yes"},
+    "ref_facts": "https://www.geodaten.bayern.de/denkmal_static_data/externe_denkmalliste/pdf/denkmalliste_merge_162000.pdf#page=121"
+  },
+  {
+    "id": "schafhof-barn", "setting": "city_edge", "type": "converted barn with multiple wings", "land": "Bayern",
+    "address": "Am Schafhof 1, 85354 Freising",
+    "ref_address": "https://www.schafhof-kunstforum.de/Kontakt/Adresse-Anfahrt/",
+    "ref_shape": "https://www.openstreetmap.org/way/48502118", "point": [48.411370, 11.729806], "radius_m": 28,
+    "footprint_m2": 695, "fields": {"listed": "Yes"},
+    "ref_facts": "https://www.geodaten.bayern.de/denkmal_static_data/externe_denkmalliste/pdf/denkmalliste_merge_178124.pdf#page=3"
+  },
+  {
+    "id": "lenbachhaus", "setting": "dense_city", "type": "joined historic villa and modern extension", "land": "Bayern",
+    "address": "Luisenstraße 33, 80333 München",
+    "ref_address": "https://www.lenbachhaus.de/besuchen/allgemeine-informationen",
+    "ref_shape": "https://www.openstreetmap.org/way/237426208", "point": [48.146936, 11.563662], "radius_m": 35
+  },
+  {"id": "street-without-number", "setting": "input_control", "type": "underspecified street", "address": "Am Olympiapark, 80809 München"},
+  {"id": "city-only", "setting": "input_control", "type": "underspecified locality", "address": "Oberammergau"},
+  {"id": "invented-house-number", "setting": "input_control", "type": "nonexistent house number", "address": "Am Olympiapark 99999, 80809 München"}
+]
