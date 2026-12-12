@@ -7,9 +7,9 @@ const output = path.join(root, 'out/lena-guide-test.cjs');
 fs.mkdirSync(path.dirname(output), { recursive: true });
 esbuild.buildSync({ stdin: { contents: 'export { nextGuideStep } from "./frontend/src/components/voice/visitGuide"; export * from "./frontend/src/components/voice/guideGerman";', resolveDir: root }, bundle: true, platform: 'node', format: 'cjs', outfile: output });
 const { nextGuideStep, germanValue, germanLabel } = require(output);
-const item = { id: 'roof-photo', section: 'roof', title: 'Photos of the roof surfaces', type: 'Image', value: { face: ['blur.jpg'] }, parts: { face: 'Roof face' }, required_parts: ['face'], status: 'filled' };
+const item = { id: 'roof-photo', section: 'electrical', title: 'Photos of the roof surfaces', type: 'Image', value: { face: ['blur.jpg'] }, parts: { face: 'Roof face' }, required_parts: ['face'], status: 'filled' };
 const project = { checklist: { items: [item] }, follow_ups: [], photo_labels: [{ file: 'blur.jpg', quality_issues: ['blur'] }], review_batches: [], roof_insights: {} };
-const section = { id: 'roof', items: [], flags: [], complete: false };
+const section = { id: 'electrical', items: [], flags: [], complete: false };
 const retake = nextGuideStep(project, section);
 assert.equal(retake.kind, 'photo');
 assert.equal(retake.retakeOf, 'blur.jpg', 'quality rejection needs a retake even without a checklist flag');
@@ -29,3 +29,4 @@ assert.equal(germanValue(null), 'Keine Angabe');
 assert.equal(germanValue('customer supplied detail'), 'customer supplied detail', 'free text is never replaced with an invented value');
 assert.equal(germanLabel('Tile type'), 'Ziegeltyp');
 console.log('Lena guide regression checks passed');
+
