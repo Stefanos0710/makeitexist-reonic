@@ -62,7 +62,7 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   const [hint, setHint] = useState<Slot>();
   const [overview, setOverview] = useState<{ slots: Slot[]; progress: { photos_done: number; photos_total: number; retakes: number } }>();
   const [lines, setLines] = useState<{ who: "lena" | "you"; text: string }[]>([]);
-  const say = (who: "lena" | "you", text: string) => { if (text.trim()) setLines((all) => [...all, { who, text: text.trim() }].slice(-6)); };
+  const say = (who: "lena" | "you", text: string) => { if (text.trim()) setLines((all) => all.at(-1)?.who === who && all.at(-1)?.text === text.trim() ? all : [...all, { who, text: text.trim() }].slice(-6)); };
   const [noting, setNoting] = useState(false);
   const [note, setNote] = useState("");
   const [noteBusy, setNoteBusy] = useState(false);
@@ -126,6 +126,8 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   };
   // SIMULATION ("Simulate a visit"): the app plays the user — sample photos (bad ones first), skips questions.
   const [simulating, setSimulating] = useState(false);
+  const [simReady, setSimReady] = useState(false);
+  const simStepRunning = useRef(false);
   const [simShot, setSimShot] = useState<{ file: string; title: string; phase: "shot" | "checking" | "good" | "retake" } | null>(null);
   const [simDone, setSimDone] = useState(false);
   const [, setSimSays] = useState("");   // the customer line is spoken + added to the transcript
@@ -345,7 +347,12 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
     setSimDone(false);
     setPaused(false);
     setSimulating(true);
-    void customerSays(T.uStart);
+    setSimReady(false);
+    for (let n = 0; liveAvailable && !connection.current && sim.current.on && n < 60; n++) {
+      await new Promise((resolve) => window.setTimeout(resolve, 200));
+    }
+    await customerSays(T.uStart);
+    if (sim.current.on) setSimReady(true);
   }
 
   function stopSimulation(done = false) {
@@ -359,12 +366,18 @@ export function GuideSheet({ project, step: rawStep, liveAvailable, canOpenCamer
   }
 
   useEffect(() => {
-    if (!simulating || busy || simShot || speaking) return;
+    if (!simulating || !simReady || busy || simShot || speaking) return;
     const timer = window.setTimeout(() => void simulateStep(), 1800);   // give Lena a moment to speak
     return () => window.clearTimeout(timer);
-  }, [simulating, busy, step.key, simShot, speaking]);
+  }, [simulating, simReady, busy, step.key, simShot, speaking]);
 
   async function simulateStep() {
+    if (simStepRunning.current) return;
+    simStepRunning.current = true;
+    try { await simulateCurrentStep(); } finally { simStepRunning.current = false; }
+  }
+
+  async function simulateCurrentStep() {
     const current = state.current.step;
     if (!sim.current.on) return;
     const n = ++sim.current.steps;
