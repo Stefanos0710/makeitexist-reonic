@@ -11,16 +11,14 @@ usable data before anyone leaves.
    targeted capture), or "Demo: bad / good photo" for presentations.
 3. **Blurry / dark / covered photo → retake.** Uses the team's existing photo-quality check and
    retake flags; Lena says what was wrong and how to fix it, then asks again.
-4. **Voice / typed notes** → `add_note` → the voice pipeline fills checklist items with evidence.
-5. **Summary + gaps + next steps** (`summarize_notes`): what was noted, what is still missing,
-   concrete next steps (only ones tied to open items).
+4. **Guide only for now** — no notes summary or analysis yet (the `/guide/summary` endpoint stays for later).
 
 ## Pieces
 | File | What |
 |---|---|
 | `copilot/agents/voice/guide.py` | API: `/api/projects/{pid}/guide/state`, `/guide/slot/{item_id}`, `/guide/summary`, `/guide/session`, `/api/guide/agent` |
-| `scripts/create_guide_agent.py` | creates / updates the ElevenLabs agent (voice Jessica, 4 client tools, EN/DE). Writes nothing secret; agent id goes in `.env` as `ELEVENLABS_GUIDE_AGENT_ID` |
-| `frontend/src/components/voice/GuideSheet.tsx` | the sheet: role + language toggle, progress, current task, all tasks as chips, live call, typed reply, summary |
+| `scripts/create_guide_agent.py` | creates / updates the ElevenLabs agent (voice Jessica, client tools get_progress + open_camera, EN/DE). Writes nothing secret; agent id goes in `.env` as `ELEVENLABS_GUIDE_AGENT_ID` |
+| `frontend/src/components/voice/GuideSheet.tsx` | the sheet: role + language toggle, progress, current task, all tasks as chips, live call, typed reply |
 | `frontend/src/screens/ChecklistHomeScreen.tsx` | "Walk with Lena" button, camera hand-off, photo result back to Lena |
 
 ## Run
