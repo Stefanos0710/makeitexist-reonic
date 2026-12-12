@@ -8,11 +8,7 @@ import {
   Sparkle,
 } from "@phosphor-icons/react";
 import { Button, ReviewSheet } from "../design-system";
-import {
-  copilotApi,
-  type DemoTranscript,
-  type MiaState,
-} from "../api/copilotApi";
+import { copilotApi, type MiaState } from "../api/copilotApi";
 
 interface VoiceMiaSheetProps {
   open: boolean;
@@ -30,25 +26,24 @@ interface VoiceMiaSheetProps {
 }
 
 /**
- * Clean, zero-clutter sheet uniting Harismitha's Voice Extraction, Audio STT, Transcript upload,
+ * Clean, zero-clutter sheet uniting Voice Extraction, Audio STT, Transcript upload,
  * and Mia ("Before You Leave") Assistant — closes immediately into the Toast Stack!
  */
 export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
   open,
   projectId,
   existingNotes,
-  transcriptLabel,
   onClose,
   onSubmitVoice,
   onSubmitMiaAnswer,
 }) => {
   const jsonRef = useRef<HTMLInputElement | null>(null);
   const audioRef = useRef<HTMLInputElement | null>(null);
+  const noteInputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [tab, setTab] = useState<"voice" | "mia">("voice");
   const [note, setNote] = useState("");
   const [listening, setListening] = useState(false);
-  const [presets, setPresets] = useState<DemoTranscript[]>([]);
   const [mia, setMia] = useState<MiaState | null>(null);
   const [activeQ, setActiveQ] = useState<string | null>(null);
   const [miaAnswer, setMiaAnswer] = useState("");
@@ -56,7 +51,6 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    copilotApi.demoTranscripts().then(setPresets).catch(() => setPresets([]));
     copilotApi.getMia(projectId).then(setMia).catch(() => setMia(null));
   }, [open, projectId]);
 
@@ -79,7 +73,7 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
     };
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
-      setNote("Homeowner confirmed instantaneous hot water heater, wants 10 kWp PV and smart energy by Q3.");
+      noteInputRef.current?.focus();
       return;
     }
     const rec = new SR();
@@ -168,11 +162,12 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
                 <Microphone size={20} weight="bold" />
               </button>
               <textarea
-                rows={3}
+                ref={noteInputRef}
+                rows={4}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Speak or type field observations, customer wishes, or tile overrides…"
-                className="w-full rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] p-2.5 text-sm font-bold text-[#071B71] outline-none focus:border-[#071B71]"
+                className="w-full resize-y rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] p-2.5 text-sm font-bold text-[#071B71] outline-none focus:border-[#071B71]"
               />
             </div>
 
@@ -224,38 +219,6 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
             </div>
           </div>
 
-          {/* One-Tap Demo Transcripts (including Hot Water Conflict Case 03!) */}
-          {presets.length > 0 && (
-            <div className="rounded-2xl border-2 border-[#C7D4F5] bg-white p-3.5">
-              <p className="mb-2 text-xs font-extrabold tracking-wider text-[#13288A] uppercase">
-                Call Transcripts {transcriptLabel ? `· Loaded: ${transcriptLabel}` : ""}
-              </p>
-              <div className="space-y-2">
-                {presets.map((tr) => (
-                  <button
-                    key={tr.id}
-                    type="button"
-                    onClick={() => {
-                      onSubmitVoice({ transcript_preset: tr.id });
-                      onClose();
-                    }}
-                    className="reonic-tactile flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border-2 border-[#C7D4F5] border-b-[3px] bg-[#F8FAFF] p-2.5 text-left hover:border-[#071B71] active:border-b-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-extrabold text-[#071B71]">{tr.title}</p>
-                      <p className="truncate text-[11px] font-semibold text-[#586A9C]">
-                        {tr.segments} segments · {tr.preview}
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-lg bg-[#FFC043] px-2.5 py-1 text-xs font-extrabold text-[#071B71]">
-                      Run AI
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {existingNotes.length > 0 && (
             <div className="rounded-2xl border-2 border-[#DCE5FF] bg-white p-3">
               <p className="mb-1 text-[11px] font-extrabold text-[#586A9C] uppercase">
@@ -263,7 +226,7 @@ export const VoiceMiaSheet: React.FC<VoiceMiaSheetProps> = ({
               </p>
               <ul className="space-y-1 text-xs font-semibold text-[#071B71]">
                 {existingNotes.map((n, i) => (
-                  <li key={i} className="truncate">• {n}</li>
+                  <li key={i} className="whitespace-pre-line break-words">• {n}</li>
                 ))}
               </ul>
             </div>

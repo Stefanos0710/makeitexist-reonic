@@ -6,6 +6,7 @@ import {
   CubeFocus,
   NotePencil,
   Check,
+  X,
 } from "@phosphor-icons/react";
 import { Button } from "./Button";
 
@@ -21,6 +22,8 @@ export interface CalloutBannerProps {
   actionLabel?: string;
   actionDoneLabel?: string;
   onAction?: () => void;
+  dismissLabel?: string;
+  onDismiss?: () => void;
   className?: string;
 }
 
@@ -67,6 +70,8 @@ export const CalloutBanner: React.FC<CalloutBannerProps> = ({
   actionLabel,
   actionDoneLabel = "Added to notes",
   onAction,
+  dismissLabel = "Dismiss",
+  onDismiss,
   className = "",
 }) => {
   const [showDetails, setShowDetails] = useState(false);
@@ -134,25 +139,37 @@ export const CalloutBanner: React.FC<CalloutBannerProps> = ({
             </div>
           )}
 
-          {actionLabel && (
-            <div className="mt-3">
-              <Button
-                size="sm"
-                variant={acted ? "success" : tone === "danger" ? "danger" : "gold"}
-                leftIcon={
-                  acted ? (
-                    <Check size={16} weight="bold" />
-                  ) : (
-                    <NotePencil size={16} weight="bold" />
-                  )
-                }
-                onClick={() => {
-                  setActed(true);
-                  onAction?.();
-                }}
-              >
-                {acted ? actionDoneLabel : actionLabel}
-              </Button>
+          {(actionLabel || onDismiss) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {actionLabel && (
+                <Button
+                  size="sm"
+                  variant={acted ? "outline" : tone === "danger" ? "danger" : "gold"}
+                  leftIcon={
+                    acted ? (
+                      <Check size={16} weight="bold" />
+                    ) : (
+                      <NotePencil size={16} weight="bold" />
+                    )
+                  }
+                  onClick={() => {
+                    setActed(true);
+                    onAction?.();
+                  }}
+                >
+                  {acted ? actionDoneLabel : actionLabel}
+                </Button>
+              )}
+              {onDismiss && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<X size={15} weight="bold" />}
+                  onClick={onDismiss}
+                >
+                  {dismissLabel}
+                </Button>
+              )}
             </div>
           )}
         </div>

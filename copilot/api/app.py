@@ -115,7 +115,11 @@ class Project:
         with _run_lock, _mode(self.mode):
             out = orchestrator.run(ctx)
             self.roof_obs = roof_observe_all(list(self.photos)) if self.photos else []
-        self.items, self.flags, self.labels = dict(out.items), list(out.flags), list(out.photos)
+        self.items = dict(out.items)
+        # Missing-photo reminders ("Missing photo: ...") belong to Finish Gate / unfilled slots,
+        # never noisy mid-visit banners when entering an address or shooting unrelated sections.
+        self.flags = [f for f in out.flags if not f.text.startswith("Missing photo:")]
+        self.labels = list(out.photos)
         if self.address:
             self.site_dossier = get_cached_dossier(self.address)
 
@@ -185,25 +189,142 @@ class Project:
         sol = raw.get("solar") or {}
         sp = sol.get("solarPotential") or {}
         lod = raw.get("lod2_3d") or {}
+        m3d = raw.get("model3d") or {}
+        roof3d = raw.get("roof3d") or {}
         bld_wrap = raw.get("buildings") or {}
         bld = bld_wrap.get("building") or bld_wrap
         grid_fact = (raw.get("grid_operator") or {}).get("fact") or {}
         her = raw.get("heritage") or {}
+
+        dirs = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+        def _dir(az: float | None) -> str:
+            if az is None:
+                return "Flat"
+            return dirs[int(((az % 360) + 22.5) // 45) % 8]
+
+        solar_segs = [
+            s for s in (sp.get("roofSegmentStats") or [])
+            if ((s.get("stats") or {}).get("areaMeters2") or 0) >= 3
+        ]
+        total_roof_area = round(sum((s.get("stats") or {}).get("areaMeters2", 0) for s in solar_segs), 1) if solar_segs else None
+        south_area = sum(
+            (s.get("stats") or {}).get("areaMeters2", 0)
+            for s in solar_segs
+            if s.get("azimuthDegrees") is not None and abs(((s["azimuthDegrees"] - 180 + 540) % 360) - 180) <= 60
+        )
+        south_share = round(south_area / total_roof_area * 100) if total_roof_area else None
+
+        dims = roof3d.get("dims") or {}
+        dims_faces = dims.get("faces") or {}
+        panels_map = roof3d.get("panels") or {}
+        obst_list = roof3d.get("obstacles") or []
+        open_list = roof3d.get("openings") or []
+        tree_list = roof3d.get("trees") or []
+
+        faces_out: list[dict[str, Any]] = []
+        if lod and roof3d and (m3d.get("center") or (geo.get("lat") and geo.get("lng"))):
+            try:
+                from maps_agent.roof3d import faces_of as _faces_of
+                center = m3d.get("center") or [geo["lat"], geo["lng"]]
+                _, lod_faces = _faces_of(lod, center)
+                for idx, f in enumerate(lod_faces, 1):
+                    si = str(f["si"])
+                    az = round(f["az"], 1) if f.get("az") is not None else None
+                    pitch = round(f["pitch"], 1)
+                    area = round(float(f["poly"].area), 1)
+                    if area < 1.5:
+                        continue
+                    fdim = dims_faces.get(si) or dims_faces.get(f["si"]) or {}
+                    fpv = panels_map.get(si) or panels_map.get(f["si"]) or {}
+                    fon = [o for o in obst_list if o.get("si") == f["si"]]
+                    # Match closest solar segment by orientation & pitch
+                    sun_kwh = None
+                    best_score = 1e9
+                    for sg in solar_segs:
+                        da = 0 if az is None or sg.get("pitchDegrees", 0) < 6 else abs(((sg.get("azimuthDegrees", 0) - az + 540) % 360) - 180)
+                        dp = abs((sg.get("pitchDegrees") or 0) - pitch)
+                        if da <= 25 and dp <= 15 and (da + dp) < best_score:
+                            best_score = da + dp
+                            q = (sg.get("stats") or {}).get("sunshineQuantiles") or []
+                            if q:
+                                sun_kwh = round(q[len(q) // 2])
+                    faces_out.append({
+                        "id": idx,
+                        "direction": _dir(az),
+                        "azimuth_deg": az,
+                        "pitch_deg": pitch,
+                        "area_m2": area,
+                        "eave_m": fdim.get("eave_m"),
+                        "rafter_m": fdim.get("rafter_m"),
+                        "pv_n": fpv.get("n") or 0,
+                        "obstacles": len(fon),
+                        "sun_kwh_kw": sun_kwh,
+                    })
+            except Exception:
+                faces_out = []
+
+        if not faces_out:
+            for idx, sg in enumerate(
+                sorted(solar_segs, key=lambda s: (s.get("stats") or {}).get("areaMeters2", 0), reverse=True)[:8],
+                1,
+            ):
+                az = round(sg["azimuthDegrees"], 1) if sg.get("azimuthDegrees") is not None else None
+                q = (sg.get("stats") or {}).get("sunshineQuantiles") or []
+                faces_out.append({
+                    "id": idx,
+                    "direction": _dir(az),
+                    "azimuth_deg": az,
+                    "pitch_deg": round(sg.get("pitchDegrees") or 0, 1),
+                    "area_m2": round((sg.get("stats") or {}).get("areaMeters2") or 0, 1),
+                    "eave_m": None,
+                    "rafter_m": None,
+                    "pv_n": 0,
+                    "obstacles": 0,
+                    "sun_kwh_kw": round(q[len(q) // 2]) if q else None,
+                })
+        faces_out.sort(key=lambda x: x["area_m2"], reverse=True)
+        if not total_roof_area and faces_out:
+            total_roof_area = round(sum(f["area_m2"] for f in faces_out), 1)
+            south_area = sum(
+                f["area_m2"] for f in faces_out
+                if f["azimuth_deg"] is not None and abs(((f["azimuth_deg"] - 180 + 540) % 360) - 180) <= 60
+            )
+            south_share = round(south_area / total_roof_area * 100) if total_roof_area else None
+
+        roof3d_panels = sum((p or {}).get("n", 0) for p in panels_map.values()) if panels_map else None
+        max_panels = roof3d_panels or sp.get("maxArrayPanelsCount")
+        panel_kwp = round((roof3d_panels * 0.43) if roof3d_panels else (sp.get("maxArrayPanelsCount", 0) * (sp.get("panelCapacityWatts") or 400) / 1000), 1) if max_panels else None
+        if panel_kwp == 0:
+            panel_kwp = None
+
         return {
             "address": d.get("address"),
             "mode": d.get("mode"),
             "formatted": geo.get("formatted"),
             "lat": geo.get("lat"),
             "lng": geo.get("lng"),
-            "max_panels": sp.get("maxArrayPanelsCount"),
+            "max_panels": max_panels,
+            "panel_kwp": panel_kwp,
             "max_area_m2": sp.get("maxArrayAreaMeters2"),
+            "total_roof_area_m2": total_roof_area,
+            "south_share_pct": south_share,
             "sunshine_hours_yr": sp.get("maxSunshineHoursPerYear"),
             "roof_form": lod.get("dachform_label") or bld.get("roof_form") or bld.get("dachform_label"),
             "building_height_m": lod.get("building_height_m") or bld.get("height_m"),
+            "eave_height_m": dims.get("eave_y"),
+            "ridge_height_m": dims.get("ridge_y"),
             "footprint_m2": bld.get("footprint_m2") or lod.get("footprint_m2"),
+            "storeys": bld.get("floors"),
+            "nearest_neighbour_m": bld_wrap.get("nearest_neighbour_m"),
+            "obstacles_count": len(obst_list),
+            "openings_count": len(open_list),
+            "trees_count": len(tree_list),
+            "faces": faces_out[:8],
             "grid_operator": grid_fact.get("operator"),
             "listed_building": bool(her.get("listed") or her.get("monuments")),
             "has_3d_viewer": bool(raw.get("model3d") or raw.get("lod2_3d")),
+            "has_roof3d": bool(roof3d),
+            "has_lod2": bool(lod),
         }
 
     def item_json(self, iid: str, r: ItemResult) -> dict:
@@ -227,10 +348,47 @@ class Project:
             "acknowledged_evidence_refs": r.acknowledged_evidence_refs,
         }
 
+    def _is_flag_superseded(self, f: Flag) -> bool:
+        """True if acknowledged or contradicted by a human override/dismissal on its linked item(s)."""
+        if flag_key(f) in self.acknowledged:
+            return True
+        if f.code == "listed_building":
+            linked = [self.items.get(i) for i in f.item_ids if i in self.items]
+            if linked and all(
+                (it.review_state in HUMAN and it.value in ("No", "Not sure"))
+                or (i in self.overrides and self.overrides[i].status == "missing")
+                for i, it in zip(f.item_ids, linked)
+            ):
+                return True
+        if f.code == "outdated_cabinet":
+            linked = [(i, self.items.get(i)) for i in f.item_ids if i in self.items]
+            if linked and any(
+                it.review_state in HUMAN and it.value == "No"
+                for _, it in linked
+            ):
+                return True
+            if linked and all(
+                i in self.overrides and self.overrides[i].status == "missing"
+                for i, _ in linked
+            ):
+                return True
+        if f.code == "asbestos_roof" or "asbestos" in (f.text or "").lower():
+            tile_items = [
+                (i.id, self.items.get(i.id)) for i in self.checklist
+                if i.title == "Tile type" and i.id in self.items
+            ]
+            if tile_items and any(
+                (it.review_state in HUMAN and it.value not in (None, "Other"))
+                or (iid in self.overrides and self.overrides[iid].status == "missing")
+                for iid, it in tile_items if it is not None
+            ):
+                return True
+        return False
+
     def flag_json(self, f: Flag) -> dict:
         d = f.model_dump()
         d["key"] = flag_key(f)
-        d["acknowledged"] = d["key"] in self.acknowledged
+        d["acknowledged"] = self._is_flag_superseded(f)
         d["item_titles"] = [self.by_id[i].title for i in f.item_ids if i in self.by_id]
         if f.append_note:
             d["append_note"]["item_title"] = (
@@ -244,7 +402,7 @@ class Project:
         return finish_readiness(self.items, self.checklist, self.flags, acknowledged_flags=self._ack_texts())
 
     def _ack_texts(self) -> set[str]:
-        return {f.text for f in self.flags if flag_key(f) in self.acknowledged}
+        return {f.text for f in self.flags if self._is_flag_superseded(f)}
 
     def state(self) -> dict:
         items = [self.item_json(i.id, self.items[i.id]) for i in self.checklist if i.id in self.items]
@@ -386,16 +544,15 @@ def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = 
     p.finished = False
 
     new_names = {n.name for n in new_list}
+    # Verify-AI toast delta only contains concrete AI predictions or conflicts to confirm/dismiss —
+    # never push empty "Unfilled" rows into the Verify AI toast dialog.
     affected = [
         k for k, v in p.items.items()
         if (repr(v.value), v.status) != before_items.get(k)
-        and v.status != "missing"
-        and not (source == "address" and p.by_id.get(k) and p.by_id[k].type == "Image" and v.value is None)
-        and not (
-            v.status == "needs_human"
-            and v.value is None
-            and v.confidence < 0.50
-            and not any(e.file in new_names for e in v.evidence)
+        and (p.by_id.get(k) is None or p.by_id[k].title != "Photo quality check")
+        and (
+            v.status == "conflict"
+            or (v.status in ("filled", "needs_human") and v.value is not None)
         )
     ]
     new_flags = [f for f in p.flags if flag_key(f) not in before_flags]
@@ -522,9 +679,11 @@ def get_project_dossier(pid: str):
 
 
 @app.get("/api/projects/{pid}/view3d", response_class=HTMLResponse)
-def get_project_view3d(pid: str):
-    """Focused, zero-clutter Reonic embed of Stefano's Three.js LoD2 / Solar DSM 3D roof viewer."""
+def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
+    """Focused Reonic embed of Stefano's Three.js LoD2 / Solar DSM / roof3d viewer."""
     _get(pid)
+    safe_mode = mode if mode in ("photo", "faces", "sun", "dims", "model") else "faces"
+    faces_css = "display:none" if compact else "display:block;padding:8px 10px;background:#fff;border-top:2px solid #E6ECFF;font-size:11.5px;overflow-x:auto"
     html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -535,16 +694,21 @@ def get_project_view3d(pid: str):
   *{{box-sizing:border-box;margin:0;padding:0}}
   body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#F2F5FC;color:#071B71;overflow-x:hidden}}
   .bar{{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:#071B71}}
-  .modes{{display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%}}
-  .modes button{{border:2px solid #2A42B0;background:#13288A;color:#fff;font:700 12px/1 sans-serif;padding:6px 10px;border-radius:10px;cursor:pointer}}
-  .modes button.on{{background:#FFC043;border-color:#D4920E;color:#071B71}}
+  .modes{{display:flex;gap:5px;flex-wrap:wrap;align-items:center;width:100%}}
+  .modes button{{border:2px solid #2A42B0;background:#13288A;color:#fff;font:700 11.5px/1 sans-serif;padding:6px 9px;border-radius:10px;cursor:pointer}}
+  .modes button.on,#v3dPv.on{{background:#FFC043;border-color:#D4920E;color:#071B71}}
   #v3d{{position:relative;height:310px;width:100%;background:linear-gradient(#cfe0f1,#eef3f8)}}
   #v3d canvas{{display:block;width:100%;height:100%}}
   #v3dtip{{display:none;position:absolute;z-index:5;pointer-events:none;background:rgba(7,27,113,.94);color:#fff;padding:6px 10px;border-radius:10px;font-size:11.5px;font-weight:700;white-space:nowrap}}
-  .v3dnote{{position:absolute;left:10px;bottom:8px;font-size:11px;font-weight:700;color:#071B71;background:rgba(255,255,255,.85);padding:3px 9px;border-radius:99px}}
+  .v3dnote{{position:absolute;left:10px;bottom:8px;font-size:11px;font-weight:700;color:#071B71;background:rgba(255,255,255,.88);padding:3px 9px;border-radius:99px}}
   .legend{{display:flex;flex-wrap:wrap;gap:10px;padding:7px 10px;font-size:11px;font-weight:600;color:#394B82;background:#fff;border-top:2px solid #E6ECFF}}
   .dot{{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}}
-  #v3dfaces{{display:none}}
+  #v3dfaces{{{faces_css}}}
+  .ftab{{width:100%;border-collapse:collapse;font-size:11.5px;color:#071B71}}
+  .ftab th{{text-align:left;padding:5px 6px;border-bottom:2px solid #E6ECFF;font-size:10.5px;text-transform:uppercase;color:#6E82B5}}
+  .ftab td{{padding:5px 6px;border-bottom:1px solid #EEF2FC;font-weight:600}}
+  .facerow.hot{{background:#FFF5DC}}
+  .cap{{margin-top:6px;font-size:10.5px;color:#6E82B5}}
   .msg{{padding:28px;text-align:center;font-weight:700;font-size:13px;color:#394B82}}
 </style>
 </head>
@@ -553,11 +717,14 @@ def get_project_view3d(pid: str):
     <button data-mode="photo" class="on">Realistic</button>
     <button data-mode="faces">Roof faces</button>
     <button data-mode="sun">Sun yield</button>
+    <button data-mode="dims" class="r3d" style="display:none">Dimensions</button>
+    <button data-mode="model" class="r3d" style="display:none">3D + PV</button>
+    <button id="v3dPv" style="display:none">PV modules</button>
     <span style="flex:1"></span>
     <button id="v3dTop">Top</button>
     <button id="v3dReset">Reset</button>
   </div></div>
-  <div id="v3d"><div id="v3dtip"></div><span class="v3dnote">Drag to orbit · Scroll to zoom · Hover face</span></div>
+  <div id="v3d"><div id="v3dtip"></div><span class="v3dnote">Drag to orbit · Scroll to zoom · Hover roof face</span></div>
   <div class="legend" id="v3dleg"></div>
   <div id="v3dfaces"></div>
   <script type="module" src="/viewer3d.js"></script>
@@ -580,8 +747,14 @@ def get_project_view3d(pid: str):
         document.querySelector("#v3d").innerHTML = '<p class="msg">No Solar 3D elevation layer for this address (mock/approximate).</p>';
         return;
       }}
+      if (d.raw?.roof3d) {{
+        document.querySelectorAll(".modes .r3d").forEach((el) => {{ el.style.display = ""; }});
+      }}
       await waitViewer();
       await window.show3d(d, azRGB);
+      const want = {json.dumps(safe_mode)};
+      const btn = document.querySelector('.modes button[data-mode="' + want + '"]');
+      if (btn && btn.style.display !== "none") btn.click();
     }})();
   </script>
 </body>
@@ -903,6 +1076,11 @@ def review(pid: str, req: Review):
                 "source_agent": "user",
             }
         )
+        if req.flag_key:
+            p.acknowledged.add(req.flag_key)
+        for f in p.flags:
+            if f.append_note and f.append_note.item_id == iid:
+                p.acknowledged.add(flag_key(f))
     p.apply_overrides()
     return p.state()
 

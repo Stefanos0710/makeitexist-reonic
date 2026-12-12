@@ -20,6 +20,7 @@ import {
   Eye,
   EyeSlash,
   NotePencil,
+  WarningCircle,
 } from "@phosphor-icons/react";
 import {
   Button,
@@ -52,6 +53,17 @@ import { Lod2ViewerModal } from "../components/Lod2ViewerModal";
 import { EngineerExportModal } from "../components/EngineerExportModal";
 import { PhotoWithBoxes } from "../components/PhotoWithBoxes";
 import { Roof3DFieldCard } from "../components/roof/Roof3DFieldCard";
+import { SiteRoof3DCard } from "../components/SiteRoof3DCard";
+
+function hasConcreteAiPrediction(it?: ApiItem): boolean {
+  if (!it || it.title === "Photo quality check") return false;
+  if (it.status === "conflict") return true;
+  if (it.status === "missing") return false;
+  const hasVal = Array.isArray(it.value)
+    ? it.value.length > 0
+    : it.value !== null && String(it.value).trim() !== "";
+  return hasVal ? !isHumanVerified(it) : false;
+}
 
 type DomainSectionId = "building" | "site_geo" | "roof" | "electrical" | "voice_heating";
 
@@ -144,6 +156,7 @@ function itemIcon(it: ApiItem) {
 }
 
 function inputKindFor(it: ApiItem): FieldInputKind {
+  if (it.type === "Image") return "image";
   const t = it.title.toLowerCase();
   if (t.includes("when should") || t.includes("date of birth")) return "date";
   if (it.type === "Radio" || it.type === "Checkbox") return "select";
@@ -221,9 +234,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
   ) => {
     const d = res.batch_delta;
     const resById = Object.fromEntries(res.checklist.items.map((i) => [i.id, i]));
-    const affected = d.affected_item_ids.filter(
-      (id) => resById[id]?.title !== "Photo quality check"
-    );
+    const affected = d.affected_item_ids.filter((id) => hasConcreteAiPrediction(resById[id]));
     const touchesRoofTile = affected.some(
       (id) => resById[id]?.title === "Tile type" || res.roof_insights?.tile_item_id === id
     );
@@ -231,9 +242,10 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       Boolean(res.roof_insights?.mossiness?.value && res.roof_insights.mossiness.review_state !== "confirmed_by_user" && res.roof_insights.mossiness.review_state !== "corrected_by_user") ||
       Boolean(res.roof_insights?.roof_condition?.value && res.roof_insights.roof_condition.review_state !== "confirmed_by_user" && res.roof_insights.roof_condition.review_state !== "corrected_by_user");
 
+    const highFlags = d.new_flags.filter((f) => f.level === "high");
     const nothingNew =
       !affected.length &&
-      !d.new_flags.length &&
+      !highFlags.length &&
       !d.rejected_photos.length &&
       !d.new_conflicts.length &&
       d.toast_kind !== "guide_360" &&
@@ -461,13 +473,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           return (ri?.exterior_angles ?? 0) >= 4 ? null : job;
         }
 
-        const unresolvedIds = job.affectedItemIds.filter((id) => {
-          const it = byId[id];
-          if (!it) return false;
-          if (it.status === "conflict" || it.status === "needs_human") return true;
-          if (it.status === "filled" && !isHumanVerified(it)) return true;
-          return false;
-        });
+        const unresolvedIds = job.affectedItemIds.filter((id) => hasConcreteAiPrediction(byId[id]));
 
         const activeFlags = (job.delta?.new_flags ?? []).filter((f) => {
           const liveFlag = flagsByKey.get(f.key);
@@ -496,8 +502,22 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         const nextKind: ToastItem["kind"] =
           conflicts.length > 0 || activeFlags.length > 0 ? "conflict" : job.kind;
 
+        const uniqueUnresolved = uniqueByTitle(
+          unresolvedIds.map((id) => byId[id]).filter((it): it is ApiItem => Boolean(it))
+        );
         const remainingCount =
-          unresolvedIds.length + (unconfirmedMoss ? 1 : 0) + (unconfirmedCond ? 1 : 0);
+          uniqueUnresolved.length + (unconfirmedMoss ? 1 : 0) + (unconfirmedCond ? 1 : 0);
+
+        const nextTitle =
+          conflicts.length > 0
+            ? `${conflicts.length} conflict${conflicts.length === 1 ? "" : "s"}`
+            : activeFlags.length > 0
+            ? activeFlags[0].text
+            : job.delta?.source === "address"
+            ? `Address lookup · ${remainingCount} filled`
+            : job.delta?.source === "voice"
+            ? `Voice & Transcript · ${remainingCount} filled`
+            : `${remainingCount} item${remainingCount === 1 ? "" : "s"} filled`;
 
         const nextSubtitle = conflicts.length
           ? `${conflicts.length} conflict · Tap to pick`
@@ -508,6 +528,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         return {
           ...job,
           kind: nextKind,
+          title: nextTitle,
           affectedItemIds: unresolvedIds,
           subtitle: nextSubtitle,
         };
@@ -529,6 +550,11 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     [project.checklist.items]
   );
 
+  const conflictItems = useMemo(
+    () => dedupedItems.filter((i) => i.status === "conflict"),
+    [dedupedItems]
+  );
+
   const sectionItems = useMemo(() => {
     const grouped: Record<DomainSectionId, ApiItem[]> = {
       building: [],
@@ -539,6 +565,11 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
     };
     for (const it of dedupedItems) {
       if (!showAllItems && it.title === "Photo quality check") continue;
+      // In Focused View, avoid listing empty photo upload slots as "missing photo" cards;
+      // filled/flagged photo slots always show, and Camera FAB routes photos automatically.
+      if (!showAllItems && it.type === "Image" && photosOf(it).length === 0 && it.status === "missing") {
+        continue;
+      }
       const sec = classifySection(it);
       const isActiveOrImportant =
         showAllItems ||
@@ -600,9 +631,10 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
 
     const status = toReviewStatus(it);
     const suggestion = extractSuggestion(it);
-    // Don't loudly flag empty items with <50% AI noise unless a photo retake or conflict exists
+    // Never turn an unphotographed empty slot into a loud yellow Needs Review card unless a retake or suggestion exists
+    const needsRetake = Boolean(it.note && /retake/i.test(it.note));
     const displayStatus =
-      status === "needs_review" && !valueText(it) && !suggestion && it.confidence < 0.5
+      status === "needs_review" && !valueText(it) && !suggestion && !needsRetake
         ? "missing"
         : status;
     const kind = inputKindFor(it);
@@ -634,6 +666,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           evidenceSummary={evidenceSummary(it)}
           editableValue={it.type !== "Image"}
           conflictChoices={parseConflictChoices(it)}
+          onSnapPhoto={it.type === "Image" ? () => setCapture({ open: true }) : undefined}
           onConfirm={
             it.value != null && it.value !== ""
               ? () => reviewItem({ action: "confirm", item_id: it.id })
@@ -721,7 +754,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             tone={flag.level === "high" ? "danger" : "gold"}
             title={flag.text}
             tags={[
-              flag.code ? flag.code.replace(/_/g, " ").toUpperCase() : "FLAG",
+              flag.code ? flag.code.replace(/_/g, " ").toUpperCase() : "ALERT",
               ...(flag.item_titles.slice(0, 2) || []),
             ]}
             details={flag.explanation ?? undefined}
@@ -729,22 +762,27 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
               flag.append_note
                 ? `Add to ${flag.append_note.item_title}`
                 : !flag.acknowledged
-                ? "Acknowledge flag"
+                ? "Acknowledge"
                 : undefined
             }
-            actionDoneLabel="Done"
+            actionDoneLabel="Added & Resolved"
             onAction={async () => {
               if (flag.append_note) {
                 await reviewItem({
                   action: "append_note",
                   note_item_id: flag.append_note.item_id,
                   note_text: flag.append_note.text,
+                  flag_key: flag.key,
                 });
-              }
-              if (!flag.acknowledged) {
+              } else if (!flag.acknowledged) {
                 await reviewItem({ action: "acknowledge_flag", flag_key: flag.key });
               }
             }}
+            onDismiss={
+              !flag.acknowledged
+                ? () => reviewItem({ action: "acknowledge_flag", flag_key: flag.key })
+                : undefined
+            }
           />
           {boxFiles.map((file) => (
             <PhotoWithBoxes key={file} file={file} evidence={flag.evidence} tone="red" />
@@ -762,7 +800,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
       voice_heating: [],
     };
     for (const f of project.checklist.flags) {
-      if (f.code === "retake_photo" || f.level === "low") continue;
+      if (f.code === "retake_photo" || f.level !== "high" || f.acknowledged) continue;
       const firstItem = f.item_ids.map((id) => byId[id]).find(Boolean);
       const sec = firstItem
         ? classifySection(firstItem)
@@ -859,7 +897,7 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
             leftIcon={<UploadSimple size={16} weight="bold" />}
             onClick={() => batchUploadRef.current?.click()}
           >
-            Bulk Photos
+            Upload
           </Button>
 
           {project.finished ? (
@@ -883,6 +921,41 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           )}
         </div>
       </SectionCard>
+
+      {/* ROOT 3D PROPERTY & ROOF MODEL HERO (immediately visible after address lookup) */}
+      {project.site_dossier && (
+        <SectionCard
+          eyebrow="3D Property & Solar Twin"
+          title="3D Roof Model & Measurements"
+          subtitle={project.site_dossier.formatted || project.site_dossier.address}
+          icon={<CubeFocus size={22} weight="bold" />}
+          iconTone="gold"
+          collapsible
+          defaultOpen
+        >
+          <SiteRoof3DCard
+            projectId={project.id}
+            dossier={project.site_dossier}
+            onExpand={() => setLod2Open(true)}
+          />
+        </SectionCard>
+      )}
+
+      {/* CONSOLIDATED MULTI-SOURCE CONFLICTS (obvious 1-tap VS resolution) */}
+      {conflictItems.length > 0 && (
+        <SectionCard
+          eyebrow="Conflicts Detected"
+          title={`Resolve ${conflictItems.length} Disagreement${conflictItems.length === 1 ? "" : "s"}`}
+          subtitle="Multiple sources disagree — tap one option per card to resolve"
+          icon={<WarningCircle size={22} weight="bold" />}
+          iconTone="danger"
+          attentionBadge
+        >
+          <div className="space-y-2.5">
+            {conflictItems.map(renderChecklistItem)}
+          </div>
+        </SectionCard>
+      )}
 
       {/* Declutter Filter Bar */}
       <div className="flex items-center justify-between gap-2 px-1">
@@ -927,41 +1000,6 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
         collapsible
       >
         <div className="space-y-3">
-          {project.site_dossier && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#C7D4F5] bg-[#F2F5FC] p-3">
-              <div className="flex flex-wrap gap-1.5">
-                {project.site_dossier.max_panels != null && (
-                  <span className="rounded-lg border-2 border-[#F3C85C] bg-[#FFF6DC] px-2.5 py-1 text-xs font-extrabold text-[#071B71]">
-                    Max ~{Math.round(project.site_dossier.max_panels * 0.4)} kWp
-                  </span>
-                )}
-                {project.site_dossier.footprint_m2 != null && (
-                  <span className="rounded-lg border-2 border-[#C7D4F5] bg-white px-2.5 py-1 text-xs font-extrabold text-[#071B71]">
-                    {Math.round(project.site_dossier.footprint_m2)} m² footprint
-                  </span>
-                )}
-                {project.site_dossier.roof_form && (
-                  <span className="rounded-lg border-2 border-[#C7D4F5] bg-white px-2.5 py-1 text-xs font-extrabold text-[#071B71]">
-                    {project.site_dossier.roof_form}
-                  </span>
-                )}
-                {project.site_dossier.grid_operator && (
-                  <span className="rounded-lg border-2 border-[#C7D4F5] bg-white px-2.5 py-1 text-xs font-extrabold text-[#13288A]">
-                    VNB: {project.site_dossier.grid_operator}
-                  </span>
-                )}
-              </div>
-              <Button
-                size="sm"
-                variant="primary"
-                leftIcon={<CubeFocus size={16} weight="bold" />}
-                onClick={() => setLod2Open(true)}
-              >
-                3D Solar View
-              </Button>
-            </div>
-          )}
-
           {renderFlags(highFlagsBySection.site_geo)}
           {sectionItems.site_geo.map(renderChecklistItem)}
         </div>
@@ -1068,70 +1106,94 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           setCapture({ open: true });
         }}
         footer={
-          expandedJob && (
-            <div className="flex items-center justify-between gap-2">
-              <Button variant="outline" size="md" onClick={() => dismissJob(expandedJob.id)}>
-                Keep AI
-              </Button>
+          expandedJob && (() => {
+            const hasConfirmableAi =
+              expandedJob.affectedItemIds.some((id) => {
+                const it = byId[id];
+                return Boolean(it && it.status === "filled" && !isHumanVerified(it));
+              }) ||
+              Boolean(
+                expandedJob.includesRoofSubInsights &&
+                  ((project.roof_insights?.mossiness?.value &&
+                    project.roof_insights.mossiness.review_state !== "confirmed_by_user" &&
+                    project.roof_insights.mossiness.review_state !== "corrected_by_user") ||
+                    (project.roof_insights?.roof_condition?.value &&
+                      project.roof_insights.roof_condition.review_state !== "confirmed_by_user" &&
+                      project.roof_insights.roof_condition.review_state !== "corrected_by_user"))
+              );
+            const hasHighAlerts = (expandedJob.delta?.new_flags ?? []).some(
+              (f) => f.level === "high" && !f.acknowledged
+            );
 
-              {expandedJob.delta?.rejected_photos.length ? (
-                <Button
-                  variant="gold"
-                  size="md"
-                  leftIcon={<Camera size={18} weight="bold" />}
-                  onClick={() => {
-                    const file = expandedJob.delta!.rejected_photos[0].file;
-                    setExpandedToastId(null);
-                    setCapture({ open: true, retakeOf: file });
-                  }}
-                >
-                  Retake Photo
+            return (
+              <div className="flex items-center justify-between gap-2">
+                <Button variant="outline" size="md" onClick={() => dismissJob(expandedJob.id)}>
+                  {expandedJob.finishBlocking
+                    ? "Back to Checklist"
+                    : hasConfirmableAi
+                    ? "Keep AI"
+                    : "Close"}
                 </Button>
-              ) : expandedJob.delta?.toast_kind === "guide_360" ? (
-                <Button
-                  variant="gold"
-                  size="md"
-                  leftIcon={<Camera size={18} weight="bold" />}
-                  onClick={() => {
-                    setExpandedToastId(null);
-                    setCapture({ open: true });
-                  }}
-                >
-                  Snap Next Angle
-                </Button>
-              ) : (
-                <Button
-                  variant="success"
-                  size="md"
-                  leftIcon={<CheckCircle size={18} weight="bold" />}
-                  onClick={async () => {
-                    for (const id of expandedJob.affectedItemIds) {
-                      const it = byId[id];
-                      if (it && it.status === "filled" && !isHumanVerified(it)) {
-                        await reviewItem({ action: "confirm", item_id: id });
+
+                {expandedJob.delta?.rejected_photos.length ? (
+                  <Button
+                    variant="gold"
+                    size="md"
+                    leftIcon={<Camera size={18} weight="bold" />}
+                    onClick={() => {
+                      const file = expandedJob.delta!.rejected_photos[0].file;
+                      setExpandedToastId(null);
+                      setCapture({ open: true, retakeOf: file });
+                    }}
+                  >
+                    Retake Photo
+                  </Button>
+                ) : expandedJob.delta?.toast_kind === "guide_360" ? (
+                  <Button
+                    variant="gold"
+                    size="md"
+                    leftIcon={<Camera size={18} weight="bold" />}
+                    onClick={() => {
+                      setExpandedToastId(null);
+                      setCapture({ open: true });
+                    }}
+                  >
+                    Snap Next Angle
+                  </Button>
+                ) : hasConfirmableAi || hasHighAlerts ? (
+                  <Button
+                    variant="success"
+                    size="md"
+                    leftIcon={<CheckCircle size={18} weight="bold" />}
+                    onClick={async () => {
+                      for (const id of expandedJob.affectedItemIds) {
+                        const it = byId[id];
+                        if (it && it.status === "filled" && !isHumanVerified(it)) {
+                          await reviewItem({ action: "confirm", item_id: id });
+                        }
                       }
-                    }
-                    if (expandedJob.includesRoofSubInsights) {
-                      if (project.roof_insights?.mossiness?.value) {
-                        await reviewRoofSub("mossiness", "confirm");
+                      if (expandedJob.includesRoofSubInsights) {
+                        if (project.roof_insights?.mossiness?.value) {
+                          await reviewRoofSub("mossiness", "confirm");
+                        }
+                        if (project.roof_insights?.roof_condition?.value) {
+                          await reviewRoofSub("roof_condition", "confirm");
+                        }
                       }
-                      if (project.roof_insights?.roof_condition?.value) {
-                        await reviewRoofSub("roof_condition", "confirm");
+                      for (const f of expandedJob.delta?.new_flags ?? []) {
+                        if (f.level === "high" && !f.acknowledged) {
+                          await reviewItem({ action: "acknowledge_flag", flag_key: f.key });
+                        }
                       }
-                    }
-                    for (const f of expandedJob.delta?.new_flags ?? []) {
-                      if (f.level === "high" && !f.acknowledged) {
-                        await reviewItem({ action: "acknowledge_flag", flag_key: f.key });
-                      }
-                    }
-                    dismissJob(expandedJob.id);
-                  }}
-                >
-                  Confirm All
-                </Button>
-              )}
-            </div>
-          )
+                      dismissJob(expandedJob.id);
+                    }}
+                  >
+                    {hasConfirmableAi ? "Confirm All" : "Acknowledge & Close"}
+                  </Button>
+                ) : null}
+              </div>
+            );
+          })()
         }
       >
         {/* Blurry / Unusable Retake Cards */}
@@ -1180,42 +1242,42 @@ export const ChecklistHomeScreen: React.FC<ChecklistHomeScreenProps> = ({
           </div>
         )}
 
-        {/* High Flags & Bounding Boxes */}
+        {/* Critical High Flags & Bounding Boxes */}
         {expandedJob?.delta?.new_flags
-          .filter((f) => f.code !== "retake_photo" && f.level !== "low")
+          .filter((f) => {
+            if (f.code === "retake_photo" || f.level !== "high") return false;
+            const liveFlag = project.checklist.flags.find((x) => x.key === f.key) ?? f;
+            return !liveFlag.acknowledged;
+          })
           .map((f) => {
             const liveFlag = project.checklist.flags.find((x) => x.key === f.key) ?? f;
             return renderFlags([liveFlag]);
           })}
 
-        {/* Stefano's Live Interactive 3D Solar Roof Model right inside the Address ReviewSheet */}
+        {/* Compact 3D Roof Parameters Summary inside Address ReviewSheet (live interactive 3D sits in Section 02) */}
         {expandedJob?.delta?.source === "address" && project.site_dossier && (
-          <div className="overflow-hidden rounded-2xl border-2 border-[#1C36AD] bg-white">
-            <iframe
-              title="3D Roof Solar Model"
-              src={
-                project.site_dossier.has_3d_viewer
-                  ? `/api/projects/${project.id}/view3d`
-                  : project.site_dossier.lat && project.site_dossier.lng
-                  ? `/map3d.html?lat=${project.site_dossier.lat}&lon=${project.site_dossier.lng}&colour=%23FFC043&title=${encodeURIComponent(
-                      project.site_dossier.formatted || project.site_dossier.address
-                    )}`
-                  : `/maps-viewer?address=${encodeURIComponent(project.site_dossier.address)}`
-              }
-              className="h-[365px] w-full"
-            />
-          </div>
+          <SiteRoof3DCard
+            projectId={project.id}
+            dossier={project.site_dossier}
+            hideIframe
+            onExpand={() => {
+              setExpandedToastId(null);
+              setLod2Open(true);
+            }}
+          />
         )}
 
         {/* Rotating 3D Roof Swatches inside Review Sheet if Roof was updated */}
         {expandedJob?.includesRoofSubInsights && renderRoofSubCards()}
 
-        {/* Affected Checklist Items (deduplicated across PV/HP twins; QA meta checks omitted) */}
+        {/* Affected Checklist Items (deduplicated across PV/HP twins; QA & unfilled items omitted unless Finish Gate) */}
         {expandedJob &&
           uniqueByTitle(
             expandedJob.affectedItemIds
               .map((id) => byId[id])
-              .filter((it): it is ApiItem => Boolean(it) && it.title !== "Photo quality check")
+              .filter((it): it is ApiItem =>
+                expandedJob.finishBlocking ? Boolean(it) && it.title !== "Photo quality check" : hasConcreteAiPrediction(it)
+              )
           ).map(renderChecklistItem)}
       </ReviewSheet>
 

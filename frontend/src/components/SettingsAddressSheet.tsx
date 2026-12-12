@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { MapPin, Compass, Crosshair } from "@phosphor-icons/react";
 import { Button, ReviewSheet } from "../design-system";
-import { copilotApi, type DemoAddress } from "../api/copilotApi";
 
 interface SettingsAddressSheetProps {
   open: boolean;
@@ -24,28 +23,13 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
 }) => {
   const [nameDraft, setNameDraft] = useState(customerName);
   const [phoneDraft, setPhoneDraft] = useState(phone);
-  const [addrDraft, setAddrDraft] = useState(address || "Prinzregentenstraße 60, 81675 München");
-  const [presets, setPresets] = useState<DemoAddress[]>([]);
+  const [addrDraft, setAddrDraft] = useState(address || "");
 
   useEffect(() => {
     setNameDraft(customerName);
     setPhoneDraft(phone);
-    if (address) setAddrDraft(address);
+    setAddrDraft(address || "");
   }, [customerName, phone, address, open]);
-
-  useEffect(() => {
-    if (!open) return;
-    copilotApi
-      .demoAddresses()
-      .then(setPresets)
-      .catch(() =>
-        setPresets([
-          { address: "Marienplatz 8, 80331 München", fixture: true },
-          { address: "Prinzregentenstraße 60, 81675 München", fixture: true },
-          { address: "Werner-Heisenberg-Allee 25, 80939 München", fixture: true },
-        ])
-      );
-  }, [open]);
 
   return (
     <ReviewSheet
@@ -114,28 +98,9 @@ export const SettingsAddressSheet: React.FC<SettingsAddressSheetProps> = ({
         <input
           value={addrDraft}
           onChange={(e) => setAddrDraft(e.target.value)}
-          placeholder="Street number, postcode city…"
+          placeholder="Street name & number, postcode city…"
           className="h-11 w-full rounded-xl border-2 border-[#071B71] bg-white px-3 text-sm font-extrabold text-[#071B71] outline-none"
         />
-
-        {presets.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {presets.map((p) => (
-              <button
-                key={p.address}
-                type="button"
-                onClick={() => setAddrDraft(p.address)}
-                className={`reonic-tactile cursor-pointer rounded-xl border-2 border-b-[3px] px-2.5 py-1 text-xs font-extrabold active:border-b-2 ${
-                  addrDraft === p.address
-                    ? "border-[#04104A] bg-[#071B71] text-white"
-                    : "border-[#C7D4F5] bg-[#F2F5FC] text-[#071B71] hover:bg-[#E6ECFF]"
-                }`}
-              >
-                {p.address.split(",")[0]}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* Map Pin Visual */}
         <div className="relative mt-3 h-32 overflow-hidden rounded-2xl border-2 border-[#C7D4F5] bg-[#DCE7FF]">

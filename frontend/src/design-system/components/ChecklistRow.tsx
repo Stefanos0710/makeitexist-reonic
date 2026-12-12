@@ -14,7 +14,7 @@ import { Button } from "./Button";
 import { IconBadge } from "./IconBadge";
 import { ConfidenceChip, StatusBadge, type ReviewStatus } from "./StatusBadge";
 
-export type FieldInputKind = "text" | "date" | "select";
+export type FieldInputKind = "text" | "date" | "select" | "image";
 
 export interface ConflictChoice {
   sourceLabel: string;
@@ -40,6 +40,7 @@ export interface ChecklistRowProps {
   conflictChoices?: [ConflictChoice, ConflictChoice];
   onConfirm?: () => void;
   onDismiss?: () => void;
+  onSnapPhoto?: () => void;
   onChangeValue?: (nextValue: string) => void;
   onResolveConflict?: (chosenValue: string) => void;
   className?: string;
@@ -78,6 +79,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
   conflictChoices,
   onConfirm,
   onDismiss,
+  onSnapPhoto,
   onChangeValue,
   onResolveConflict,
   className = "",
@@ -86,7 +88,8 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
 
-  const canDirectEdit = editableValue && Boolean(onChangeValue) && status !== "conflict";
+  const canDirectEdit =
+    inputKind !== "image" && editableValue && Boolean(onChangeValue) && status !== "conflict";
 
   const rowBg =
     status === "conflict"
@@ -99,7 +102,9 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
 
   const defaultPlaceholder =
     placeholder ??
-    (inputKind === "date"
+    (inputKind === "image"
+      ? "No photo attached yet"
+      : inputKind === "date"
       ? "Tap to pick date or quarter…"
       : inputKind === "select"
       ? "Tap to choose option…"
@@ -160,35 +165,40 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
       {/* PART 2: EXPLICIT VALUE / INTERACTION WELL (What is filled — tap directly!) */}
       <div className="mt-2.5">
         {status === "conflict" && conflictChoices ? (
-          /* Visual Side-by-Side VS Picker — zero reading required! */
-          <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
-            {conflictChoices.map((choice, idx) => (
-              <React.Fragment key={choice.sourceLabel}>
-                <button
-                  type="button"
-                  onClick={() => onResolveConflict?.(choice.value)}
-                  className="reonic-tactile flex cursor-pointer flex-col items-center justify-between gap-1.5 rounded-xl border-2 border-[#F8B4B4] border-b-[4px] bg-white p-2.5 text-center hover:border-[#071B71] hover:bg-[#F2F5FC] active:border-b-2"
-                >
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE8E8] px-2 py-0.5 text-[11px] font-extrabold text-[#B91C1C]">
-                    {sourceIcon(choice.sourceType)}
-                    <span>{choice.sourceLabel}</span>
-                  </span>
-                  <span className="text-sm leading-tight font-extrabold text-[#071B71]">
-                    {choice.value}
-                  </span>
-                  <span className="text-[10px] font-extrabold tracking-wide text-[#13288A] uppercase">
-                    Tap to pick
-                  </span>
-                </button>
-                {idx === 0 && (
-                  <div className="flex items-center justify-center">
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#DC2626] text-[10px] font-extrabold text-white">
-                      VS
+          /* Visual Side-by-Side VS Picker + Custom Fallback */
+          <div className="space-y-2">
+            <p className="text-[11px] font-extrabold tracking-wide text-[#B91C1C] uppercase">
+              Sources disagree — tap the correct value
+            </p>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
+              {conflictChoices.map((choice, idx) => (
+                <React.Fragment key={choice.sourceLabel}>
+                  <button
+                    type="button"
+                    onClick={() => onResolveConflict?.(choice.value)}
+                    className="reonic-tactile flex cursor-pointer flex-col items-center justify-between gap-1.5 rounded-xl border-2 border-[#F8B4B4] border-b-[4px] bg-white p-2.5 text-center hover:border-[#071B71] hover:bg-[#F2F5FC] active:border-b-2"
+                  >
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE8E8] px-2 py-0.5 text-[11px] font-extrabold text-[#B91C1C]">
+                      {sourceIcon(choice.sourceType)}
+                      <span>{choice.sourceLabel}</span>
                     </span>
-                  </div>
-                )}
-              </React.Fragment>
-            ))}
+                    <span className="whitespace-pre-line break-words text-sm leading-tight font-extrabold text-[#071B71]">
+                      {choice.value}
+                    </span>
+                    <span className="text-[10px] font-extrabold tracking-wide text-[#13288A] uppercase">
+                      Tap to pick
+                    </span>
+                  </button>
+                  {idx === 0 && (
+                    <div className="flex items-center justify-center">
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#DC2626] text-[10px] font-extrabold text-white">
+                        VS
+                      </span>
+                    </div>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
           </div>
         ) : editing ? (
           /* Active Direct-Tap Editor */
@@ -213,39 +223,85 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
               </div>
             )}
 
-            {/* Native date picker or direct text input */}
-            {inputKind !== "select" && (
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <input
-                    autoFocus
-                    type={inputKind === "date" ? "date" : "text"}
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && draft.trim()) commitDraft(draft.trim());
-                      if (e.key === "Escape") setEditing(false);
-                    }}
-                    placeholder={defaultPlaceholder}
-                    className="h-11 w-full rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-3 text-sm font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
-                  />
-                </div>
-                <Button
-                  size="sm"
-                  variant="success"
-                  leftIcon={<Check size={16} weight="bold" />}
-                  onClick={() => draft.trim() && commitDraft(draft.trim())}
-                >
-                  Save
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-label="Cancel editing"
-                  onClick={() => setEditing(false)}
-                >
-                  <X size={16} weight="bold" />
-                </Button>
+            {/* Native date picker or auto-expanding multiline textarea */}
+            {inputKind !== "select" && inputKind !== "image" && (
+              <div className="space-y-2">
+                {inputKind === "date" ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      autoFocus
+                      type="date"
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && draft.trim()) commitDraft(draft.trim());
+                        if (e.key === "Escape") setEditing(false);
+                      }}
+                      placeholder={defaultPlaceholder}
+                      className="h-11 flex-1 rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-3 text-sm font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
+                    />
+                    <Button
+                      size="sm"
+                      variant="success"
+                      leftIcon={<Check size={16} weight="bold" />}
+                      onClick={() => draft.trim() && commitDraft(draft.trim())}
+                    >
+                      Save
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label="Cancel editing"
+                      onClick={() => setEditing(false)}
+                    >
+                      <X size={16} weight="bold" />
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <textarea
+                      autoFocus
+                      rows={Math.min(
+                        10,
+                        Math.max(
+                          2,
+                          draft.split("\n").reduce(
+                            (acc, line) => acc + Math.max(1, Math.ceil((line.length + 1) / 48)),
+                            0
+                          )
+                        )
+                      )}
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && draft.trim()) {
+                          commitDraft(draft.trim());
+                        }
+                        if (e.key === "Escape") setEditing(false);
+                      }}
+                      placeholder={defaultPlaceholder}
+                      className="w-full resize-y rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] p-3 text-sm leading-relaxed font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        aria-label="Cancel editing"
+                        onClick={() => setEditing(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="success"
+                        leftIcon={<Check size={16} weight="bold" />}
+                        onClick={() => draft.trim() && commitDraft(draft.trim())}
+                      >
+                        Save
+                      </Button>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -258,7 +314,7 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
             )}
           </div>
         ) : (
-          /* Directly Tappable Value Box + Optional One-Tap Confirm Button */
+          /* Directly Tappable Value Box + Optional One-Tap Confirm / Snap Button */
           <div className="flex min-w-0 items-stretch gap-2">
             <button
               type="button"
@@ -270,14 +326,19 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                   : "cursor-default border-[#DCE5FF] bg-white/80"
               }`}
             >
-              <div className="flex min-w-0 flex-1 items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-start gap-2">
                 {inputKind === "date" && (
                   <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E6ECFF] text-[#071B71]">
                     <CalendarBlank size={16} weight="bold" />
                   </span>
                 )}
+                {inputKind === "image" && (
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E6ECFF] text-[#071B71]">
+                    <Camera size={16} weight="bold" />
+                  </span>
+                )}
                 <span
-                  className={`line-clamp-2 min-w-0 break-words text-[14px] leading-snug font-extrabold ${
+                  className={`min-w-0 whitespace-pre-line break-words text-[14px] leading-relaxed font-extrabold ${
                     value ? "text-[#071B71]" : "font-bold text-[#7A8AB8]"
                   }`}
                 >
@@ -295,6 +356,18 @@ export const ChecklistRow: React.FC<ChecklistRowProps> = ({
                 </span>
               )}
             </button>
+
+            {inputKind === "image" && onSnapPhoto && !value && (
+              <Button
+                size="sm"
+                variant="gold"
+                leftIcon={<Camera size={16} weight="bold" />}
+                onClick={onSnapPhoto}
+                className="h-auto shrink-0 px-3"
+              >
+                Take Photo
+              </Button>
+            )}
 
             {(status === "ai_preliminary" || status === "needs_review") && onConfirm && (
               <Button

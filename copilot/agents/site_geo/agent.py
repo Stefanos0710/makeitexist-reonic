@@ -18,6 +18,34 @@ from copilot.agents.base import AgentOutput, VisitContext
 from copilot.schema import Evidence, Flag, ItemResult
 from copilot.tracing import observe
 
+
+def to_results(dossier: dict, known_ids=None) -> list[ItemResult]:
+    out: list[ItemResult] = []
+    for a in dossier["items"]:
+        if a["status"] == "not_applicable" or (known_ids is not None and a["item_id"] not in known_ids):
+            continue
+        v = a["value"]
+        out.append(
+            ItemResult(
+                item_id=a["item_id"],
+                value=v.get("text") if isinstance(v, dict) else v,
+                status=a["status"],
+                confidence=a["confidence"] or 0.0,
+                note=a["note"] or None,
+                source_agent="site_geo",
+                evidence=[
+                    Evidence(
+                        type="geo",
+                        quote=f"{e['ref']}: {e['quote']}" if e.get("quote") else e["ref"],
+                        source_agent="site_geo",
+                    )
+                    for e in a["evidence"]
+                ],
+            )
+        )
+    return out
+
+
 _LAST_DOSSIERS: dict[str, dict] = {}
 
 

@@ -91,6 +91,17 @@ def test_unified_address_roof3d_and_mia_flow():
     assert aj["batch_delta"]["source"] == "address"
     assert aj["batch_delta"]["affected_item_ids"]
     assert aj["site_dossier"]["roof_form"] == "Hip roof"
+    # No "Missing photo:" medium noise before photos are taken
+    assert not any("Missing photo:" in f["text"] for f in aj["checklist"]["flags"])
+    # Overriding listed_building to "No" automatically resolves the listed_building alert
+    listed_item = _items(aj, "Is the building listed (heritage protection)?")[0]
+    listed_after = c.post(
+        f"/api/projects/{pid}/items/review",
+        json={"action": "override", "item_id": listed_item["id"], "value": "No"},
+    ).json()
+    assert all(
+        f["acknowledged"] for f in listed_after["checklist"]["flags"] if f["code"] == "listed_building"
+    )
 
     # 2. Roof close-up photo populates both Tile type and Roof 3D sub-insights
     r = _ingest(pid, "img_n3dyrxn3dyrxn3dy.jpg")

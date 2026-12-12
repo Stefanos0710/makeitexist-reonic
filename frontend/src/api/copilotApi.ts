@@ -60,6 +60,19 @@ export interface RoofInsights {
   roof_condition: RoofSubInsight;
 }
 
+export interface RoofFaceSummary {
+  id: number;
+  direction: string;
+  azimuth_deg?: number | null;
+  pitch_deg: number;
+  area_m2: number;
+  eave_m?: number | null;
+  rafter_m?: number | null;
+  pv_n?: number;
+  obstacles?: number;
+  sun_kwh_kw?: number | null;
+}
+
 export interface SiteDossierSummary {
   address: string;
   mode: string;
@@ -67,14 +80,27 @@ export interface SiteDossierSummary {
   lat?: number | null;
   lng?: number | null;
   max_panels?: number | null;
+  panel_kwp?: number | null;
   max_area_m2?: number | null;
+  total_roof_area_m2?: number | null;
+  south_share_pct?: number | null;
   sunshine_hours_yr?: number | null;
   roof_form?: string | null;
   building_height_m?: number | null;
+  eave_height_m?: number | null;
+  ridge_height_m?: number | null;
   footprint_m2?: number | null;
+  storeys?: number | null;
+  nearest_neighbour_m?: number | null;
+  obstacles_count?: number;
+  openings_count?: number;
+  trees_count?: number;
+  faces?: RoofFaceSummary[];
   grid_operator?: string | null;
   listed_building?: boolean;
   has_3d_viewer?: boolean;
+  has_roof3d?: boolean;
+  has_lod2?: boolean;
 }
 
 export interface FinishReadiness {
@@ -354,6 +380,10 @@ export function parseConflictChoices(it: ApiItem): [ConflictChoice, ConflictChoi
           ? "Transcript"
           : src === "site_geo" || src === "geo"
           ? "Maps"
+          : src === "roof"
+          ? "Roof AI"
+          : src === "electrical"
+          ? "Electrical AI"
           : "Photo AI",
       sourceType:
         src === "voice" || src === "transcript"

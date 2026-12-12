@@ -8,8 +8,6 @@ import {
   Sparkle,
   FolderOpen,
   UserPlus,
-  WifiHigh,
-  Database,
 } from "@phosphor-icons/react";
 import { Button, IconBadge, SectionCard, StatusBadge } from "../design-system";
 import { copilotApi, type ProjectSummary, type SystemStatus } from "../api/copilotApi";
@@ -69,7 +67,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
         title="Customer Site Visits"
         subtitle="Non-blocking capture across Roof 3D, Electrical OCR, Maps + LoD2, and Voice + Mia."
         icon={<Sparkle size={24} weight="bold" />}
-        progressText={status?.openai_configured ? "AI Ready" : "Offline Mode"}
+        progressText={status?.openai_configured ? "AI Ready" : "Standard"}
       >
         {error && (
           <p className="mb-3 rounded-xl border-2 border-[#F8B4B4] bg-[#FEE8E8] px-3 py-2 text-xs font-extrabold text-[#991B1B]">
@@ -78,51 +76,15 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
         )}
 
         {!creating ? (
-          <div className="space-y-3">
-            <Button
-              variant="gold"
-              size="lg"
-              fullWidth
-              leftIcon={<Plus size={22} weight="bold" />}
-              onClick={() => setCreating(true)}
-            >
-              Create New Customer
-            </Button>
-
-            {/* Quick Mode Selector Pills */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#2A42B0] bg-[#13288A] px-3 py-2">
-              <span className="text-[11px] font-extrabold text-[#B7C6F5] uppercase">
-                Pipeline Mode
-              </span>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  disabled={!status?.openai_configured}
-                  onClick={() => setMode("live")}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-45 ${
-                    mode === "live"
-                      ? "border-[#D4920E] bg-[#FFC043] text-[#071B71]"
-                      : "border-[#2D48C4] bg-[#071B71] text-white"
-                  }`}
-                >
-                  <WifiHigh size={14} weight="bold" />
-                  <span>Live AI</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode("offline")}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold transition ${
-                    mode === "offline"
-                      ? "border-[#D4920E] bg-[#FFC043] text-[#071B71]"
-                      : "border-[#2D48C4] bg-[#071B71] text-white"
-                  }`}
-                >
-                  <Database size={14} weight="bold" />
-                  <span>Offline Demo</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <Button
+            variant="gold"
+            size="lg"
+            fullWidth
+            leftIcon={<Plus size={22} weight="bold" />}
+            onClick={() => setCreating(true)}
+          >
+            Create New Customer
+          </Button>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
             <label className="block text-xs font-extrabold tracking-wider text-[#FFC043] uppercase">
@@ -173,22 +135,10 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
       >
         {projects.length === 0 ? (
           <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-[#C7D4F5] bg-[#F8FAFF] p-6 text-center">
-            <Button
-              variant="primary"
-              size="md"
-              leftIcon={<Plus size={18} weight="bold" />}
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  await onCreateCustomer("Family Weber", mode);
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              Quick Start: Family Weber
-            </Button>
+            <p className="text-sm font-extrabold text-[#071B71]">No site visits yet</p>
+            <p className="mt-1 text-xs font-semibold text-[#586A9C]">
+              Tap &ldquo;Create New Customer&rdquo; above to start an empty Reonic checklist.
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
