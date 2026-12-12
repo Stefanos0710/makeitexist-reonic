@@ -1,5 +1,5 @@
 import { isHumanVerified, type ApiItem, type ProjectState, type SectionId } from "../../api/copilotApi";
-import { completeItem, fileParts, roofFieldNames, roofFields, visitSections, type RoofField, type VisitSection } from "../../visitWorkflow";
+import { completeItem, hasDifferentAnswers, roofFieldNames, roofFields, visitSections, type RoofField, type VisitSection } from "../../visitWorkflow";
 
 export interface GuideStep {
   kind: "address" | "question" | "photo" | "review" | "alert" | "complete";
@@ -23,7 +23,8 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
   if (id === "address" && !project.metadata.address && open("address")) {
     return { kind: "address", key: "address", section: id, title: "Property address", prompt: "What is the property address? Include the street number, postcode, and city." };
   }
-  const retake = section.flags.find((flag) => flag.code === "retake_photo" && open(flag.key));
+  const retake = section.flags.find((flag) => flag.code === "retake_photo" && open(flag.key)
+    && section.items.some((item) => flag.item_ids.includes(item.id) && open(item.id) && !completeItem(item)));
   if (retake) return {
     kind: "photo", key: retake.key, section: id, title: "Retake the photo",
     prompt: retake.explanation || retake.text, retakeOf: retake.evidence.find((evidence) => evidence.file)?.file ?? undefined,
@@ -32,9 +33,13 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
   const alert = section.flags.find((flag) => flag.level === "high" && open(flag.key));
   if (alert) return { kind: "alert", key: alert.key, section: id, title: "Review this alert", prompt: alert.text };
   const unresolved = section.items.filter((item) => !completeItem(item) && open(item.id));
-  const conflict = unresolved.find((item) => item.status === "conflict");
-  if (conflict) return { kind: "question", key: conflict.id, section: id, title: conflict.title,
-    prompt: "The sources disagree. Review the evidence and tell me which value to record, or choose it on screen.", items: [conflict] };
+  const conflict = unresolved.find((item) => item.status === "conflict" || hasDifferentAnswers(item));
+  if (conflict) {
+    const answers = [...new Set((conflict.candidates ?? []).map((answer) => [answer.value].flat().join(", ")))];
+    return { kind: "question", key: conflict.id, section: id, title: conflict.title,
+      prompt: answers.length > 1 ? `The sources disagree. Which answer should I record, ${answers.join(" or ")}?`
+        : "This answer needs a correction. Tell me the value to record, or choose it on screen.", items: [conflict] };
+  }
   const pending = unresolved.filter((item) => item.status === "filled" && !isHumanVerified(item));
   const batch = project.review_batches.find((candidate) => pending.some((item) => candidate.affected_item_ids.includes(item.id)));
   const items = (batch ? pending.filter((item) => batch.affected_item_ids.includes(item.id)) : pending).slice(0, 5);
@@ -43,17 +48,13 @@ export function nextGuideStep(project: ProjectState, section?: VisitSection): Gu
     kind: "review", key: [...items.map((item) => item.version), ...roof.map((field) => project.roof_insights[field].value)].join(":"),
     section: id, title: "Review the findings", prompt: "Confirm the shown answers, or tell me which field you want to correct.", items, roof,
   };
-  const uncertainRoof = id === "roof" ? roofFields.find((field) => project.roof_insights[field].review_state === "needs_human" && open(field)) : undefined;
+  const uncertainRoof = id === "roof" ? roofFields.find((field) => open(field)
+    && ["needs_human", "conflict"].includes(project.roof_insights[field].review_state ?? "")) : undefined;
   if (uncertainRoof) return {
     kind: "question", key: uncertainRoof, section: id, title: roofFieldNames[uncertainRoof],
     prompt: `Check the roof evidence. What should we record for ${roofFieldNames[uncertainRoof].toLowerCase()}?`, roof: [uncertainRoof],
   };
   const item = unresolved.find((candidate) => candidate.required || candidate.status === "needs_human");
-  if (item?.type === "Image") {
-    const part = item.required_parts.find((partId) => !fileParts(item)[partId]?.length);
-    const title = part ? item.parts[part] : item.title;
-    return { kind: "photo", key: part ?? item.id, section: id, title, prompt: `Take a clear photo of ${title.toLowerCase()}.`, items: [item] };
-  }
   if (item) return { kind: "question", key: item.id, section: id, title: item.title,
     prompt: item.title.endsWith("?") ? item.title : `What should we record for ${item.title.toLowerCase()}?`, items: [item] };
   return { kind: "complete", key: `done-${id}`, section: id, title: "Continue the visit",
@@ -109,6 +110,7 @@ export function understandReply(raw: string, step: GuideStep, sectionItems: ApiI
   const items = step.items ?? [];
   if (step.kind === "question" && items.length === 1) {
     const [item] = items;
+    if ((item.status === "conflict" || hasDifferentAnswers(item)) && yes.test(text)) return { kind: "unknown" };
     const value = canonical(item, raw);
     if (value !== undefined) return { kind: "edits", edits: [{ item, value }] };
   }

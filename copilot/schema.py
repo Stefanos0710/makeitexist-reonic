@@ -28,6 +28,13 @@ class Evidence(BaseModel):
     box: Optional[list[float]] = None
 
 
+class SourceAnswer(BaseModel):
+    value: str | list[str]
+    source_agent: str | None = None
+    tentative: bool = False
+    evidence: list[Evidence] = Field(default_factory=list)
+
+
 class ItemResult(BaseModel):
     item_id: str
     # Radio -> part text (str); Checkbox -> list[str]; Freetext -> str; Image -> {part_id: [files]}
@@ -41,6 +48,7 @@ class ItemResult(BaseModel):
     # Agents leave it None; copilot/review.py sets ai_estimate on filled AI answers, the API sets the human states.
     review_state: Optional[ReviewState] = None
     acknowledged_evidence_refs: list[str] = []   # photo files / transcript segments the human saw when confirming
+    candidates: list[SourceAnswer] = Field(default_factory=list)
 
 
 class NoteSuggestion(BaseModel):

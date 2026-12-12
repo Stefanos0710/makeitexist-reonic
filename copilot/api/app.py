@@ -64,7 +64,8 @@ from copilot.agents.roof.vision import observe_all as roof_observe_all  # noqa: 
 from copilot.agents.site_geo.agent import fetch_dossier_sync  # noqa: E402
 from copilot.checklist import FlatItem, flatten, is_visible, load_checklist  # noqa: E402
 from copilot.review import finish_readiness  # noqa: E402
-from copilot.schema import CONFIDENCE_GATE, ChecklistOutput, Evidence, Flag, ItemResult, PhotoLabel  # noqa: E402
+from copilot.schema import CONFIDENCE_GATE, ChecklistOutput, Evidence, Flag, ItemResult, PhotoLabel, SourceAnswer  # noqa: E402
+from copilot.crosscheck import evidence_refs, source_answers  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECKLIST = "data/checklist.example.en.json"
@@ -87,6 +88,11 @@ def flag_key(f: Flag) -> str:
         files = ",".join(sorted({e.file for e in f.evidence if e.file}))
         return f"{f.code}|{f.text}|{files}"
     return f"{f.code or ''}|{f.text}"
+
+
+def is_answer_disagreement(flag: Flag) -> bool:
+    return (flag.text.startswith("Sources disagree, human decision needed:")
+            or (flag.text.startswith("Photo shows") and "but voice note mentions" in flag.text))
 
 
 def item_version(item: ItemResult) -> str:
@@ -122,6 +128,8 @@ class Project:
         self.revision = 0
         self.review_batches: list[dict] = []
         self.photo_attachments: dict[str, dict[str, list[str]]] = {}
+        self.evidence_attachments: dict[str, list[str]] = {}
+        self.flagged_items: set[str] = set()
         self.replaced_photos: set[str] = set()
         self.follow_ups: set[str] = set()
         self.excluded_parts: set[str] = set()
@@ -138,6 +146,7 @@ class Project:
 
     def lena_pending(self) -> list[str]:
         return [i.id for i in self.visible_items() if i.id in self.lena_items
+                and i.title not in visit_workflow.AUTOMATIC_CHECK_ITEMS
                 and self.items.get(i.id) and self.items[i.id].review_state not in HUMAN
                 and self.items[i.id].status in ("filled", "conflict", "needs_human")]
 
@@ -151,8 +160,12 @@ class Project:
             voice_notes=list(self.voice_notes),
             address=self.address or None,
             user_overrides={iid: result for iid, result in self.overrides.items()
-                            if iid in self.by_id and self.by_id[iid].type != "Image"},
+                            if iid in self.by_id and self.by_id[iid].type != "Image"
+                            and self.by_id[iid].title not in visit_workflow.AUTOMATIC_CHECK_ITEMS},
             site_dossier=self.site_dossier,
+            evidence_first=True,
+            customer_answers=[r for iid, r in self.lena_items.items() if iid in self.by_id
+                              and self.by_id[iid].title not in visit_workflow.AUTOMATIC_CHECK_ITEMS],
         )
         with _run_lock, _mode(self.mode):
             out = orchestrator.run(ctx)
@@ -160,37 +173,19 @@ class Project:
         self.items = dict(out.items)
         # Missing-photo reminders ("Missing photo: ...") belong to Finish Gate / unfilled slots,
         # never noisy mid-visit banners when entering an address or shooting unrelated sections.
-        self.flags = [f for f in out.flags if not f.text.startswith("Missing photo:")]
+        self.flags = [f for f in out.flags if not f.text.startswith("Missing photo:") and not is_answer_disagreement(f)]
         self.labels = list(out.photos)
         if ctx.site_dossier and ctx.site_dossier.get("geocode_status") != "unavailable":
             self.site_dossier = ctx.site_dossier
 
     def apply_overrides(self) -> None:
-        from copilot.crosscheck import merge
-
-        for iid, lena_result in self.lena_items.items():
-            current = self.items.get(iid)
-            if iid in self.overrides or iid not in self.by_id:
-                continue
-            if current and current.status == "conflict":
-                self.items[iid] = current.model_copy(update={
-                    "evidence": [*current.evidence, *lena_result.evidence],
-                    "note": f"{current.note or 'Sources disagree'}; lena says {lena_result.value!r}",
-                })
-            elif current and current.status == "filled" and current.value != lena_result.value:
-                self.items[iid] = merge([current, lena_result], [self.by_id[iid]])[iid]
-            else:
-                self.items[iid] = lena_result.model_copy(update={
-                    "evidence": list(current.evidence if current else []) + lena_result.evidence,
-                })
         available = {photo.name for photo in self.photos}
         for iid, override in self.overrides.items():
             item = self.by_id.get(iid)
             current = self.items.get(iid)
-            if not item or (current and current.status == "conflict"):
+            if not item or item.title in visit_workflow.AUTOMATIC_CHECK_ITEMS or (current and current.status == "conflict"):
                 continue
             if item.type != "Image" or not isinstance(override.value, dict):
-                self.items[iid] = override
                 continue
             previous = {part: [file for file in files if file in available] for part, files in override.value.items()}
             previous = {part: files for part, files in previous.items() if files}
@@ -207,6 +202,17 @@ class Project:
             else:
                 self.items[iid] = override.model_copy(update={
                     "value": combined, "evidence": [ev for ev in override.evidence if ev.file in available],
+                })
+
+    def apply_reported_conflicts(self) -> None:
+        for iid in self.flagged_items:
+            if iid not in self.by_id:
+                continue
+            current = self.items.get(iid) or ItemResult(item_id=iid)
+            if current.status != "conflict":
+                self.items[iid] = current.model_copy(update={
+                    "status": "conflict", "value": None, "confidence": 0.0, "review_state": None,
+                    "candidates": source_answers(current), "note": "Flagged for correction during the visit.",
                 })
 
     def apply_photo_attachments(self) -> None:
@@ -237,12 +243,14 @@ class Project:
         live_flags = {flag_key(f): self.flag_json(f) for f in self.flags if not self._is_flag_superseded(f)}
         active = []
         roof = self._roof_insights()
-        roof_pending = any(roof[key]["review_state"] in ("ai_estimate", "needs_human")
+        roof_pending = any(roof[key]["review_state"] in ("ai_estimate", "needs_human", "conflict")
                            for key in ("mossiness", "roof_condition"))
         values = {iid: item.value for iid, item in self.items.items() if item.status == "filled"}
         for batch in self.review_batches:
             ids = [iid for iid in batch["affected_item_ids"] if iid in self.items and iid in self.by_id
                    and self.items[iid].status != "missing" and self.items[iid].review_state not in HUMAN
+                   and self.by_id[iid].type != "Image"
+                   and self.by_id[iid].title not in visit_workflow.AUTOMATIC_CHECK_ITEMS
                    and is_visible(self.by_id[iid], values, self.by_id)]
             flags = [live_flags[f["key"]] for f in batch["new_flags"] if f["key"] in live_flags and f["level"] == "high"]
             retakes = [r for r in batch["rejected_photos"] if r["flag_key"] in live_flags]
@@ -276,17 +284,23 @@ class Project:
                 else:
                     value, confidence = o.roof_condition, o.condition_confidence
                 if value is not None:
-                    candidates.append((hazard and confidence >= CONFIDENCE_GATE, confidence, value, o.description or o.file))
-            _, ai_conf, ai_val, reason = max(candidates, key=lambda c: c[:2], default=(False, 0.0, None, ""))
+                    candidates.append((hazard and confidence >= CONFIDENCE_GATE, confidence, value, o))
+            _, ai_conf, ai_val, observation = max(candidates, key=lambda c: c[:2], default=(False, 0.0, None, None))
+            reason = (observation.description or observation.file) if observation else ""
+            evidence = [Evidence(type="photo", file=observation.file, source_agent="roof").model_dump()] if observation else []
             ov = self.roof_overrides.get(field)
             if ov:
                 if ov.get("dismissed"):
                     return {"value": None, "review_state": None, "confidence": 0.0, "reason": ""}
+                if ov.get("flagged"):
+                    return {"value": None, "review_state": "conflict", "confidence": 0.0,
+                            "reason": "Flagged for correction during the visit.", "evidence": evidence}
                 return {
                     "value": ov["value"],
                     "review_state": ov["review_state"],
                     "confidence": 1.0,
                     "reason": ov.get("reason") or reason,
+                    "evidence": evidence,
                 }
             if ai_val:
                 confident = ai_conf >= CONFIDENCE_GATE
@@ -295,6 +309,7 @@ class Project:
                     "review_state": "ai_estimate" if confident else "needs_human",
                     "confidence": round(float(ai_conf), 2),
                     "reason": reason if confident else f"Possible assessment: {ai_val}. {reason}",
+                    "evidence": evidence,
                 }
             return {"value": None, "review_state": None, "confidence": 0.0, "reason": ""}
 
@@ -457,17 +472,21 @@ class Project:
 
     def item_json(self, iid: str, r: ItemResult) -> dict:
         it = self.by_id.get(iid)
+        evidence = list(r.evidence)
+        if linked := self.evidence_attachments.get(iid):
+            attached = {e.file for e in evidence}
+            evidence.extend(Evidence(type="photo", file=photo.name, source_agent="user")
+                            for photo in self.photos if photo.name in linked and photo.name not in attached)
         return {
             "id": iid,
             "title": it.title if it else iid,
             "type": it.type if it else "",
             "block": it.block if it else "",
             "segment": it.segment if it else "",
-            "required": bool(it and it.required),
+            "required": bool(it and it.type != "Image" and it.required),
             "section": visit_workflow.section_for(it) if it else None,
             "added_by_lena": iid in self.lena_items and r.review_state not in HUMAN and r.status != "missing",
-            "required_parts": [p["id"] for p in (it.parts if it and it.type == "Image" else [])
-                               if p.get("required") and p["id"] not in self.excluded_parts],
+            "required_parts": [],
             "version": item_version(r),
             "options": it.options if it else [],
             "parts": {p["id"]: (p.get("title") or p.get("text")) for p in (it.parts if it else [])},
@@ -477,7 +496,8 @@ class Project:
             "confidence": r.confidence,
             "note": r.note,
             "source_agent": r.source_agent,
-            "evidence": [e.model_dump() for e in r.evidence],
+            "evidence": [e.model_dump() for e in evidence],
+            "candidates": [answer.model_dump() for answer in r.candidates],
             "acknowledged_evidence_refs": r.acknowledged_evidence_refs,
         }
 
@@ -500,11 +520,9 @@ class Project:
         return d
 
     def readiness(self) -> dict:
-        checklist = [
-            FlatItem(**{**vars(i), "parts": [part for part in i.parts if part["id"] not in self.excluded_parts]})
-            if i.type == "Image" else i for i in self.checklist
-        ]
-        flags = [f for f in self.flags if self.flag_section(f) in visit_workflow.sections_for(self.visit_type)]
+        checklist = [i for i in self.checklist if i.type != "Image" and i.title not in visit_workflow.AUTOMATIC_CHECK_ITEMS]
+        flags = [f for f in self.flags if f.code != "retake_photo"
+                 and self.flag_section(f) in visit_workflow.sections_for(self.visit_type)]
         readiness = finish_readiness(
             self.items, checklist, flags,
             acknowledged_flags={flag_key(f) for f in flags if self._is_flag_superseded(f)},
@@ -516,6 +534,8 @@ class Project:
                 "blockers": [{"item_id": "address", "reason": "Property address is missing"}],
             })
         for item in self.visible_items():
+            if item.type == "Image" or item.title in visit_workflow.AUTOMATIC_CHECK_ITEMS:
+                continue
             result = self.items.get(item.id)
             if result and result.status == "filled" and result.review_state not in HUMAN:
                 title = visit_workflow.SECTIONS[visit_workflow.section_for(item)]
@@ -529,7 +549,7 @@ class Project:
         if self.visit_type != "heat_pump":
             insights = self._roof_insights()
             pending = [field for field in ("mossiness", "roof_condition")
-                       if insights[field]["review_state"] in ("ai_estimate", "needs_human")]
+                       if insights[field]["review_state"] in ("ai_estimate", "needs_human", "conflict")]
             if pending:
                 readiness["blocking_sections"].append({
                     "segment": "Roof & Existing Solar", "item_ids": pending,
@@ -564,7 +584,7 @@ class Project:
         open_keys = {i["id"] for i in items if i["review_state"] not in HUMAN}
         open_keys.update(flag_key(f) for f in self.flags if not self._is_flag_superseded(f))
         open_keys.update(field for field in ("mossiness", "roof_condition")
-                         if roof[field]["review_state"] in ("needs_human", "ai_estimate"))
+                         if roof[field]["review_state"] in ("needs_human", "ai_estimate", "conflict"))
         if not self.address:
             open_keys.add("address")
         return {
@@ -608,13 +628,13 @@ def _write_json(path: Path, payload: dict) -> None:
 def _save_project(p: Project) -> None:
     fields = ("name", "mode", "address", "phone", "visit_type", "transcript", "transcript_label", "voice_notes",
               "roof_overrides", "site_dossier", "batches", "finished", "revision", "review_batches",
-              "photo_attachments", "submitted_at")
+              "photo_attachments", "evidence_attachments", "submitted_at")
     payload = {key: getattr(p, key) for key in fields}
     for key in ("items", "overrides", "lena_items"):
         payload[key] = {iid: item.model_dump(mode="json") for iid, item in getattr(p, key).items()}
     for key in ("flags", "labels", "roof_obs"):
         payload[key] = [item.model_dump(mode="json") for item in getattr(p, key)]
-    for key in ("acknowledged", "replaced_photos", "follow_ups", "excluded_parts"):
+    for key in ("acknowledged", "replaced_photos", "follow_ups", "excluded_parts", "flagged_items"):
         payload[key] = sorted(getattr(p, key))
     payload["photos"] = [str(file) for file in p.photos]
     payload["pulled_calls"] = list(p.pulled_calls)
@@ -634,11 +654,17 @@ def _restore_projects() -> None:
                 setattr(project, key, {iid: ItemResult.model_validate(v) for iid, v in stored.pop(key, {}).items()})
             for key, model in (("flags", Flag), ("labels", PhotoLabel), ("roof_obs", RoofObservation)):
                 setattr(project, key, [model.model_validate(v) for v in stored.pop(key, [])])
-            for key in ("acknowledged", "replaced_photos", "follow_ups", "excluded_parts"):
+            for key in ("acknowledged", "replaced_photos", "follow_ups", "excluded_parts", "flagged_items"):
                 setattr(project, key, set(stored.pop(key, [])))
             project.photos = [Path(file) for file in stored.pop("photos", [])]
             project.pulled_calls = dict.fromkeys(stored.pop("pulled_calls", []))
             project.__dict__.update(stored)
+            project.flags = [f for f in project.flags if not is_answer_disagreement(f)]
+            for item in project.checklist:
+                result = project.items.get(item.id)
+                if (item.title == "More information about the building" and result
+                        and result.source_agent in ("roof", "site_geo") and result.review_state not in HUMAN):
+                    project.items[item.id] = ItemResult(item_id=item.id)
             PROJECTS[project.id] = project
         except (OSError, ValueError, KeyError) as exc:
             logging.getLogger(__name__).warning("Could not restore visit %s: %s", path.parent.name, exc)
@@ -806,6 +832,7 @@ def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = 
                 names[:] = [*candidates, *names][:photo_part.get("maxAttachments", 10)]
                 p.overrides.pop(item.id, None)
     p.apply_photo_attachments()
+    p.apply_reported_conflicts()
 
     p.batches += 1
     p.finished = False
@@ -816,7 +843,7 @@ def _run_with_delta(p: Project, *, source: str, new_photos: list[Path] | None = 
     affected = [
         k for k, v in p.items.items()
         if item_version(v) != before_items.get(k) and k in p.by_id
-        and p.by_id[k].title != "Photo quality check"
+        and p.by_id[k].type != "Image" and p.by_id[k].title not in visit_workflow.AUTOMATIC_CHECK_ITEMS
         and (v.status in ("conflict", "needs_human") or (v.status == "filled" and v.value is not None))
     ]
     new_flags = [f for f in p.flags if flag_key(f) not in before_flags]
@@ -887,8 +914,10 @@ def list_projects():
         values = {iid: r.value for iid, r in p.items.items() if r.status == "filled"}
         visible = {}
         for it in p.checklist:
-            if is_visible(it, values, p.by_id):
-                visible.setdefault(it.title, p.items.get(it.id))
+            if it.type != "Image" and it.title not in visit_workflow.AUTOMATIC_CHECK_ITEMS and is_visible(it, values, p.by_id):
+                result = p.items.get(it.id)
+                if it.title not in visible or (result and result.status == "conflict"):
+                    visible[it.title] = result
         filled = sum(r is not None and r.status == "filled" for r in visible.values())
         verified = sum(r is not None and r.status == "filled" and r.review_state in HUMAN for r in visible.values())
         conflicts = sum(r is not None and r.status == "conflict" for r in visible.values())
@@ -1009,6 +1038,7 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
 <style>
   *{{box-sizing:border-box;margin:0;padding:0}}
   body{{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;background:#f7f7f8;color:#1c1d21;overflow-wrap:anywhere}}
+  body.compact{{display:flex;flex-direction:column;height:100dvh}}
   .bar{{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:#fff;border-bottom:1px solid #e1e1e5}}
   .bar[hidden]{{display:none}}
   .modes{{display:flex;gap:5px;flex-wrap:wrap;align-items:center;width:100%}}
@@ -1016,6 +1046,7 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
   .modes button:focus-visible{{outline:2px solid #374ce7;outline-offset:2px}}
   .modes button.on,#v3dPv.on{{background:#eaf0fe;border-color:#ccd9f1;color:#374ce7}}
   #v3d{{position:relative;height:clamp(7rem,calc(100dvh - 7rem),20rem);width:100%;background:#f3f4f6}}
+  body.compact #v3d{{height:auto;flex:1;min-height:8rem}}
   #v3d.unavailable{{height:auto;min-height:4rem}}
   #v3d canvas{{display:block;width:100%;height:100%}}
   #v3dtip{{display:none;position:absolute;z-index:5;pointer-events:none;max-width:calc(100% - 1rem);background:rgba(28,29,33,.93);color:#fff;padding:6px 10px;border-radius:10px;font-size:11.5px;font-weight:700}}
@@ -1029,12 +1060,16 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
   .facerow.hot{{background:#eaf0fe}}
   .cap{{margin-top:6px;font-size:10.5px;color:#666675}}
   .msg{{padding:28px;text-align:center;font-weight:700;font-size:13px;color:#666675}}
+  .msg.loading::before{{content:"";display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:middle;border:2px solid #ccd9f1;border-top-color:#374ce7;border-radius:50%;animation:spin .85s linear infinite}}
+  @keyframes spin{{to{{transform:rotate(360deg)}}}}
+  @media(prefers-reduced-motion:reduce){{.msg.loading::before{{animation:none}}}}
   .legend:empty{{display:none}}
+  body.compact .legend{{display:none}}
   #v3d > .msg{{position:absolute;inset:0 0 auto;pointer-events:none}}
   #v3d.unavailable > .msg{{position:static}}
 </style>
 </head>
-<body>
+<body class="{'compact' if compact else ''}">
   <div class="bar" hidden><div class="modes">
     <button data-mode="photo" class="on">Realistic</button>
     <button data-mode="faces">Roof faces</button>
@@ -1046,7 +1081,7 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
     <button id="v3dTop">Top</button>
     <button id="v3dReset">Reset</button>
   </div></div>
-  <div id="v3d"><div id="v3dtip"></div><p class="msg" role="status">Loading 3D roof model…</p><span class="v3dnote" hidden>Drag to rotate · Pinch or scroll to zoom</span></div>
+  <div id="v3d"><div id="v3dtip"></div><p class="msg loading" role="status">Loading 3D roof model…</p><span class="v3dnote" hidden>Drag to rotate · Pinch or scroll to zoom</span></div>
   <div class="legend" id="v3dleg"></div>
   <div id="v3dfaces"></div>
   <script type="module">
@@ -1063,6 +1098,7 @@ def get_project_view3d(pid: str, mode: str = "faces", compact: int = 1):
       viewer.classList.add("unavailable");
       toolbar.hidden = true;
       viewer.replaceChildren(status);
+      status.classList.remove("loading");
       status.textContent = message;
     }}
     (async () => {{
@@ -1334,7 +1370,7 @@ def get_lena_session(pid: str):
     open_items: list[dict[str, Any]] = []
     seen_titles: set[str] = set()
     for it in p.visible_items():
-        if it.type == "Image" or it.title in seen_titles:
+        if it.type == "Image" or it.title in seen_titles or it.title in visit_workflow.AUTOMATIC_CHECK_ITEMS:
             continue
         cur = p.items.get(it.id)
         status = cur.status if cur else "missing"
@@ -1416,7 +1452,7 @@ def pull_lena_call(pid: str, req: LenaPullRequest):
                     val = ans
                 twins = [i.id for i in p.checklist if i.title == target.title and i.type == target.type]
                 for iid in twins or [a.item_id]:
-                    if iid not in p.overrides:
+                    if val is not None or iid not in p.overrides:
                         p.lena_items[iid] = ItemResult(
                             item_id=iid,
                             value=val,
@@ -1435,7 +1471,7 @@ def pull_lena_call(pid: str, req: LenaPullRequest):
         follow_up_items = [i for i in p.checklist if selected is None or i.id in selected]
         extra, _ = call_answers.from_call(turns, follow_up_items, include_voice=True)
         for result in extra:
-            if result.item_id not in p.overrides:
+            if result.value is not None or result.item_id not in p.overrides:
                 p.lena_items[result.item_id] = result.model_copy(update={
                     "review_state": "ai_estimate" if result.status == "filled" else None,
                     "source_agent": "lena",
@@ -1493,7 +1529,7 @@ def submit_mia_answer(pid: str, req: MiaAnswerRequest):
 # ---------------------------------------------------------------- roof 3D insight review & checklist review
 class RoofSubReview(BaseModel):
     field: Literal["mossiness", "roof_condition"]
-    action: Literal["confirm", "override", "dismiss"]
+    action: Literal["confirm", "override", "dismiss", "flag_conflict"]
     value: Optional[str] = None
     expected: dict | None = None
 
@@ -1505,10 +1541,17 @@ def review_roof_sub(pid: str, req: RoofSubReview):
     cur = p._roof_insights()[req.field]
     if req.expected is not None and req.expected != cur:
         raise HTTPException(409, "This roof assessment changed. Review the current value before saving again.")
+    if req.action == "flag_conflict":
+        if not (cur["value"] or cur.get("evidence")):
+            raise HTTPException(422, "Choose an assessment to flag")
+        p.roof_overrides[req.field] = {"flagged": True}
+        p.follow_ups.discard(req.field)
+        p.finished = False
+        return p.state()
     if req.action == "dismiss":
         p.roof_overrides[req.field] = {"value": None, "review_state": None, "dismissed": True}
         return p.state()
-    if req.action == "confirm" and cur["review_state"] == "needs_human":
+    if req.action == "confirm" and cur["review_state"] in ("needs_human", "conflict"):
         raise HTTPException(422, "Choose a roof assessment before confirming")
     val = req.value if req.action == "override" else cur["value"]
     if not val:
@@ -1520,7 +1563,7 @@ def review_roof_sub(pid: str, req: RoofSubReview):
 
 
 class Review(BaseModel):
-    action: Literal["confirm", "override", "dismiss", "skip", "acknowledge_flag", "append_note"]
+    action: Literal["confirm", "override", "dismiss", "skip", "acknowledge_flag", "append_note", "flag_conflict"]
     item_id: Optional[str] = None
     value: Any = None
     expected_version: Optional[str] = None
@@ -1548,12 +1591,20 @@ def _check_review_value(item: FlatItem, value: Any) -> None:
 
 
 def _apply_review(p: Project, req: Review) -> None:
-    if req.action in ("confirm", "override", "dismiss"):
+    if req.action in ("confirm", "override", "dismiss", "flag_conflict"):
         item = p.by_id.get(req.item_id)
         if item is None:
             raise HTTPException(400, "unknown item")
         cur = p.items.get(item.id) or ItemResult(item_id=item.id)
         _check_version(cur, req.expected_version)
+        if req.action == "flag_conflict":
+            if (item.type == "Image" or item.title in visit_workflow.AUTOMATIC_CHECK_ITEMS
+                    or not (source_answers(cur) or cur.evidence)):
+                raise HTTPException(422, "Choose an answer to flag")
+            p.flagged_items.add(item.id)
+            p.follow_ups.discard(item.id)
+            p.apply_reported_conflicts()
+            return
         if req.action == "dismiss" and (cur.review_state in HUMAN or cur.status in ("conflict", "needs_human")):
             raise HTTPException(422, "Resolve the open check or edit the verified value")
         if req.action == "confirm" and (cur.status != "filled" or cur.value in (None, "", [], {})):
@@ -1576,19 +1627,24 @@ def _apply_review(p: Project, req: Review) -> None:
             current = p.items.get(iid) or ItemResult(item_id=iid)
             if iid != item.id and current.review_state in HUMAN and cur.review_state not in HUMAN:
                 continue
-            refs = sorted({e.file or f"segment:{e.segment}" for e in current.evidence if e.file or e.segment is not None})
+            refs = sorted(evidence_refs(current) | set(p.evidence_attachments.get(iid, [])))
             if req.action == "dismiss":
                 p.photo_attachments.pop(iid, None)
                 updated = ItemResult(item_id=iid, source_agent="user", acknowledged_evidence_refs=refs)
             else:
                 state = "corrected_by_user" if req.action == "override" and value != current.value else "confirmed_by_user"
+                candidates = [answer for answer in source_answers(current) if answer.source_agent != "user"]
+                if isinstance(value, (str, list)) and value:
+                    candidates.append(SourceAnswer(value=value, source_agent="user"))
                 updated = current.model_copy(update={
                     "value": value, "status": "filled", "confidence": 1.0,
                     "review_state": state, "source_agent": "user",
                     "note": current.note if req.action == "confirm" else None, "acknowledged_evidence_refs": refs,
+                    "candidates": candidates,
                 })
             p.overrides[iid] = p.items[iid] = updated
             if updated.review_state in HUMAN:
+                p.flagged_items.discard(iid)
                 p.follow_ups.discard(iid)
 
     elif req.action == "acknowledge_flag":
@@ -1681,7 +1737,7 @@ def follow_up(pid: str, req: FollowUpRequest):
 
 class PhotoAssignment(BaseModel):
     item_id: str
-    part_id: str
+    part_id: str | None = None
     file: str | None = None
     not_applicable: bool = False
 
@@ -1691,6 +1747,13 @@ class PhotoAssignment(BaseModel):
 def assign_photo(pid: str, req: PhotoAssignment):
     p = _get(pid)
     item = p.by_id.get(req.item_id)
+    if item and item.type != "Image" and req.part_id is None and not req.not_applicable:
+        if not req.file or req.file not in {file.name for file in p.photos}:
+            raise HTTPException(422, "Choose a photo already in this visit")
+        attachments = p.evidence_attachments.setdefault(item.id, [])
+        if req.file not in attachments:
+            attachments.append(req.file)
+        return p.state()
     part = next((part for part in item.parts if part["id"] == req.part_id), None) if item else None
     if not item or item.type != "Image" or part is None:
         raise HTTPException(422, "Choose a photo field")
@@ -1730,7 +1793,8 @@ def finish(pid: str):
 
 def _export_project(p: Project) -> dict:
     state = p.state()
-    items = {i["id"]: i for i in state["checklist"]["items"]}
+    items = {i["id"]: i for i in state["checklist"]["items"] if i["type"] != "Image"}
+    labels = {label["file"]: label for label in state["photo_labels"]}
     filled = [i for i in items.values() if i["status"] == "filled"]
     human = [i for i in filled if i["review_state"] in HUMAN]
     n = max(1, len(filled))
@@ -1743,7 +1807,8 @@ def _export_project(p: Project) -> dict:
         "site_dossier": state["site_dossier"],
         "items": items,
         "flags": state["checklist"]["flags"],
-        "photos": state["photo_labels"],
+        "photos": [labels.get(file) or {"file": file, "category": "unknown", "description": "", "quality_issues": []}
+                   for file in state["photos"]],
         "open_items": state["finish_readiness"]["blocking_sections"],
         "follow_ups": state["follow_ups"],
         "excluded_photo_parts": state["excluded_parts"],

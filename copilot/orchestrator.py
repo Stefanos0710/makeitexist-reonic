@@ -38,7 +38,10 @@ def run(ctx: VisitContext) -> ChecklistOutput:
 
     overrides = [o.model_copy(update={"source_agent": "user", "review_state": o.review_state or "confirmed_by_user"})
                  for o in ctx.user_overrides.values()]   # anything in user_overrides is the human's answer
-    candidates = [i for o in outs for i in o.items] + overrides
+    candidates = [i for o in outs for i in o.items] + ctx.customer_answers + overrides
+    if ctx.evidence_first:
+        note_ids = {item.id for item in ctx.checklist_items if item.title == "More information about the building"}
+        candidates = [c for c in candidates if c.item_id not in note_ids or c.source_agent not in ("roof", "site_geo")]
     flags = [f for o in outs for f in o.flags]
     items = merge(candidates, ctx.checklist_items, flags)  # conflicts are flagged, never auto-resolved
     # spec section 2: AI answers < 0.70 are not pre-selected, the rest are yellow ai_estimate (shared with guided mode)

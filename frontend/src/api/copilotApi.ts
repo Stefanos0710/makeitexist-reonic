@@ -10,6 +10,13 @@ export interface Evidence {
   box?: number[] | null;
 }
 
+export interface SourceAnswer {
+  value: string | string[];
+  source_agent?: string | null;
+  tentative?: boolean;
+  evidence: Evidence[];
+}
+
 export type VisitType = "pv" | "heat_pump" | "both";
 export type SectionId = "address" | "customer" | "roof" | "electrical" | "heating" | "placement";
 export const visitTypeNames: Record<VisitType, string> = { pv: "Solar PV", heat_pump: "Heat Pump", both: "Solar PV + Heat Pump" };
@@ -34,6 +41,7 @@ export interface ApiItem {
   note?: string | null;
   source_agent?: string | null;
   evidence: Evidence[];
+  candidates?: SourceAnswer[];
   acknowledged_evidence_refs: string[];
 }
 
@@ -53,9 +61,10 @@ export interface ApiFlag {
 
 export interface RoofSubInsight {
   value: string | null;
-  review_state: "ai_estimate" | "confirmed_by_user" | "corrected_by_user" | "needs_human" | null;
+  review_state: "ai_estimate" | "confirmed_by_user" | "corrected_by_user" | "needs_human" | "conflict" | null;
   confidence: number;
   reason: string;
+  evidence?: Evidence[];
 }
 
 export interface RoofInsights {
@@ -366,7 +375,7 @@ export const copilotApi = {
     pid: string,
     body: {
       field: "mossiness" | "roof_condition";
-      action: "confirm" | "override" | "dismiss";
+      action: "confirm" | "override" | "dismiss" | "flag_conflict";
       value?: string;
       expected?: RoofSubInsight;
     }
@@ -398,10 +407,10 @@ export const copilotApi = {
     reqJson<ProjectState>(`/api/projects/${pid}/follow-up`, {
       method: "POST", headers: JSON_HDR, body: JSON.stringify({ key, deferred }),
     }),
-  assignPhoto: (pid: string, itemId: string, partId: string, file?: string, notApplicable = false) =>
+  linkPhotoEvidence: (pid: string, itemId: string, file: string) =>
     reqJson<ProjectState>(`/api/projects/${pid}/photo-assignment`, {
       method: "POST", headers: JSON_HDR,
-      body: JSON.stringify({ item_id: itemId, part_id: partId, file, not_applicable: notApplicable }),
+      body: JSON.stringify({ item_id: itemId, file }),
     }),
   finishProject: (pid: string) =>
     reqJson<ProjectState>(`/api/projects/${pid}/finish`, {

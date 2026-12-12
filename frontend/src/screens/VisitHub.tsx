@@ -28,6 +28,9 @@ export function VisitHub({ sections, onOpenSection }: { sections: VisitSection[]
                   <span className={`grid size-9 shrink-0 place-items-center rounded-[10px] ${color}`}><Icon size={18} /></span>
                   <span className="min-w-0">
                     <span className="block text-sm leading-tight font-semibold wrap-anywhere">{index + 1}. {section.title}</span>
+                    {section.conflicts > 0 && <span className="mt-0.5 block text-xs font-medium text-red-deep">
+                      {section.conflicts} {section.conflicts === 1 ? "conflict" : "conflicts"}
+                    </span>}
                     {section.lena > 0 ? <span className="mt-0.5 block text-xs text-link">Lena · {section.lena} to review</span>
                       : section.deferred > 0 ? <span className="mt-0.5 block text-xs text-amber">{section.deferred} for follow-up</span>
                       : <span className="mt-0.5 block text-xs leading-snug text-muted">{sectionSummaries[section.id]}</span>}
