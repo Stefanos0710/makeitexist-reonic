@@ -54,7 +54,7 @@ export const HouseViewCard: React.FC<{ visitKey: string }> = ({ visitKey }) => {
             <Button
               key={t.id}
               size="sm"
-              variant={mode === t.id ? "primary" : "secondary"}
+              variant={mode === t.id ? "primary" : "outline"}
               leftIcon={t.icon}
               onClick={() => setMode(t.id)}
             >
