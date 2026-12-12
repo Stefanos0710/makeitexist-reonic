@@ -16,10 +16,11 @@ Customer follow-up does not require the project to stay unsubmitted.
 
 ## Voice configuration
 
-- Typed replies and touch controls use the local API. The browser can read prompts with a local speech voice and
-  accept speech when recognition is available.
-- Live guidance uses the configured `ELEVENLABS_GUIDE_AGENT_ID`. The client tools `get_progress` and `open_camera`
-  operate on the current app step. Checklist edits are handled by the app from the salesperson's replies.
+- To enable live guidance, put the dedicated guide's `ELEVENLABS_GUIDE_AGENT_ID` in the environment of the running
+  Project Store API. Restart the API, then tap **Lena** and allow microphone access. Lena keeps one connection
+  across visit steps. The client tools `get_progress` and `open_camera` operate on the current app step.
+- A server started without the guide ID shows the offline guide. Device speech is optional, and the keyboard
+  button opens typed replies. The browser needs a supported local speech voice for read-aloud.
 - Live customer follow-up uses `ELEVENLABS_AGENT_ID` and `ELEVENLABS_API_KEY` for the conversation and retrieval.
   Live answer extraction also uses the configured OpenAI model.
 - `scripts/create_guide_agent.py` contains the provider prompt and tool setup. Updating a hosted agent is a separate

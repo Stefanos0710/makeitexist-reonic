@@ -1,5 +1,5 @@
-import { WifiHigh } from "@phosphor-icons/react";
 import { useLayoutEffect, useRef } from "react";
+import { PairPhone } from "./components/PairPhone";
 import { phoneContentParam } from "./visitWindow";
 import "./phone-preview.css";
 
@@ -23,6 +23,7 @@ export function PhonePreview() {
   const screenUrl = new URL(location.href);
   screenUrl.searchParams.set(phoneContentParam, "1");
   screenUrl.hash = "";
+  const canPair = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 
   return (
     <div ref={previewRef} className="phone-preview">
@@ -35,7 +36,7 @@ export function PhonePreview() {
             <span className="phone-island" />
             <span className="phone-indicators">
               <span className="phone-signal"><i /><i /><i /><i /></span>
-              <WifiHigh size={16} weight="bold" />
+              <span className="phone-wifi" />
               <span className="phone-battery" />
             </span>
           </div>
@@ -50,6 +51,7 @@ export function PhonePreview() {
           </div>
         </div>
       </div>
+      {canPair && <PairPhone />}
     </div>
   );
 }

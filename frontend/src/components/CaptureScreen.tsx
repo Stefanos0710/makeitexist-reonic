@@ -49,6 +49,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
   onShot,
 }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const nativeCameraRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const noteRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -119,6 +120,15 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
   if (!open) return null;
 
   const shown = photos.filter((p) => matchesGroup(p.category, group));
+  const useNativeCamera = !window.isSecureContext && matchMedia("(pointer: coarse)").matches;
+
+  const addFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = "";
+    if (!files.length) return;
+    onShot({ files, voice_note: note.trim() || undefined, replaces: retakeOf });
+    setNote("");
+  };
 
   const handleVoiceMic = () => {
     const w = window as unknown as {
@@ -192,6 +202,11 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
       return;
     }
 
+    if (useNativeCamera) {
+      nativeCameraRef.current?.click();
+      return;
+    }
+
     setHintPulse(true);
     setTimeout(() => setHintPulse(false), 1200);
   };
@@ -213,18 +228,11 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
           type="file"
           accept=".jpg,.jpeg,.png"
           hidden
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            e.target.value = "";
-            if (!files.length) return;
-            onShot({
-              files,
-              voice_note: note.trim() || undefined,
-              replaces: retakeOf,
-            });
-            setNote("");
-          }}
+          onChange={addFiles}
         />
+        {useNativeCamera && (
+          <input ref={nativeCameraRef} type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={addFiles} />
+        )}
 
         {/* Top Camera Status Bar */}
         <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-2 border-b border-line bg-paper px-4 py-2.5 sm:px-5">
@@ -303,7 +311,7 @@ export const CaptureScreen: React.FC<CaptureScreenProps> = ({
                 </div>
                 <p className="mt-2 text-sm font-semibold text-white">Camera preview</p>
                 <p className="mt-1 max-w-56 text-xs leading-snug font-semibold text-line-strong">
-                  {hintPulse
+                  {useNativeCamera ? "Press the shutter to open your phone camera." : hintPulse
                     ? "Choose a sample or tap Upload."
                     : "Upload a file or choose a sample below."}
                 </p>

@@ -1,6 +1,7 @@
 import { CaretRight, CheckCircle, Fire, Lightning, ListChecks, MapPin, Sun, Thermometer } from "@phosphor-icons/react";
 import type { SectionId } from "../api/copilotApi";
 import type { VisitSection } from "../visitWorkflow";
+import { sectionSummaries } from "../visitPresentation";
 
 const visuals = {
   address: { icon: MapPin, color: "bg-blue-soft text-link" },
@@ -13,7 +14,7 @@ const visuals = {
 
 export function VisitHub({ sections, onOpenSection }: { sections: VisitSection[]; onOpenSection: (id: SectionId) => void }) {
   return (
-    <main className="mx-auto max-w-[58rem] px-[var(--app-gutter)] py-2 sm:py-4">
+    <main className="mx-auto max-w-[58rem] px-[var(--app-gutter)] pt-3 pb-32 sm:pt-5">
       <section aria-labelledby="guided-sections">
         <h2 id="guided-sections" className="sr-only">Visit sections</h2>
         <ol className="overflow-hidden rounded-panel border border-line bg-paper">
@@ -23,12 +24,13 @@ export function VisitHub({ sections, onOpenSection }: { sections: VisitSection[]
             return (
               <li key={section.id} className="border-b border-line last:border-b-0">
                 <button type="button" onClick={() => onOpenSection(section.id)}
-                  className="reonic-interactive grid min-h-[3.25rem] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 px-2.5 py-1 text-left hover:bg-canvas focus-visible:-outline-offset-2 sm:min-h-14 sm:px-3">
-                  <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${color}`}><Icon size={18} /></span>
+                  className="reonic-interactive grid min-h-16 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-left hover:bg-canvas focus-visible:-outline-offset-2 sm:min-h-[4.25rem] sm:px-4">
+                  <span className={`grid size-9 shrink-0 place-items-center rounded-[10px] ${color}`}><Icon size={18} /></span>
                   <span className="min-w-0">
                     <span className="block text-sm leading-tight font-semibold wrap-anywhere">{index + 1}. {section.title}</span>
-                    {section.lena > 0 ? <span className="block text-xs text-link">Lena · {section.lena} to review</span>
-                      : section.deferred > 0 ? <span className="block text-xs text-amber">{section.deferred} for follow-up</span> : null}
+                    {section.lena > 0 ? <span className="mt-0.5 block text-xs text-link">Lena · {section.lena} to review</span>
+                      : section.deferred > 0 ? <span className="mt-0.5 block text-xs text-amber">{section.deferred} for follow-up</span>
+                      : <span className="mt-0.5 block text-xs leading-snug text-muted">{sectionSummaries[section.id]}</span>}
                   </span>
                   <span className="flex items-center gap-1.5 text-muted">
                     <span className="w-9 text-center">

@@ -18,9 +18,9 @@ React / Vite → Project Store API → VisitContext
                                           → Checklist Home / Toast Stack → Finish → JSON export
 ```
 
-- [frontend/src/App.tsx](frontend/src/App.tsx) opens Projects and can restore `#/visit/<id>`. [ChecklistHomeScreen.tsx](frontend/src/screens/ChecklistHomeScreen.tsx) renders the Building, Site & Maps, Roof, Electrical, and Voice & Heating sections. The [TypeScript API client](frontend/src/api/copilotApi.ts) mirrors the server response and translates evidence to review UI.
-- [copilot/api/app.py](copilot/api/app.py) owns project state. `PROJECTS` is in memory, so reopening works within the running API process. Uploaded photos and audio go to `out/projects/`. A process restart loses project state. Mutations use a per-project lock, project revisions guard against stale UI responses, and versioned item edits can return HTTP 409.
-- `runCaptureShot` closes capture as soon as processing starts. Address, voice, and upload results update the same project. The request runs the pipeline in the API process and returns the updated state. `_run_with_delta` supersedes older review entries that cover the same item, `Project.pending_reviews()` filters them against current items and flags, and the UI renders them through `syncedJobs`. These are the current integration points for the Toast Stack.
+- Projects opens visits for Solar PV, Heat Pump, or both. The Hub renders the applicable sections in API order. A direct link such as `#/visit/<id>/address` restores the visit and section. The API client checks the project shape before rendering and shows an error if an older API returns an incompatible response. [App](frontend/src/App.tsx) · [Checklist](frontend/src/screens/ChecklistHomeScreen.tsx) · [API client](frontend/src/api/copilotApi.ts)
+- The API keeps an in-memory project index and saves visits as `out/projects/<id>/visit.json` by default. It reloads saved visits at startup. `REONIC_PROJECT_STORE` selects the directory for visit snapshots and uploaded evidence. Mutations use a per-project lock, project revisions guard against stale UI responses, and versioned item edits can return HTTP 409. [Project API](copilot/api/app.py)
+- `capturePhoto` closes capture when processing starts. Address, voice, and upload results update the same project. The API returns the updated state, and review batches surface new findings in the applicable section. [Checklist](frontend/src/screens/ChecklistHomeScreen.tsx) · [Project API](copilot/api/app.py)
 - Follow the Golden UX Rule in [AGENTS.md](AGENTS.md). Review work stays compactable and tracks live checklist state. Use the shared `ChecklistRow`, `CalloutBanner`, `ToastDock`, and `ReviewSheet`, with directly editable fields, side-by-side conflict candidates, Reonic tokens, and Phosphor bold icons. Generic completion messages belong outside the review queue.
 
 ## Checklist and review contract
@@ -43,6 +43,7 @@ React / Vite → Project Store API → VisitContext
 
 ### Maps providers and 3D
 
+- In the Address section, **Pin & analyze** runs geocoding. The UI offers a suggested address when Maps returns a partial building match or an offline fixture closely matches the typed address. A failed lookup preserves the saved address. **Save without map lookup** records the typed address without adding Maps evidence. Offline mode looks up demo addresses from fixtures. [Address form](frontend/src/screens/ChecklistHomeScreen.tsx) · [Project API](copilot/api/app.py) · [Dossier lookup](maps_agent/dossier.py)
 - `build_dossier` geocodes first, requests Google Solar Building Insights, then fans out to Bavarian LoD2 building footprints, grid operator lookup, monument WMS, regional priors, and aerial vision. Solar Data Layers or Bavarian DOP20 can supply aerial imagery. Optional outputs include a terrain and roof surface model, LoD2 solids, parcel context, and a 3D roof scene. Street View facade analysis checks visible features across usable views and can corroborate or question aerial results. Set `MAPS_STREETVIEW=0` to disable it. [Dossier](maps_agent/dossier.py) · [Facade](maps_agent/facade.py) · [3D viewer](web/viewer3d.js)
 - The Maps contract uses `ItemAnswer` with `stage="pre_visit"`, provider evidence references, and a **0.80** floor for a filled dossier item. [checklist_map.json](checklist_map.json) supplies full item and option IDs. The unified adapter converts those results to `ItemResult` for the shared checklist review gate. Standalone Maps reads `MAPS_MOCK` directly. In the unified app, project offline mode forces fixtures, and a configured Google key enables the live adapter path for live projects. [Maps contract](maps_agent/contract.py) · [Schema](schema/visit-result.schema.json) · [Adapter](copilot/agents/site_geo/agent.py)
 - Provider coverage varies and Google Solar's nearest roof can be the wrong building. Preserve source attribution, ambiguity, and missing-data notes. The dossier includes provider licences. The on-disk Google Solar caches use a 30-day TTL. Import local Bavarian geometry with `python -m maps_agent.import_lod2 <lat,lng>` into the default directories `data/buildings/` and `data/lod2_3d/`. [Validation and known limitations](eval/MAPS_VALIDATION.md) · [Importer](maps_agent/import_lod2.py)
@@ -75,7 +76,7 @@ From the repo root in an activated Python environment:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m uvicorn copilot.api.app:app --port 8010
+python -X utf8 -m uvicorn copilot.api.app:app --host 127.0.0.1 --port 8010
 ```
 
 In another terminal:
@@ -85,9 +86,26 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open `http://127.0.0.1:5174/`. [Vite](frontend/vite.config.ts) proxies the API and Maps viewer routes to port 8010 by default. Set `API_TARGET` to point Vite at another API URL. Choose **Offline** for fixtures and hand labels or **Live** with provider credentials.
+Open `http://127.0.0.1:5174/`. Vite proxies the API and Maps viewer routes to port 8010 by default. If 8010 is occupied by an older API, start the API from this checkout on a free port and set `API_TARGET` before starting Vite. The Projects screen uses the mode reported by `/api/system-status`. With no OpenAI key the default is offline. [Vite configuration](frontend/vite.config.ts)
 
 Configure optional keys and models via [.env.example](.env.example). Import `openai` and `observe` from [copilot.tracing](copilot/tracing.py) for Langfuse wiring. Keep `.env`, Reonic source photos, raw transcripts, and private output caches local. Use `python scripts/setup_data.py <folder-or-zip>` when a demo or live evaluation needs the original Reonic assets. The committed generated photos and golden labels support offline development. [Data guide](data/README.md)
+
+### Phone preview and pairing
+
+Desktop browsers show an interactive iPhone 14 Pro frame on a white dotted background. The device scales uniformly from a 428 × 868 layout, so resizing the window preserves the proportions and the app inside it. The iframe shares visit navigation with the desktop URL. Touch-first browsers open the full-screen app. [Phone preview](frontend/src/PhonePreview.tsx) · [Frame styles and template license](frontend/src/phone-preview.css) · [Visit routing](frontend/src/visitWindow.ts)
+
+1. Open the app on the computer running Vite. Click the **Pair phone** QR icon beside the preview. The icon grows on hover or keyboard focus.
+2. Choose a connection.
+   - **Wi-Fi or Ethernet:** Connect the phone and computer to the same local network. Select the computer’s corresponding adapter under **Connection**.
+   - **iPhone over USB:** Connect a USB data cable, enable **Personal Hotspot**, and tap **Trust** if prompted. If Windows needs the driver, install Apple Devices or iTunes. Choose **USB tethering** or the new Ethernet adapter under **Connection**.
+   - **Android over USB:** Connect a USB data cable, enable **USB tethering** in the phone’s hotspot and tethering settings, and select the new USB or Ethernet adapter under **Connection**.
+3. Scan the QR code with your phone and tap **Connect**. If a visit or section was open when the code was generated, the phone opens there. Both devices use the same project store. Use **Disconnect phone** on the computer to end the session.
+
+Pairing runs in Vite dev and preview. The Vite server accepts requests on local IPv4 interfaces and checks the pairing session before serving the app or proxying the API to the phone. FastAPI can stay bound to `127.0.0.1`. The QR code is single-use, expires after ten minutes, and changes when you switch adapters. Pairing allows one active phone session for up to eight hours. A Vite restart clears the session. Use a trusted local network for the HTTP preview. [Pairing middleware](frontend/phonePairing.ts) · [Pairing sheet](frontend/src/components/PairPhone.tsx)
+
+- If the phone cannot open the link, check the selected adapter, the Vite port in the terminal, Windows Firewall on the private network, and whether the network allows devices to reach each other. A tethered phone must appear as a network adapter on the computer.
+- The paired HTTP app uses the phone’s native camera picker. Live in-browser camera and microphone access require a secure browser context. [Capture screen](frontend/src/components/CaptureScreen.tsx)
+- The pairing flow and adapter switching were verified in an emulated mobile browser. Physical USB testing on iPhone and Android remains pending.
 
 ### Test cases and evaluations
 
