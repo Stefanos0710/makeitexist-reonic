@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maps agent: pre-visit dossier</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+  :root { --bg:#f4f6f9; --card:#fff; --ink:#18202a; --mute:#5d6874; --line:#e1e5ea; --accent:#1f5eff;
+          --filled:#16844a; --needs:#c77700; --missing:#8a93a0; --conflict:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1100px; margin:0 auto; padding:28px 20px 72px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--mute); margin:0 0 10px; font-weight:600; }
+  .sub { color:var(--mute); margin:0 0 18px; }
+  form { display:flex; gap:8px; }
+  input { flex:1; padding:11px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  button { padding:11px 18px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .demo { margin:8px 0 0; font-size:13px; color:var(--mute); }
+  .demo a { color:var(--accent); cursor:pointer; margin-right:12px; }
+  #out { margin-top:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; margin-bottom:14px; }
+  @media (max-width:860px) { .grid { grid-template-columns:1fr; } }
+  .stack { display:flex; flex-direction:column; gap:14px; }
+  .banner { background:#fff4d6; border:1px solid #f0d58a; padding:8px 12px; border-radius:8px; margin-bottom:12px; font-size:13px; }
+  .addr { font-size:18px; font-weight:600; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { font-size:12px; padding:3px 9px; border-radius:99px; background:#eef1f5; color:var(--mute); }
+  .chip.ok { background:#e2f4ea; color:var(--filled); } .chip.warn { background:#fdf0d9; color:var(--needs); }
+  .bar { display:flex; height:12px; border-radius:99px; overflow:hidden; margin:14px 0 6px; background:#eef1f5; }
+  .bar span { display:block; height:100%; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:12.5px; color:var(--mute); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:baseline; }
+  .map { position:relative; border-radius:8px; overflow:hidden; background:#dfe5ec; line-height:0; }
+  .map img, .map svg { width:100%; height:auto; display:block; }
+  .map svg { position:absolute; inset:0; }
+  .cap { font-size:12px; color:var(--mute); margin-top:8px; line-height:1.4; }
+  .facts { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:12px; }
+  .fact { background:#f4f6f9; border-radius:8px; padding:8px 10px; }
+  .fact b { display:block; font-size:17px; } .fact span { font-size:12px; color:var(--mute); }
+  .seg { display:grid; grid-template-columns:78px 1fr 70px; gap:8px; align-items:center; font-size:13px; margin:5px 0; }
+  .segbar { height:9px; border-radius:99px; background:#eef1f5; } .segbar i { display:block; height:100%; border-radius:99px; }
+  .scale { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-top:8px; }
+  .scale div { text-align:center; font-size:12px; padding:7px 0; border-radius:6px; background:#eef1f5; color:var(--mute); position:relative; }
+  .scale div.on { background:var(--accent); color:#fff; font-weight:600; }
+  .grp { margin:22px 0 8px; }
+  .item { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--missing); border-radius:10px; padding:12px 16px; margin-bottom:8px; }
+  .item.filled { border-left-color:var(--filled); } .item.needs_human { border-left-color:var(--needs); }
+  .item.conflict { border-left-color:var(--conflict); } .item.missing { border-left-color:var(--missing); }
+  .row { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+  .title { font-weight:600; }
+  .st { font-size:12px; font-weight:600; white-space:nowrap; display:flex; align-items:center; gap:8px; }
+  .meter { width:64px; height:6px; border-radius:99px; background:#eef1f5; overflow:hidden; } .meter i { display:block; height:100%; }
+  .val { margin:8px 0 2px; display:inline-block; background:#eef3ff; color:#1b3fa0; border-radius:6px; padding:4px 10px; font-weight:600; white-space:pre-line; }
+  .val.txt { background:#f4f6f9; color:var(--ink); font-weight:400; display:block; }
+  .note { color:var(--mute); font-size:13.5px; margin-top:4px; }
+  .meta { color:#8a93a0; font-size:12px; margin-top:6px; }
+  details { margin-top:16px; font-size:13px; color:var(--mute); }
+  pre { overflow:auto; background:#0f1419; color:#d6deeb; padding:12px; border-radius:8px; font-size:12px; max-height:360px; }
+  .err { color:var(--conflict); }
+  #v3d { position:relative; height:480px; border-radius:8px; overflow:hidden; background:linear-gradient(#cfe0f1,#eef3f8); }
+  #v3d canvas { display:block; width:100%; height:100%; }
+  .modes { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .modes button { background:#eef1f5; color:var(--ink); padding:7px 13px; font-size:13px; }
+  .modes button.on { background:var(--accent); color:#fff; }
+  .sunbar { display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:13px; color:var(--mute); }
+  .sunbar input[type=range] { padding:0; width:200px; vertical-align:middle; } .sunbar select { padding:5px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  #v3dtip { display:none; position:absolute; z-index:5; pointer-events:none; background:rgba(20,28,38,.92); color:#fff; padding:7px 10px; border-radius:8px; font-size:12.5px; line-height:1.4; white-space:nowrap; }
+  .ftab { width:100%; border-collapse:collapse; margin-top:12px; font-size:13px; } .ftab th { text-align:left; font-weight:600; color:var(--mute); font-size:12px; padding:4px 8px; border-bottom:1px solid var(--line); }
+  .ftab td { padding:5px 8px; border-bottom:1px solid #f0f2f5; } .facerow { cursor:default; } .facerow.hot, .facerow:hover { background:#fff6d6; }
+  .v3dnote { position:absolute; left:10px; bottom:8px; font-size:11.5px; color:rgba(0,0,0,.55); background:rgba(255,255,255,.7); padding:2px 8px; border-radius:99px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Maps agent: pre-visit dossier</h1>
+  <p class="sub">Enter an address and pre-fill 16 checklist items. Suggestions only, not a replacement for the site visit.</p>
+  <form id="f">
+    <input id="addr" placeholder="Street number, postcode city" autocomplete="off" required minlength="3">
+    <button id="go">Create dossier</button>
+  </form>
+  <p class="demo">Examples:
+    <a data-a="Cuvilliésstraße 24, 81679 München">Cuvilliésstraße 24</a>
+    <a data-a="Possartstraße 23, 81679 München">Possartstraße 23</a>
+    <a data-a="Wallnerstraße 5, 80939 München">Wallnerstraße 5</a></p>
+  <div id="out"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LABEL = {filled:"filled", needs_human:"needs review", missing:"missing", conflict:"conflict", not_applicable:"n/a"};
+const COL = {filled:"#16844a", needs_human:"#c77700", missing:"#8a93a0", conflict:"#c0392b", not_applicable:"#8a93a0"};
+const GROUPS = [
+  ["Building and surroundings", ["95a7efc3", "c492d8da", "a2aa5384", "bd6aa2b7", "b3d365c5", "aaa8f15f", "f2e029d6", "e38f2040"]],
+  ["Roof and photovoltaics", ["faf31360", "1aa2942f", "6c27d96c", "0c08e347"]],
+  ["Heating, electricity and roof details", ["b4da743f", "9e18fc3f", "d9a11fbf", "1de0a7b5"]],
+];
+const DIRS = ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"];
+const dir = az => DIRS[Math.floor(((az % 360) + 22.5) / 45) % 8];
+
+// orientation -> colour: south green, east/west amber, north blue-grey
+const STOPS = [[22,132,74], [232,160,20], [86,112,150]];
+function azRGB(az) {
+  const t = Math.abs(((az - 180 + 540) % 360) - 180) / 180; // 0 = south, 1 = north
+  const [a, b, u] = t < 0.5 ? [STOPS[0], STOPS[1], t / 0.5] : [STOPS[1], STOPS[2], (t - 0.5) / 0.5];
+  return a.map((v, i) => Math.round(v + (b[i] - v) * u));
+}
+const azColor = az => `rgb(${azRGB(az).join(",")})`;
+
+function valueText(v) {
+  if (!v) return "";
+  if (v.kind === "radio" || v.kind === "freetext") return v.text;
+  if (v.kind === "checkbox") return v.checkedPartIds.join(", ");
+  return JSON.stringify(v);
+}
+
+// ---------- site plan: aerial image + overlay ----------
+function mapCard(d) {
+  const g = d.geo, v = g.view; // v = [south, west, north, east]
+  const kx = Math.cos(g.lat * Math.PI / 180) * 111320, ky = 110540;
+  const mw = (v[3] - v[1]) * kx, mh = (v[2] - v[0]) * ky;
+  const W = 900, H = Math.round(W * mh / mw);
+  const X = lng => ((lng - v[1]) / (v[3] - v[1]) * W).toFixed(1), Y = lat => ((v[2] - lat) / (v[2] - v[0]) * H).toFixed(1);
+  const path = rings => rings.map(r => "M" + r.map(p => X(p[0]) + "," + Y(p[1])).join("L") + "Z").join(" ");
+  const bv = (d.raw.buildings || {}).viz, sp = (d.raw.solar || {}).solarPotential || {};
+  let svg = "";
+  if (bv) {
+    svg += bv.neighbours.map(r => `<path d="${path(r)}" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.85)" stroke-width="1.5"/>`).join("");
+    svg += `<path d="${path(bv.target)}" fill="rgba(31,94,255,.14)" stroke="#2f6bff" stroke-width="3.5" stroke-linejoin="round"/>`;
+  }
+  for (const s of sp.roofSegmentStats || []) {
+    const b = s.boundingBox; if (!b) continue;
+    const x = X(b.sw.longitude), y = Y(b.ne.latitude), w = X(b.ne.longitude) - x, h = Y(b.sw.latitude) - y;
+    svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${azColor(s.azimuthDegrees)}" fill-opacity=".38" stroke="${azColor(s.azimuthDegrees)}" stroke-width="1.5"/>`;
+    if (w > 46 && h > 24) svg += `<text x="${+x + w / 2}" y="${+y + h / 2 + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="3" paint-order="stroke">${Math.round(s.pitchDegrees)}°</text>`;
+  }
+  if (bv && bv.nearest) {
+    const [a, b] = bv.nearest, m = d.raw.buildings.nearest_neighbour_m;
+    if (m > 0.3) svg += `<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="#ff8a00" stroke-width="3" stroke-dasharray="7 5"/>` +
+      `<text x="${(+X(a[0]) + +X(b[0])) / 2}" y="${(+Y(a[1]) + +Y(b[1])) / 2 - 8}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" stroke="rgba(0,0,0,.7)" stroke-width="4" paint-order="stroke">${m} m</text>`;
+  }
+  svg += `<circle cx="${X(g.lng)}" cy="${Y(g.lat)}" r="7" fill="#ff3b30" stroke="#fff" stroke-width="2.5"/>`;
+  const sx = 40, sl = 10 / mw * W; // 10 m scale bar
+  svg += `<g><rect x="${sx - 8}" y="${H - 38}" width="${sl + 16}" height="26" rx="5" fill="rgba(0,0,0,.55)"/><line x1="${sx}" y1="${H - 20}" x2="${sx + sl}" y2="${H - 20}" stroke="#fff" stroke-width="3"/>` +
+         `<text x="${sx + sl / 2}" y="${H - 25}" text-anchor="middle" fill="#fff" font-size="12">10 m</text></g>` +
+         `<g transform="translate(${W - 34},34)"><circle r="20" fill="rgba(0,0,0,.55)"/><path d="M0,-13 L6,6 L0,2 L-6,6Z" fill="#fff"/><text y="17" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">N</text></g>`;
+  const url = "https://geoservices.bayern.de/od/wms/dop/v1/dop20?" + new URLSearchParams({SERVICE:"WMS", VERSION:"1.3.0", REQUEST:"GetMap", LAYERS:"by_dop20c",
+    STYLES:"", CRS:"EPSG:4326", BBOX:v.join(","), WIDTH:W, HEIGHT:H, FORMAT:"image/jpeg"});
+  const m = d.raw.buildings || {}, b = m.building || {};
+  const how = !m.match ? "Building outline not available." :
+    m.match === "solar_box" ? `Outline from LoD2, ${b.parts > 1 ? b.parts + " parts merged, " : ""}matching the Solar roof.` :
+    m.match === "contains" ? "Outline from LoD2 at the geocoded point." : "Nearest outline, possibly the wrong building.";
+  return `<div class="card"><h2>Site plan</h2><div class="map"><img src="${url}" alt="Aerial image" onerror="this.style.display='none';this.parentNode.style.minHeight='260px'">` +
+    `<svg viewBox="0 0 ${W} ${H}">${svg}</svg></div>` +
+    `<div class="legend" style="margin-top:10px"><span><i class="dot" style="background:#2f6bff"></i>Building</span><span><i class="dot" style="background:#fff;border:1px solid #aaa"></i>Neighbours</span>` +
+    `<span><i class="dot" style="background:#16844a"></i>Roof facing south</span><span><i class="dot" style="background:#e8a014"></i>East/West</span><span><i class="dot" style="background:#567096"></i>North</span>` +
+    `<span><i class="dot" style="background:#ff3b30"></i>Address point</span></div>` +
+    `<div class="cap">${how} Number on a roof face = pitch. Aerial image © LDBV (DOP20), outlines LoD2-BY, roof Google Solar API.</div></div>`;
+}
+
+// ---------- 3D roof model (rendered by the module script below) ----------
+function viewCard(d) {
+  const m = d.raw.model3d || d.raw.lod2_3d;
+  if (!m) return d.mode === "mock" ? "" : `<div class="card" style="margin-bottom:14px"><h2>3D roof model</h2><div class="note">Not available: ${esc((d.raw.errors || {}).model3d || "no Solar data layers for this address")}</div></div>`;
+  return `<div class="card" style="margin-bottom:14px"><h2>3D roof model</h2>` +
+    `<div class="modes"><button data-mode="photo" class="on">Realistic</button><button data-mode="faces">Roof faces</button><button data-mode="sun">Sun yield</button>` +
+    `<span style="flex:1"></span><button id="v3dTop">Top view</button><button id="v3dReset">Reset view</button></div>` +
+    `<div id="v3d"><div id="v3dtip"></div><span class="v3dnote">Drag to rotate · scroll to zoom · right-drag to pan · hover a roof face</span></div>` +
+    `<div class="legend" id="v3dleg" style="margin-top:10px"></div><div id="v3dfaces"></div>` +
+    `<div class="cap">${d.raw.lod2_3d ? "Exact LoD2 building model (LDBV, CC BY 4.0) with the Google Solar aerial image on the roofs. " : "Approximate Solar elevation grid (no exact LoD2 3D data imported for this area). "}Windows and wall colour are generic, not the real facade. Shadows show the sun at 14:00 solar time on 21 June.</div></div>`;
+}
+
+// ---------- roof: compass ----------
+function roofCard(d) {
+  const sp = (d.raw.solar || {}).solarPotential;
+  const segs = ((sp || {}).roofSegmentStats || []).filter(s => s.stats.areaMeters2 >= 5).sort((a, b) => b.stats.areaMeters2 - a.stats.areaMeters2);
+  if (!segs.length) return `<div class="card"><h2>Roof faces</h2><div class="note">No roof segments from the Solar API.</div></div>`;
+  const R = 92, C = 110, maxA = segs[0].stats.areaMeters2, total = segs.reduce((t, s) => t + s.stats.areaMeters2, 0);
+  const pt = (az, r) => [C + r * Math.sin(az * Math.PI / 180), C - r * Math.cos(az * Math.PI / 180)];
+  let svg = [0.33, 0.66, 1].map(f => `<circle cx="${C}" cy="${C}" r="${R * f}" fill="none" stroke="#e1e5ea"/>`).join("") +
+    `<line x1="${C}" y1="${C - R}" x2="${C}" y2="${C + R}" stroke="#e1e5ea"/><line x1="${C - R}" y1="${C}" x2="${C + R}" y2="${C}" stroke="#e1e5ea"/>`;
+  segs.slice().reverse().forEach(s => {
+    const r = R * Math.sqrt(s.stats.areaMeters2 / maxA), a0 = s.azimuthDegrees - 16, a1 = s.azimuthDegrees + 16;
+    const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
+    svg += `<path d="M${C},${C} L${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1}Z" fill="${azColor(s.azimuthDegrees)}" fill-opacity=".75" stroke="#fff" stroke-width="1.5"><title>${dir(s.azimuthDegrees)}: ${Math.round(s.stats.areaMeters2)} m², ${Math.round(s.pitchDegrees)}°</title></path>`;
+  });
+  svg += [["N", 0], ["O", 90], ["S", 180], ["W", 270]].map(([t, a]) => { const [x, y] = pt(a, R + 12); return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#5d6874">${t}</text>`; }).join("");
+  const top = segs.slice(0, 5).map(s => `<div class="seg"><span>${dir(s.azimuthDegrees)} ${Math.round(s.pitchDegrees)}°</span>` +
+    `<div class="segbar"><i style="width:${s.stats.areaMeters2 / maxA * 100}%;background:${azColor(s.azimuthDegrees)}"></i></div><span style="text-align:right">${Math.round(s.stats.areaMeters2)} m²</span></div>`).join("");
+  const kwp = sp.maxArrayPanelsCount && sp.panelCapacityWatts ? sp.maxArrayPanelsCount * sp.panelCapacityWatts / 1000 : null;
+  const south = segs.filter(s => Math.abs(((s.azimuthDegrees - 180 + 540) % 360) - 180) <= 60).reduce((t, s) => t + s.stats.areaMeters2, 0);
+  const sol = d.raw.solar || {}, dt = sol.imageryDate || {};
+  return `<div class="card"><h2>Roof faces</h2><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">` +
+    `<svg viewBox="0 0 220 220" width="200" height="200">${svg}</svg><div style="flex:1;min-width:170px">${top}` +
+    (segs.length > 5 ? `<div class="cap">+ ${segs.length - 5} smaller faces</div>` : "") + `</div></div>` +
+    `<div class="facts"><div class="fact"><b>${Math.round(total)} m²</b><span>total roof area</span></div>` +
+    `<div class="fact"><b>${Math.round(south / total * 100)} %</b><span>of it facing south (±60°)</span></div>` +
+    (kwp ? `<div class="fact"><b>${kwp.toFixed(1)} kWp</b><span>max. system per Solar API</span></div>` : "") +
+    `<div class="fact"><b>${esc(sol.imageryQuality || "?")}</b><span>imagery quality${dt.year ? " " + dt.year + "-" + String(dt.month).padStart(2, "0") : ""}</span></div></div>` +
+    `<div class="cap">Wedge length = area, direction = orientation of the roof face. Source: Google Solar API.</div></div>`;
+}
+
+// ---------- building + neighbour distance ----------
+function buildingCard(d) {
+  const m = d.raw.buildings;
+  if (!m) return `<div class="card"><h2>Building and neighbours</h2><div class="note">${esc((d.raw.errors || {}).buildings || "No building data.")}</div></div>`;
+  const b = m.building, nn = m.nearest_neighbour_m;
+  const buckets = ["< 5 m", "5-10 m", "10-20 m", "20-50 m", "> 50 m"];
+  const on = nn == null ? 4 : nn < 5 ? 0 : nn < 10 ? 1 : nn < 20 ? 2 : nn < 50 ? 3 : 4;
+  const f = (v, u = "") => v == null ? "?" : v + u;
+  return `<div class="card"><h2>Building and neighbours</h2><div class="facts" style="margin-top:0">` +
+    `<div class="fact"><b>${esc(f(b.floors))}</b><span>Storeys</span></div><div class="fact"><b>${esc(f(b.height_m, " m"))}</b><span>Building height</span></div>` +
+    `<div class="fact"><b>${esc(b.roof_form || "?")}</b><span>Roof form (LoD2)</span></div><div class="fact"><b>${Math.round(b.footprint_m2)} m²</b><span>Footprint</span></div></div>` +
+    `<div style="margin-top:14px;font-size:13px;color:var(--mute)">Distance to the nearest neighbouring building: <b style="color:var(--ink)">${nn == null ? "no neighbour within " + m.radius_m + " m" : nn + " m"}</b>` +
+    `${m.attached ? " (shares a wall)" : ""}</div><div class="scale">${buckets.map((t, i) => `<div class="${i === on ? "on" : ""}">${t}</div>`).join("")}</div>` +
+    `<div class="cap">${esc(b.function || "")}</div></div>`;
+}
+
+// ---------- checklist ----------
+function itemCard(i) {
+  const v = valueText(i.value), c = i.confidence;
+  return `<div class="item ${i.status}"><div class="row"><span class="title">${esc(i.title)}</span>` +
+    `<span class="st" style="color:${COL[i.status]}">${c != null ? `<span class="meter" title="Confidence ${Math.round(c * 100)} %"><i style="width:${c * 100}%;background:${COL[i.status]}"></i></span>` : ""}${LABEL[i.status]}</span></div>` +
+    (v ? `<div class="val${i.value.kind === "freetext" ? " txt" : ""}">${esc(v)}</div>` : "") + `<div class="note">${esc(i.note)}</div>` +
+    (i.evidence.length ? `<div class="meta">Source: ${i.evidence.map(e => esc(e.ref)).join(" · ")}</div>` : "") + "</div>";
+}
+
+function render(d) {
+  const g = d.geo;
+  let h = d.mode === "mock" ? '<div class="banner">Mock mode (MAPS_MOCK=1): sample data, no live lookups.</div>' : "";
+  if (!g) { h += `<div class="card"><div class="addr">${esc(d.address)}</div><p class="err">${esc((d.raw.errors || {}).geocode || "Address not found")}</p></div>`; $("#out").innerHTML = h; return; }
+  const counts = {}; d.items.forEach(i => counts[i.status] = (counts[i.status] || 0) + 1);
+  const sol = d.raw.solar || {}, bm = (d.raw.buildings || {}).match;
+  const chip = (t, c) => `<span class="chip ${c || ""}">${esc(t)}</span>`;
+  h += `<div class="card" style="margin-bottom:14px"><div class="addr">${esc(g.formatted)}</div><div class="chips">` +
+    chip(g.precise ? "Building hit exactly" : "Geocoding approximate only", g.precise ? "ok" : "warn") +
+    (sol.imageryQuality ? chip("Solar data: " + sol.imageryQuality, sol.imageryQuality === "HIGH" ? "ok" : "warn") : chip("no Solar data", "warn")) +
+    (bm ? chip(bm === "solar_box" ? "Building confirmed via Solar roof" : bm === "contains" ? "Building via address point" : "Building only estimated", bm === "nearest" ? "warn" : "ok") : chip("no building data", "warn")) + `</div>` +
+    `<div class="bar">${["filled", "needs_human", "conflict", "missing"].filter(k => counts[k]).map(k => `<span style="width:${counts[k] / d.items.length * 100}%;background:${COL[k]}"></span>`).join("")}</div>` +
+    `<div class="legend">${["filled", "needs_human", "conflict", "missing"].filter(k => counts[k]).map(k => `<span><i class="dot" style="background:${COL[k]}"></i>${counts[k]} ${LABEL[k]}</span>`).join("")}</div></div>`;
+  h += `<div class="grid">${mapCard(d)}<div class="stack">${roofCard(d)}${buildingCard(d)}</div></div>` + viewCard(d);
+  const byId = Object.fromEntries(d.items.map(i => [i.item_id.slice(0, 8), i]));
+  for (const [name, ids] of GROUPS) h += `<h2 class="grp">${name}</h2>` + ids.filter(k => byId[k]).map(k => itemCard(byId[k])).join("");
+  const errs = Object.entries(d.raw.errors || {});
+  if (errs.length) h += `<details open><summary>Notes on data sources</summary><ul>${errs.map(([, e]) => `<li class="err">${esc(e)}</li>`).join("")}</ul></details>`;
+  h += `<details><summary>Licences</summary><ul>${d.licenses.map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>`;
+  h += `<details><summary>Raw data (JSON)</summary><pre>${esc(JSON.stringify(d, null, 2))}</pre></details>`;
+  $("#out").innerHTML = h;
+  if ((d.raw.model3d || d.raw.lod2_3d) && window.show3d) window.show3d(d, azRGB).catch(e => { $("#v3d").innerHTML = `<p class="err" style="padding:14px">3D view failed: ${esc(e.message)} (needs internet for three.js)</p>`; });
+}
+
+async function run(address) {
+  $("#go").disabled = true; $("#out").innerHTML = '<p class="note">Running …</p>';
+  try {
+    const r = await fetch("/maps/dossier", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({address})});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    render(await r.json());
+  } catch (e) {
+    const hint = e instanceof TypeError ? " Server not reachable: is `uvicorn main:app --reload` running, and is the page opened via http://127.0.0.1:8000 (not as a file)?" : "";
+    $("#out").innerHTML = `<p class="err">Error: ${esc(e.message)}.${esc(hint)}</p>`;
+  }
+  $("#go").disabled = false;
+}
+$("#f").addEventListener("submit", e => { e.preventDefault(); run($("#addr").value.trim()); });
+document.querySelectorAll(".demo a").forEach(a => a.addEventListener("click", () => { $("#addr").value = a.dataset.a; run(a.dataset.a); }));
+</script>
+
+<script type="module" src="/viewer3d.js"></script>
+</body>
+</html>

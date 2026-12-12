@@ -7,6 +7,11 @@ out/
 *.egg-info/
 .DS_Store
 data/images_raw/
+cache/
+
+# Maps agent: generated LoD2 indexes (python -m maps_agent.import_lod2)
+data/buildings/
+data/lod2_3d/
 
 # Reonic hackathon data: not committed (public repo). Get it with scripts/setup_data.py
 data/images/*.jpg

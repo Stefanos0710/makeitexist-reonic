@@ -1,0 +1,382 @@
+{
+ "_note": "Mock-Fixtures. geocode/solar/buildings synthetisch, heritage/grid_operator live abgerufen am 2026-12-11. Schluessel = normalisierte Adresse.",
+ "addresses": {
+  "Marienplatz 8, 80331 München": {
+   "geocode": {
+    "_source": "synthetisch im Google-Format; Koordinaten live von OSM Nominatim",
+    "formatted_address": "Marienplatz 8, 80331 München, Deutschland",
+    "geometry": {
+     "location": {
+      "lat": 48.1374975,
+      "lng": 11.5754999
+     },
+     "location_type": "ROOFTOP"
+    },
+    "address_components": [
+     {
+      "long_name": "8",
+      "types": [
+       "street_number"
+      ]
+     },
+     {
+      "long_name": "Marienplatz",
+      "types": [
+       "route"
+      ]
+     },
+     {
+      "long_name": "München",
+      "types": [
+       "locality",
+       "political"
+      ]
+     },
+     {
+      "long_name": "Bayern",
+      "types": [
+       "administrative_area_level_1",
+       "political"
+      ]
+     },
+     {
+      "long_name": "80331",
+      "types": [
+       "postal_code"
+      ]
+     }
+    ]
+   },
+   "solar": {},
+   "buildings": {
+    "_source": "synthetisch (Mock), keine echten Messwerte",
+    "match": "contains",
+    "match_offset_m": 0.0,
+    "attached": true,
+    "nearest_neighbour_m": 0.0,
+    "radius_m": 100,
+    "building": {
+     "function": "Rathaus",
+     "roof_form": "Hip roof",
+     "floors": 5,
+     "height_m": 40.0,
+     "eave_m": 25.0,
+     "footprint_m2": 4500.0
+    }
+   },
+   "grid_operator": {
+    "plz": "80331",
+    "vnb": [
+     {
+      "vnb_id": "7248",
+      "name": "SWM Infrastruktur GmbH & Co. KG",
+      "website": "https://www.swm-infrastruktur.de/",
+      "netzanschluss_url": "https://www.swm-infrastruktur.de/online-services/netzanschlussportal",
+      "tab_url": "https://www.swm-infrastruktur.de/strom/netzanschluss/technische-mindestanforderungen"
+     }
+    ],
+    "stand": "2026-11-29",
+    "_source": "live vnbdigitaler 2026-12-11"
+   },
+   "heritage": {
+    "hits": [
+     {
+      "layer": "einzeldenkmalO",
+      "aktennummer": "D-1-62-000-4288",
+      "funktion": "Rathaus",
+      "adresse": "Marienplatz 8",
+      "verfahrensstand": "Benehmen hergestellt, nachqualifiziert.",
+      "nur_erscheinung": "Keine Einschränkung gemäß Art. 2 Satz 2 BayDSchG",
+      "beschreibung": "Neues Rathaus, mehrere Höfe umschließender fünfgeschossiger Sichtziegelstein-Komplex mit Natursteingliederung, umlaufenden Arkaden, Erkern, Türmen und Ziergiebeln, außen wie innen reiche architektonisch-plastische Ausstattung in neugotischen Formen, von Georg von Hauberrisser, Osthälfte 1867-74, rüc"
+     },
+     {
+      "layer": "bauensembleO",
+      "aktennummer": "E-1-62-000-1",
+      "beschreibung": "Die Altstadt München bildet nach den schweren Zerstörungen im Zweiten Weltkrieg mit dem identitätswahrenden Wiederaufbau bis zur Mitte der 1980er Jahre ein Ensemble. Die teils notdürftige Wiederherstellung der frühen Nachkriegsjahre wandelt sich in mehreren Schritten zum Bauen in historischer Umgebu",
+      "verfahrensstand": "Benehmen hergestellt."
+     }
+    ],
+    "deeplink": "https://geoportal.bayern.de/bayernatlas/denkmal?location=80331;Marienplatz;8&marker=true",
+    "_source": "live BLfD-WMS 2026-12-11"
+   }
+  },
+  "Prinzregentenstraße 60, 81675 München": {
+   "geocode": {
+    "_source": "synthetisch im Google-Format; Koordinaten live von OSM Nominatim",
+    "formatted_address": "Prinzregentenstraße 60, 81675 München, Deutschland",
+    "geometry": {
+     "location": {
+      "lat": 48.1404871,
+      "lng": 11.5996612
+     },
+     "location_type": "ROOFTOP"
+    },
+    "address_components": [
+     {
+      "long_name": "60",
+      "types": [
+       "street_number"
+      ]
+     },
+     {
+      "long_name": "Prinzregentenstraße",
+      "types": [
+       "route"
+      ]
+     },
+     {
+      "long_name": "München",
+      "types": [
+       "locality",
+       "political"
+      ]
+     },
+     {
+      "long_name": "Bayern",
+      "types": [
+       "administrative_area_level_1",
+       "political"
+      ]
+     },
+     {
+      "long_name": "81675",
+      "types": [
+       "postal_code"
+      ]
+     }
+    ]
+   },
+   "solar": {
+    "_source": "synthetisch (Mock), keine echten Messwerte",
+    "imageryQuality": "HIGH",
+    "imageryDate": {
+     "year": 2023,
+     "month": 8,
+     "day": 1
+    },
+    "solarPotential": {
+     "maxArrayPanelsCount": 40,
+     "maxArrayAreaMeters2": 80.0,
+     "panelCapacityWatts": 400,
+     "wholeRoofStats": {
+      "areaMeters2": 130.0,
+      "groundAreaMeters2": 104.0
+     },
+     "roofSegmentStats": [
+      {
+       "azimuthDegrees": 180.0,
+       "pitchDegrees": 35.2,
+       "stats": {
+        "areaMeters2": 60.0,
+        "groundAreaMeters2": 48.0
+       }
+      },
+      {
+       "azimuthDegrees": 0.0,
+       "pitchDegrees": 35.2,
+       "stats": {
+        "areaMeters2": 58.0,
+        "groundAreaMeters2": 46.400000000000006
+       }
+      },
+      {
+       "azimuthDegrees": 90.0,
+       "pitchDegrees": 20.0,
+       "stats": {
+        "areaMeters2": 8.0,
+        "groundAreaMeters2": 6.4
+       }
+      },
+      {
+       "azimuthDegrees": 270.0,
+       "pitchDegrees": 20.0,
+       "stats": {
+        "areaMeters2": 3.0,
+        "groundAreaMeters2": 2.4000000000000004
+       }
+      }
+     ]
+    }
+   },
+   "buildings": {
+    "_source": "synthetisch (Mock), keine echten Messwerte",
+    "match": "contains",
+    "match_offset_m": 0.0,
+    "attached": false,
+    "nearest_neighbour_m": 14.2,
+    "radius_m": 100,
+    "building": {
+     "function": "Museum",
+     "roof_form": "Hip roof",
+     "floors": 3,
+     "height_m": 17.0,
+     "eave_m": 12.0,
+     "footprint_m2": 105.0
+    }
+   },
+   "grid_operator": {
+    "plz": "81675",
+    "vnb": [
+     {
+      "vnb_id": "7248",
+      "name": "SWM Infrastruktur GmbH & Co. KG",
+      "website": "https://www.swm-infrastruktur.de/",
+      "netzanschluss_url": "https://www.swm-infrastruktur.de/online-services/netzanschlussportal",
+      "tab_url": "https://www.swm-infrastruktur.de/strom/netzanschluss/technische-mindestanforderungen"
+     }
+    ],
+    "stand": "2026-11-29",
+    "_source": "live vnbdigitaler 2026-12-11"
+   },
+   "heritage": {
+    "hits": [
+     {
+      "layer": "einzeldenkmalO",
+      "aktennummer": "D-1-62-000-5588",
+      "funktion": "Atelier, syn. Ateliergebäude, syn. Atelierhaus, syn. Kunstwerkstatt",
+      "adresse": "Prinzregentenstraße 60",
+      "verfahrensstand": "Benehmen hergestellt, nachqualifiziert.",
+      "nur_erscheinung": "Keine Einschränkung gemäß Art. 2 Satz 2 BayDSchG",
+      "beschreibung": "Villa Stuck, jetzt städtisches Museum, zweigeschossiger, kubischer Putzbau mit flachem Walmdach hinter Attika, flächenhafter Fassadengliederung und Portikus, neuklassizistischer Jugendstil, nach Entwurf von Franz von Stuck, 1897/98; ehem. Atelierhaus mit Verbindungstrakt zur Villa, zweigeschossiger,"
+     },
+     {
+      "layer": "bauensembleO",
+      "aktennummer": "E-1-62-000-7",
+      "beschreibung": "Das Ensemble Bogenhausen ist mit den Villen- und Wohnvierteln sowie den Platzanlagen eine städtebauliche Gesamtanlage von hohem Rang und überregionaler Bedeutung. Zur Koordination der baulichen Entwicklung der Stadt München wurde 1892 der erste städtebauliche Ideenwettbewerb ausgeschrieben, der eine",
+      "verfahrensstand": "Benehmen hergestellt."
+     },
+     {
+      "layer": "bauensembleO",
+      "aktennummer": "E-1-62-000-54",
+      "beschreibung": "Die Prinzregentenstraße in ihrem Verlauf zwischen Prinz-Karl-Palais im Westen und Richard-Strauss-Straße/Leuchtenbergring im Osten ist ein Ensemble von besonderer städtebaulicher Bedeutung. Es ist anschauliches Beispiel einer großstädtischen Hauptstraße, in der eine Monumentalstraße vom Typus barock",
+      "verfahrensstand": "Benehmen hergestellt."
+     }
+    ],
+    "deeplink": "https://geoportal.bayern.de/bayernatlas/denkmal?location=81675;Prinzregentenstraße;60&marker=true",
+    "_source": "live BLfD-WMS 2026-12-11"
+   }
+  },
+  "Werner-Heisenberg-Allee 25, 80939 München": {
+   "geocode": {
+    "_source": "synthetisch im Google-Format; Koordinaten live von OSM Nominatim",
+    "formatted_address": "Werner-Heisenberg-Allee 25, 80939 München, Deutschland",
+    "geometry": {
+     "location": {
+      "lat": 48.2101767,
+      "lng": 11.6205923
+     },
+     "location_type": "ROOFTOP"
+    },
+    "address_components": [
+     {
+      "long_name": "25",
+      "types": [
+       "street_number"
+      ]
+     },
+     {
+      "long_name": "Werner-Heisenberg-Allee",
+      "types": [
+       "route"
+      ]
+     },
+     {
+      "long_name": "München",
+      "types": [
+       "locality",
+       "political"
+      ]
+     },
+     {
+      "long_name": "Bayern",
+      "types": [
+       "administrative_area_level_1",
+       "political"
+      ]
+     },
+     {
+      "long_name": "80939",
+      "types": [
+       "postal_code"
+      ]
+     }
+    ]
+   },
+   "solar": {
+    "_source": "synthetisch (Mock), keine echten Messwerte",
+    "imageryQuality": "BASE",
+    "imageryDate": {
+     "year": 2022,
+     "month": 6,
+     "day": 1
+    },
+    "detectedArrays": {
+     "detectionStatus": "DETECTION_STATUS_ARRAYS_DETECTED",
+     "arrays": []
+    },
+    "solarPotential": {
+     "maxArrayPanelsCount": 900,
+     "maxArrayAreaMeters2": 1800.0,
+     "panelCapacityWatts": 400,
+     "wholeRoofStats": {
+      "areaMeters2": 9000.0,
+      "groundAreaMeters2": 8900.0
+     },
+     "roofSegmentStats": [
+      {
+       "azimuthDegrees": 180.0,
+       "pitchDegrees": 5.0,
+       "stats": {
+        "areaMeters2": 4000.0,
+        "groundAreaMeters2": 3200.0
+       }
+      },
+      {
+       "azimuthDegrees": 0.0,
+       "pitchDegrees": 5.0,
+       "stats": {
+        "areaMeters2": 3800.0,
+        "groundAreaMeters2": 3040.0
+       }
+      }
+     ]
+    }
+   },
+   "buildings": {
+    "_source": "synthetisch (Mock), keine echten Messwerte",
+    "match": "contains",
+    "match_offset_m": 0.0,
+    "attached": false,
+    "nearest_neighbour_m": null,
+    "radius_m": 100,
+    "building": {
+     "function": "Sportstadion",
+     "roof_form": "Flat roof",
+     "floors": null,
+     "height_m": 50.0,
+     "eave_m": null,
+     "footprint_m2": 8900.0
+    }
+   },
+   "grid_operator": {
+    "plz": "80939",
+    "vnb": [
+     {
+      "vnb_id": "7248",
+      "name": "SWM Infrastruktur GmbH & Co. KG",
+      "website": "https://www.swm-infrastruktur.de/",
+      "netzanschluss_url": "https://www.swm-infrastruktur.de/online-services/netzanschlussportal",
+      "tab_url": "https://www.swm-infrastruktur.de/strom/netzanschluss/technische-mindestanforderungen"
+     }
+    ],
+    "stand": "2026-11-29",
+    "_source": "live vnbdigitaler 2026-12-11"
+   },
+   "heritage": {
+    "hits": [],
+    "deeplink": "https://geoportal.bayern.de/bayernatlas/denkmal?location=80939;Werner-Heisenberg-Allee;25&marker=true",
+    "_source": "live BLfD-WMS 2026-12-11"
+   }
+  }
+ }
+}
