@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight, BellSimple, Camera, CaretDown, CaretLeft, CheckCircle, DotsThree, FileCode, GearSix, House, ImageSquare,
-  MapPin, PhoneCall, Sparkle, UploadSimple,
+  MapPin, PhoneCall, UploadSimple,
 } from "@phosphor-icons/react";
 import { Button, CalloutBanner, CameraFab, ReviewSheet } from "../design-system";
 import {
@@ -21,7 +21,8 @@ import { completeItem, fileParts, photoSection, roofFieldNames, roofFieldOptions
 import { VisitHub } from "./VisitHub";
 import { fieldPresentation, photoPartLabel, sectionSummaries } from "../visitPresentation";
 import { GuideSheet } from "../components/voice/GuideSheet";
-import { nextGuideStep, understandReply } from "../components/voice/visitGuide";
+import { LenaAvatar } from "../components/voice/LenaAvatar";
+import { firstPhotoSection, nextGuideStep, understandReply } from "../components/voice/visitGuide";
 import { visitWindow } from "../visitWindow";
 
 interface Props {
@@ -137,12 +138,14 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
     const visit = visitSections(nextProject);
     const index = visit.findIndex((section) => section.id === after);
     const actionable = (section: typeof visit[number]) => section.pending.some((key) => !nextProject.follow_ups.includes(key));
-    return visit.slice(index + 1).find(actionable)?.id ?? visit.find(actionable)?.id ?? null;
+    return firstPhotoSection(nextProject, after)   // Lena guides the photos first, questions after
+      ?? visit.slice(index + 1).find(actionable)?.id ?? visit.find(actionable)?.id ?? null;
   }
 
   function startGuide() {
     setGuideOpen(true);
-    if (!current) goTo(guideDestination(latest.current, null));
+    const photoFirst = firstPhotoSection(latest.current);
+    if (!current || (photoFirst && nextGuideStep(latest.current, current).kind !== "photo")) goTo(photoFirst ?? guideDestination(latest.current, null));
     setHeaderExpanded(false);
     setGuideExpanded(true);
   }
@@ -679,12 +682,12 @@ export function ChecklistHomeScreen({ initialProject, onBackToProjects, onProjec
         <Button size="sm" variant="secondary" aria-label={current ? "Ask Lena" : "Guide my visit"}
           aria-expanded={guideExpanded} aria-controls={guideOpen ? guidePanel : undefined}
           className="rounded-full! border-blue-line! bg-paper! px-3! shadow-float"
-          leftIcon={<Sparkle size={18} weight={guideOpen ? "fill" : "regular"} />}
+          leftIcon={<LenaAvatar size={22} />}
           onClick={() => guideOpen ? setGuideExpanded(!guideExpanded) : startGuide()}>Lena</Button>
         <CameraFab onClick={() => { setHeaderExpanded(false); setCapture({}); }} disabled={Boolean(busy)} />
       </div>
       {guideOpen && <div id={guidePanel} hidden={!guideExpanded}
-        className="fixed inset-x-[var(--app-gutter)] bottom-[calc(max(0.875rem,env(safe-area-inset-bottom))+7.25rem)] z-40 ml-auto max-h-[min(58dvh,30rem)] max-w-[25rem] overflow-y-auto overscroll-contain rounded-panel border border-blue-line bg-blue-soft shadow-float"
+        className="fixed inset-x-[var(--app-gutter)] bottom-[calc(max(0.875rem,env(safe-area-inset-bottom))+7.25rem)] z-40 ml-auto max-h-[min(62dvh,32rem)] max-w-[25rem] overflow-y-auto overscroll-contain rounded-[28px] border border-white/70 bg-gradient-to-br from-[#f5f3ff]/95 via-white/95 to-[#eef8ff]/95 shadow-[0_24px_60px_-18px_rgba(109,93,252,.35)] backdrop-blur-xl"
         onKeyDown={(event) => {
           if (event.key === "Escape") { event.stopPropagation(); setGuideExpanded(false); }
         }}>
