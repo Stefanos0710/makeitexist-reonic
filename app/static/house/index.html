@@ -44,6 +44,20 @@
   .cmp .k.on{opacity:1;border-color:var(--mint);box-shadow:0 0 0 2px var(--mint)}
   .cmp .k img,.cmp .k video{display:block;width:100%;height:68px;object-fit:cover}
   .cmp .k span{display:block;font-size:10px;font-weight:800;padding:4px 6px;text-transform:uppercase;letter-spacing:.04em}
+  .cmp .k{cursor:pointer;position:relative}.cmp .k:hover{opacity:1;transform:translateY(-3px)}
+  .cmp .k::after{content:"⤢";position:absolute;right:5px;top:4px;font-size:12px;color:var(--cream);text-shadow:0 1px 4px #000}
+  .cmp .k.vid::after{content:"▶"}
+  .cmphint{position:absolute;left:12%;bottom:150px;z-index:4;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(244,236,220,.75)}
+  .shot.hascmp ~ .say,.say.up{bottom:176px}
+  .peek{position:absolute;inset:0;z-index:8;background:rgba(10,9,8,.92);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:40px 12%}
+  .peek.on{display:flex;animation:peekin .45s cubic-bezier(.16,1,.3,1)}
+  @keyframes peekin{from{opacity:0;transform:scale(.97)}}
+  .peek img,.peek video{max-width:100%;max-height:72vh;object-fit:contain;border:1px solid rgba(244,236,220,.4)}
+  .peek .lab{display:flex;gap:10px;align-items:center;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--cream)}
+  .peek .lab b{padding:5px 10px;background:var(--mint);color:var(--ink)}.peek .lab b.ref{background:transparent;border:1px solid rgba(244,236,220,.7);color:var(--cream)}
+  .peek .x{position:absolute;top:20px;right:12%;width:44px;height:44px;border:1px solid rgba(244,236,220,.8);background:transparent;color:var(--cream);font-size:20px;cursor:pointer}
+  .peek .nav{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border:1px solid rgba(244,236,220,.6);background:rgba(20,18,16,.6);color:var(--cream);font-size:18px;cursor:pointer}
+  .peek .nav.l{left:4%}.peek .nav.r{right:4%}
   .bar{position:absolute;left:12%;right:12%;bottom:14px;z-index:5;display:flex;gap:4px}
   .bar i{flex:1;height:2px;background:rgba(244,236,220,.25);overflow:hidden}.bar i b{display:block;height:100%;width:0;background:var(--cream)}
   .bar i.on b{animation:fill var(--dur) linear forwards}@keyframes fill{to{width:100%}}
@@ -64,6 +78,7 @@
 <div id="shots"></div>
 <div class="bar" id="bar"></div>
 <div class="say" id="say"></div>
+<div class="peek" id="peek"><button class="x" id="px" aria-label="Close">✕</button><button class="nav l" id="pl" aria-label="Previous">‹</button><div id="pm"></div><div class="lab" id="plab"></div><button class="nav r" id="pr" aria-label="Next">›</button></div>
 <button class="snd" id="snd" hidden>🔈 Voice off</button>
 <button class="fs" id="fs" title="Full screen" aria-label="Full screen">⛶</button>
 <script>
@@ -82,6 +97,24 @@ const words = t => t.split(/(<em>.*?<\/em>)/).flatMap(p => p.startsWith('<em>') 
 fetch(q.get('data')).then(r => r.json()).then(d => { shots = d.shots; build(); show(0); window.ready = true;
   if (!RENDER && shots.some(s => s.vo)) { const b = document.getElementById('snd'); b.hidden = false; b.className = 'snd big'; b.textContent = '▶ Play with voice'; } });
 const durOf = s => RENDER ? DUR : Math.max(5000, ((s && s.vo_dur) || 5.5) * 1000 + 1600);   // narration + a breath
+// comparison pictures: open large (clips play), pause the sequence and the voice while looking
+let pk = null;
+function peek(i, j) {
+  const list = shots[i].compare; j = (j + list.length) % list.length; pk = {i, j};
+  const k = list[j], P = document.getElementById('peek');
+  paused = true; clearTimeout(timer); vo.pause();
+  document.querySelectorAll('#bar i').forEach(e => e.classList.remove('on'));
+  document.getElementById('pm').innerHTML = /\.mp4$/.test(k.media)
+    ? `<video src="${esc(k.media)}" autoplay muted loop playsinline></video>` : `<img src="${esc(k.media)}" alt="${esc(k.label)}">`;
+  document.getElementById('plab').innerHTML = `${esc(k.label)} <b class="${k.on ? '' : 'ref'}">${k.on ? 'Matches this house · sample photo' : 'For comparison · not this house'}</b>`;
+  P.classList.add('on');
+}
+const unpeek = () => { document.getElementById('peek').classList.remove('on'); document.getElementById('pm').innerHTML = ''; pk = null; };
+document.getElementById('px').onclick = unpeek;
+document.getElementById('pl').onclick = () => pk && peek(pk.i, pk.j - 1);
+document.getElementById('pr').onclick = () => pk && peek(pk.i, pk.j + 1);
+document.getElementById('peek').onclick = e => { if (e.target.id === 'peek') unpeek(); };
+addEventListener('keydown', e => { if (!pk) return; if (e.key === 'Escape') unpeek(); });
 // full screen: native fullscreen when allowed; inside an embed without permission, open the player on its own page
 document.getElementById('fs').onclick = async () => {
   if (document.fullscreenElement) return document.exitFullscreen();
@@ -101,10 +134,12 @@ function build() {
     const el = document.createElement('div'); el.className = 'shot'; el.id = 's' + i;
     const chips = (s.chips || []).map((c, k) => `<div class="c ${c.status === 'warn' ? 'warn' : c.status === 'conflict' ? 'conflict' : ''}" style="transition-delay:${.6 + k * .14}s">`
       + `${esc(c.text)}${c.quote ? `<span class="q">“${esc(c.quote)}”${c.meta ? ' · ' + esc(c.meta) : ''}</span>` : ''}</div>`).join('');
-    const cmp = s.compare ? `<div class="cmp">${s.compare.map(k => `<div class="k ${k.on ? 'on' : ''}">${media(k.media, '', '')}<span>${esc(k.label)}</span></div>`).join('')}</div>` : '';
+    const cmp = s.compare ? `<div class="cmphint">Tap a picture to see it large · mint = matches this house</div><div class="cmp">${s.compare.map((k, j) =>
+      `<button class="k ${k.on ? 'on' : ''} ${/\.mp4$/.test(k.media) ? 'vid' : ''}" data-i="${i}" data-j="${j}" aria-label="Show ${esc(k.label)} large">${media(k.media, '', '')}<span>${esc(k.label)}</span></button>`).join('')}</div>` : '';
     el.innerHTML = media(s.media, s.kind, 'bg') + `<div class="body"><h1>${words(s.title)}</h1><div class="chips">${chips}</div></div>${cmp}`
       + `<div class="credit">${esc(s.credit)}</div>`;
     el.querySelectorAll('.c').forEach(c => c.onclick = () => c.classList.toggle('open'));
+    el.querySelectorAll('.cmp .k').forEach(k => k.onclick = () => peek(+k.dataset.i, +k.dataset.j));
     S.appendChild(el);
     const b = document.createElement('button'); b.className = 'ch'; b.textContent = s.tab; b.onclick = () => { paused = true; show(i); }; N.appendChild(b);
     const bi = document.createElement('i'); bi.innerHTML = '<b></b>'; B.appendChild(bi);
@@ -119,7 +154,7 @@ function show(i) {
   document.querySelectorAll('.ch').forEach((e, k) => e.classList.toggle('on', k === idx));
   document.querySelectorAll('#bar i').forEach((e, k) => { e.classList.remove('on'); void e.offsetWidth; e.classList.toggle('on', k === idx && !paused); });
   const d = durOf(shots[idx]); document.documentElement.style.setProperty('--dur', d + 'ms');
-  vo.pause(); const sayEl = document.getElementById('say'); sayEl.classList.remove('on');
+  unpeek(); vo.pause(); const sayEl = document.getElementById('say'); sayEl.classList.remove('on'); sayEl.classList.toggle('up', !!shots[idx].compare);
   if (shots[idx].say && !RENDER) { sayEl.textContent = shots[idx].say; setTimeout(() => sayEl.classList.add('on'), 350); }
   if (sound && shots[idx].vo) { vo.src = shots[idx].vo; vo.currentTime = 0; setTimeout(() => vo.play().catch(() => {}), 450); }
   clearTimeout(timer); if (!paused) timer = setTimeout(() => show(idx + 1), d);
@@ -130,5 +165,6 @@ window.render = t => { const i = Math.floor(t * 1000 / DUR) % shots.length; if (
 let sx = null;
 addEventListener('touchstart', e => sx = e.touches[0].clientX);
 addEventListener('touchend', e => { if (sx !== null && Math.abs(e.changedTouches[0].clientX - sx) > 50) { paused = true; show(idx + (e.changedTouches[0].clientX < sx ? 1 : -1)); } sx = null; });
-addEventListener('keydown', e => { if (e.key === 'ArrowRight') { paused = true; show(idx + 1); } if (e.key === 'ArrowLeft') { paused = true; show(idx - 1); } });
+addEventListener('keydown', e => { if (pk) { if (e.key === 'ArrowRight') peek(pk.i, pk.j + 1); if (e.key === 'ArrowLeft') peek(pk.i, pk.j - 1); return; }
+  if (e.key === 'ArrowRight') { paused = true; show(idx + 1); } if (e.key === 'ArrowLeft') { paused = true; show(idx - 1); } });
 </script></body></html>
