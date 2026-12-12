@@ -1,0 +1,322 @@
+import React, { useState } from "react";
+import {
+  Check,
+  PencilSimple,
+  CaretDown,
+  Camera,
+  Microphone,
+  MapPin,
+  CalendarBlank,
+  ListBullets,
+  X,
+} from "@phosphor-icons/react";
+import { Button } from "./Button";
+import { IconBadge } from "./IconBadge";
+import { ConfidenceChip, StatusBadge, type ReviewStatus } from "./StatusBadge";
+
+export type FieldInputKind = "text" | "date" | "select";
+
+export interface ConflictChoice {
+  sourceLabel: string;
+  sourceType: "photo" | "transcript" | "maps";
+  value: string;
+}
+
+export interface ChecklistRowProps {
+  icon: React.ReactNode;
+  label: string;
+  value?: string;
+  placeholder?: string;
+  status: ReviewStatus;
+  confidence?: number;
+  evidenceSummary?: string;
+  /** Controls the direct-tap input box affordance & editor UI */
+  inputKind?: FieldInputKind;
+  /** Quick-tap options for select or date presets */
+  options?: string[];
+  editableValue?: boolean;
+  conflictChoices?: [ConflictChoice, ConflictChoice];
+  onConfirm?: () => void;
+  onChangeValue?: (nextValue: string) => void;
+  onResolveConflict?: (chosenValue: string) => void;
+  className?: string;
+}
+
+function sourceIcon(type: ConflictChoice["sourceType"]) {
+  if (type === "photo") return <Camera size={22} weight="bold" />;
+  if (type === "transcript") return <Microphone size={22} weight="bold" />;
+  return <MapPin size={22} weight="bold" />;
+}
+
+function inputAffordanceIcon(kind: FieldInputKind) {
+  if (kind === "date") return <CalendarBlank size={18} weight="bold" />;
+  if (kind === "select") return <ListBullets size={18} weight="bold" />;
+  return <PencilSimple size={16} weight="bold" />;
+}
+
+/**
+ * Canonical checklist item row with crystal-clear 2-part visual anatomy:
+ * 1. TOP BAR: Icon + Explicit Field Name + Status/Confidence badge.
+ * 2. BOTTOM INPUT BOX: Directly tappable filled-value well (tap anywhere to edit/select/pick date),
+ *    or side-by-side visual VS cards for conflicts (zero paragraphs needed!).
+ */
+export const ChecklistRow: React.FC<ChecklistRowProps> = ({
+  icon,
+  label,
+  value,
+  placeholder,
+  status,
+  confidence,
+  evidenceSummary,
+  inputKind = "text",
+  options,
+  editableValue = true,
+  conflictChoices,
+  onConfirm,
+  onChangeValue,
+  onResolveConflict,
+  className = "",
+}) => {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value ?? "");
+
+  const canDirectEdit = editableValue && Boolean(onChangeValue) && status !== "conflict";
+
+  const rowBg =
+    status === "conflict"
+      ? "bg-[#FFF5F5] border-[#F8B4B4]"
+      : status === "human_confirmed"
+      ? "bg-[#F6FDF9] border-[#B6E8C9]"
+      : status === "ai_preliminary" || status === "needs_review"
+      ? "bg-[#FFFDF5] border-[#F3C85C]"
+      : "bg-[#F8FAFF] border-[#D4DDF5]";
+
+  const defaultPlaceholder =
+    placeholder ??
+    (inputKind === "date"
+      ? "Tap to pick date or quarter…"
+      : inputKind === "select"
+      ? "Tap to choose option…"
+      : "Tap to enter value…");
+
+  const startEdit = () => {
+    if (!canDirectEdit) return;
+    setDraft(value ?? "");
+    setEditing(true);
+  };
+
+  const commitDraft = (nextVal: string) => {
+    onChangeValue?.(nextVal);
+    setEditing(false);
+  };
+
+  return (
+    <div className={`rounded-2xl border-2 p-3 transition ${rowBg} ${className}`}>
+      {/* PART 1: EXPLICIT FIELD HEADER (What is this field?) */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <IconBadge
+            size="sm"
+            tone={
+              status === "human_confirmed"
+                ? "confirmed"
+                : status === "conflict" || status === "outdated"
+                ? "danger"
+                : status === "ai_preliminary" || status === "needs_review"
+                ? "gold"
+                : "softBlue"
+            }
+          >
+            {icon}
+          </IconBadge>
+          <span className="truncate text-sm font-extrabold tracking-tight text-[#071B71]">
+            {label}
+          </span>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {typeof confidence === "number" && <ConfidenceChip confidence={confidence} />}
+          <StatusBadge status={status} compact />
+        </div>
+      </div>
+
+      {/* PART 2: EXPLICIT VALUE / INTERACTION WELL (What is filled — tap directly!) */}
+      <div className="mt-2.5">
+        {status === "conflict" && conflictChoices ? (
+          /* Visual Side-by-Side VS Picker — zero reading required! */
+          <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
+            {conflictChoices.map((choice, idx) => (
+              <React.Fragment key={choice.sourceLabel}>
+                <button
+                  type="button"
+                  onClick={() => onResolveConflict?.(choice.value)}
+                  className="reonic-tactile flex cursor-pointer flex-col items-center justify-between gap-1.5 rounded-xl border-2 border-[#F8B4B4] border-b-[4px] bg-white p-2.5 text-center hover:border-[#071B71] hover:bg-[#F2F5FC] active:border-b-2"
+                >
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE8E8] px-2 py-0.5 text-[11px] font-extrabold text-[#B91C1C]">
+                    {sourceIcon(choice.sourceType)}
+                    <span>{choice.sourceLabel}</span>
+                  </span>
+                  <span className="text-sm leading-tight font-extrabold text-[#071B71]">
+                    {choice.value}
+                  </span>
+                  <span className="text-[10px] font-extrabold tracking-wide text-[#13288A] uppercase">
+                    Tap to pick
+                  </span>
+                </button>
+                {idx === 0 && (
+                  <div className="flex items-center justify-center">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#DC2626] text-[10px] font-extrabold text-white">
+                      VS
+                    </span>
+                  </div>
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+        ) : editing ? (
+          /* Active Direct-Tap Editor */
+          <div className="space-y-2 rounded-xl border-2 border-[#071B71] bg-white p-2.5 shadow-xs">
+            {/* Quick-pick option pills (for select or date quarters) */}
+            {options && options.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {options.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => commitDraft(opt)}
+                    className={`reonic-tactile cursor-pointer rounded-xl border-2 border-b-[3px] px-3 py-1.5 text-xs font-extrabold active:border-b-2 ${
+                      value === opt
+                        ? "border-[#16A34A] bg-[#E7F9EE] text-[#117A37]"
+                        : "border-[#C7D4F5] bg-[#F2F5FC] text-[#071B71] hover:bg-[#E6ECFF]"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Native date picker or direct text input */}
+            {inputKind !== "select" && (
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <input
+                    autoFocus
+                    type={inputKind === "date" ? "date" : "text"}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && draft.trim()) commitDraft(draft.trim());
+                      if (e.key === "Escape") setEditing(false);
+                    }}
+                    placeholder={defaultPlaceholder}
+                    className="h-11 w-full rounded-xl border-2 border-[#C7D4F5] bg-[#F8FAFF] px-3 text-sm font-extrabold text-[#071B71] outline-none focus:border-[#071B71]"
+                  />
+                </div>
+                <Button
+                  size="sm"
+                  variant="success"
+                  leftIcon={<Check size={16} weight="bold" />}
+                  onClick={() => draft.trim() && commitDraft(draft.trim())}
+                >
+                  Save
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-label="Cancel editing"
+                  onClick={() => setEditing(false)}
+                >
+                  <X size={16} weight="bold" />
+                </Button>
+              </div>
+            )}
+
+            {inputKind === "select" && (
+              <div className="flex justify-end">
+                <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                  Cancel
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Directly Tappable Value Box + Optional One-Tap Confirm Button */
+          <div className="flex items-stretch gap-2">
+            <button
+              type="button"
+              disabled={!canDirectEdit}
+              onClick={startEdit}
+              className={`group flex min-h-11 flex-1 items-center justify-between gap-2.5 rounded-xl border-2 px-3 py-2 text-left transition ${
+                canDirectEdit
+                  ? "cursor-pointer border-[#C7D4F5] bg-white hover:border-[#071B71] hover:bg-[#F7F9FF]"
+                  : "cursor-default border-[#DCE5FF] bg-white/80"
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                {inputKind === "date" && (
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E6ECFF] text-[#071B71]">
+                    <CalendarBlank size={16} weight="bold" />
+                  </span>
+                )}
+                <span
+                  className={`truncate text-[15px] font-extrabold ${
+                    value ? "text-[#071B71]" : "font-bold text-[#7A8AB8]"
+                  }`}
+                >
+                  {value || defaultPlaceholder}
+                </span>
+              </div>
+
+              {canDirectEdit && (
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F2F5FC] text-[#394B82] group-hover:bg-[#071B71] group-hover:text-white">
+                  {inputKind === "select" ? (
+                    <CaretDown size={15} weight="bold" />
+                  ) : (
+                    inputAffordanceIcon(inputKind)
+                  )}
+                </span>
+              )}
+            </button>
+
+            {(status === "ai_preliminary" || status === "needs_review") && onConfirm && (
+              <Button
+                size="sm"
+                variant="success"
+                leftIcon={<Check size={16} weight="bold" />}
+                onClick={onConfirm}
+                className="h-auto shrink-0 px-3.5"
+              >
+                Confirm
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Collapsible Evidence Details (hidden by default) */}
+      {evidenceSummary && (
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((o) => !o)}
+            className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-extrabold text-[#13288A] hover:underline"
+          >
+            <span>Evidence</span>
+            <CaretDown
+              size={13}
+              weight="bold"
+              className={`transition-transform ${detailsOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+          {detailsOpen && (
+            <p className="mt-1.5 rounded-xl border-2 border-[#DCE5FF] bg-white px-3 py-2 text-xs leading-relaxed font-semibold text-[#394B82]">
+              {evidenceSummary}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

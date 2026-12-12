@@ -1,0 +1,12 @@
+{
+ "items": {
+  "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a": {
+   "title": "How is hot water supplied?",
+   "value": ["Instantaneous water heater"],
+   "status": "filled"
+  }
+ },
+ "must_flag": [
+  "new hot water tank"
+ ]
+}

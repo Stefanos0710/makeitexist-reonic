@@ -1,0 +1,38 @@
+{
+ "items": {
+  "9e18fc3f-02f8-4064-bc94-9179ee9393de": {
+   "title": "Meter cabinet replacement",
+   "value": "Yes",
+   "status": "filled"
+  },
+  "bbb6898c-dffd-44d9-8e06-a42e5643d9de": {
+   "title": "Meters need merging?",
+   "value": null,
+   "status": "needs_human"
+  },
+  "2541a74d-d6fb-4c29-b866-1a159bdac688": {
+   "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+   "value": {
+    "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f": [
+     "img_dojgfxdojgfxdojg.jpg"
+    ]
+   },
+   "status": "needs_human"
+  },
+  "8725cdfd-dd2a-4a6f-8de6-a927291132ab": {
+   "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+   "value": {
+    "c2cc9f8f-e808-45d9-aae5-762d7e284408": [
+     "img_dojgfxdojgfxdojg.jpg"
+    ]
+   },
+   "status": "needs_human"
+  }
+ },
+ "must_flag": [
+  "2 meters",
+  "glare",
+  "not readable",
+  "outdated and incompatible"
+ ]
+}
