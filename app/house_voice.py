@@ -74,7 +74,7 @@ def _script(shots: list[dict], cache: Path) -> list[str]:
     lines = [_template(s) for s in shots]
     if os.getenv("OPENAI_API_KEY"):
         try:
-            import openai
+            from copilot.tracing import openai   # team rule: traced client (Langfuse)
 
             system = ("You write the voice-over for a short film about one house from a solar/heat-pump site visit. "
                       "For EACH shot write ONE spoken sentence (max 24 words), calm and natural, like a documentary "
