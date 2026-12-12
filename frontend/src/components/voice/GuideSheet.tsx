@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Camera, Check, Keyboard, Microphone, MicrophoneSlash, Pause, Play, Sparkle, X } from "@phosphor-icons/react";
+import { ArrowRight, Camera, Check, CircleNotch, Keyboard, Microphone, MicrophoneSlash, Pause, Play, Sparkle, Warning, X } from "@phosphor-icons/react";
 import { VoiceConversation } from "@elevenlabs/client";
 import { Button } from "../../design-system";
 import { valueText, type ProjectState } from "../../api/copilotApi";
@@ -50,6 +50,7 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
   const [reply, setReply] = useState("");
   const [hint, setHint] = useState<Slot>();
   const [notice, setNotice] = useState("");
+  const [slow, setSlow] = useState(false);       // the app has been busy for a while → say what to do
   const connection = useRef<VoiceConversation | null>(null);
   const started = useRef(false);
   const connectingRef = useRef(false);
@@ -100,6 +101,13 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     setNotice("");
     setReply("");
   }, [step.key]);
+
+  useEffect(() => {
+    setSlow(false);
+    if (!busy) return;
+    const timer = window.setTimeout(() => setSlow(true), 25000);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
 
   useEffect(() => {
     const locked = paused || !canOpenCamera || busy;
@@ -258,56 +266,95 @@ export function GuideSheet({ project, step, liveAvailable, canOpenCamera, busy, 
     : live ? paused || busy || !canOpenCamera ? "Mic paused" : speaking ? "Speaking…" : listening ? "Listening…" : "Voice connected"
     : liveAvailable ? "Voice disconnected" : "Live voice isn’t configured in this preview.";
 
+  const tone = connecting ? "connecting" : !live ? "off" : paused || busy || !canOpenCamera ? "paused"
+    : speaking ? "speaking" : listening ? "listening" : "connected";
+  const pill = {
+    connecting: "bg-blue-soft text-link", off: "bg-paper text-subtle", paused: "bg-amber-soft text-amber",
+    speaking: "bg-link text-white", listening: "bg-emerald-100 text-emerald-800", connected: "bg-blue-soft text-link",
+  }[tone];
+  const dot = { connecting: "bg-link animate-pulse", off: "bg-subtle", paused: "bg-amber", speaking: "bg-white animate-pulse",
+    listening: "bg-emerald-500 animate-pulse", connected: "bg-link" }[tone];
+  const kindLabel = paused ? "Paused" : { address: "Address", question: "Question", photo: "Photo", review: "Check the findings",
+    alert: "Alert", complete: "Next" }[step.kind];
+
   return (
-    <section aria-label="Lena visit guide" className="px-3 py-2.5">
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-x-1.5">
-          <div className="min-w-0">
-            <h2 className="flex items-center gap-1 text-sm font-semibold text-link"><Sparkle size={16} weight="fill" /> Lena</h2>
-            <p className="mt-0.5 text-xs text-subtle" role="status">{voiceStatus}</p>
+    <section aria-label="Lena visit guide" className="p-3">
+      <div className="space-y-2.5">
+        <header className="flex items-center gap-2.5">
+          <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-link to-violet-500 text-white shadow-sm" aria-hidden>
+            {(tone === "speaking" || tone === "listening") && <span className="absolute inset-0 animate-ping rounded-full bg-link/30" />}
+            <Sparkle size={20} weight="fill" className="relative" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm leading-tight font-semibold">Lena <span className="font-normal text-subtle">· site guide</span></h2>
+            <p role="status" className={`mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${pill}`}>
+              <span className={`size-1.5 shrink-0 rounded-full ${dot}`} />
+              <span className="truncate">{voiceStatus}</span>
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-0.5">
-            <Button size="sm" variant="ghost" className="size-11 !px-0" aria-label="Type a reply"
+          <div className="flex items-center">
+            <Button size="sm" variant="ghost" className="size-10 !px-0" aria-label="Type a reply"
               aria-expanded={typing} title="Type a reply" onClick={() => setTyping(!typing)}><Keyboard size={18} /></Button>
-            <Button size="sm" variant="ghost" className="size-11 !px-0" onClick={() => setPaused(!paused)} aria-label={paused ? "Resume Lena" : "Pause Lena"}>
-              {paused ? <Play size={18} /> : <Pause size={18} />}
-            </Button>
-            <Button size="sm" variant="ghost" className="size-11 !px-0" aria-label="End Lena guidance" onClick={onClose}><X size={18} /></Button>
+            <Button size="sm" variant="ghost" className="size-10 !px-0" onClick={() => setPaused(!paused)} title={paused ? "Resume" : "Pause"}
+              aria-label={paused ? "Resume Lena" : "Pause Lena"}>{paused ? <Play size={18} /> : <Pause size={18} />}</Button>
+            <Button size="sm" variant="ghost" className="size-10 !px-0" aria-label="End Lena guidance" title="End" onClick={onClose}><X size={18} /></Button>
           </div>
+        </header>
+
+        <div role="status" className="space-y-1.5 rounded-xl border border-blue-line bg-paper p-3 shadow-sm">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-link uppercase">
+            {step.kind === "photo" ? <Camera size={14} weight="bold" /> : step.kind === "alert" ? <Warning size={14} weight="bold" /> : <Sparkle size={14} weight="bold" />}
+            {kindLabel}{step.retakeOf ? " · retake" : ""}
+          </p>
+          <h3 className="text-base leading-snug font-semibold">{paused ? "Guidance paused" : step.title}</h3>
+          {!paused && <p className="text-sm leading-relaxed text-ink/80">{step.prompt}{hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
+          {!paused && values.length > 0 && (
+            <dl className="mt-1 divide-y divide-blue-line overflow-hidden rounded-lg border border-blue-line">
+              {values.map(({ key, label, value }) => (
+                <div key={key} className="flex items-baseline justify-between gap-2 bg-blue-soft/40 px-2 py-1.5 text-xs">
+                  <dt className="text-subtle">{label}</dt><dd className="text-right font-semibold wrap-anywhere">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
-        <div role="status" className="grid gap-1">
-          <h3 className="text-sm font-semibold">{paused ? "Guidance paused" : step.title}</h3>
-          {!paused && <p className="text-xs leading-snug text-subtle">{step.prompt}{hint?.item_id === step.items?.[0]?.id && !step.retakeOf ? ` ${hint?.how ?? ""}` : ""}</p>}
-          {!paused && values.map(({ key, label, value }) => <p key={key} className="rounded-md bg-paper px-1.5 py-0.5 text-xs wrap-anywhere">{label} · <strong>{value}</strong></p>)}
-        </div>
+
+        {busy && !paused && (
+          <p role="status" className={`flex items-start gap-2 rounded-lg px-2.5 py-2 text-xs leading-snug ${slow ? "bg-amber-soft text-amber" : "bg-blue-soft text-link"}`}>
+            {slow ? <Warning size={16} className="mt-px shrink-0" /> : <CircleNotch size={16} className="mt-px shrink-0 animate-spin" />}
+            <span>{slow ? "This is taking longer than usual. If nothing happens, reload the page. Your answers are saved."
+              : "Working on it… Lena continues as soon as the result is ready."}</span>
+          </p>
+        )}
+
         {!paused && (
           <>
-            <div className="flex flex-wrap gap-1">
-              {step.kind === "photo" && <Button size="sm" leftIcon={<Camera size={17} />} disabled={!canOpenCamera || busy} onClick={onCamera}>Open camera</Button>}
-              {step.kind === "review" && <Button size="sm" leftIcon={<Check size={17} />} disabled={busy} onClick={() => void send("Confirm all")}>Confirm shown answers</Button>}
+            <div className="flex flex-wrap gap-1.5">
+              {step.kind === "photo" && <Button size="sm" className="flex-1" leftIcon={<Camera size={17} />} disabled={!canOpenCamera || busy} onClick={onCamera}>{step.retakeOf ? "Retake photo" : "Open camera"}</Button>}
+              {step.kind === "review" && <Button size="sm" className="flex-1" leftIcon={<Check size={17} />} disabled={busy} onClick={() => void send("Confirm all")}>Confirm shown answers</Button>}
               {step.section && <Button size="sm" variant="outline" disabled={busy} onClick={() => void send(step.kind === "complete" ? "Next" : "Follow up later")}
                 rightIcon={step.kind === "complete" ? <ArrowRight size={17} /> : undefined}>{step.kind === "complete" ? "Continue" : "Follow up later"}</Button>}
             </div>
             {typing && (
-              <form className="flex gap-1" onSubmit={(event) => { event.preventDefault(); void send(reply); }}>
-                <input aria-label="Reply to Lena" placeholder="Type a reply or correction" value={reply}
-                  onChange={(event) => setReply(event.target.value)} className="min-h-11 min-w-0 flex-1 rounded-control border border-blue-line bg-paper px-2 text-sm" />
-                <Button type="submit" size="sm" variant="secondary" className="!px-2 !text-xs" disabled={!reply.trim() || busy}>Send</Button>
+              <form className="flex gap-1.5" onSubmit={(event) => { event.preventDefault(); void send(reply); }}>
+                <input aria-label="Reply to Lena" placeholder="Type a reply or correction" value={reply} autoFocus
+                  onChange={(event) => setReply(event.target.value)} className="min-h-10 min-w-0 flex-1 rounded-full border border-blue-line bg-paper px-3 text-sm focus:border-link focus:outline-none" />
+                <Button type="submit" size="sm" className="!rounded-full !px-3" disabled={!reply.trim() || busy}>Send</Button>
               </form>
             )}
             {!live && !connecting && (
-              <div className="flex flex-wrap gap-0.5">
-                {liveAvailable && <Button size="sm" variant="secondary" className="!px-2 !text-xs" onClick={() => void connect()}>Reconnect voice</Button>}
+              <div className="flex flex-wrap items-center gap-1">
+                {liveAvailable && <Button size="sm" variant="secondary" className="!px-2.5 !text-xs" leftIcon={<Microphone size={15} />} onClick={() => void connect()}>Reconnect voice</Button>}
                 {!liveAvailable && canSpeak && <Button size="sm" variant="ghost" className="!px-2 !text-xs"
                   aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? "Device voice on" : "Read aloud on device"}</Button>}
-                {!liveAvailable && <Button size="sm" variant="ghost" className="size-11 !px-0"
+                {!liveAvailable && <Button size="sm" variant="ghost" className="size-10 !px-0"
                   aria-label={listening ? "Stop listening" : "Speak to Lena"} disabled={!canOpenCamera || busy}
                   onClick={() => listening ? recognition.current?.abort() : listen(true)}>
                   {listening ? <MicrophoneSlash size={18} /> : <Microphone size={18} />}
                 </Button>}
               </div>
             )}
-            {notice && <p role="status" className="text-sm text-amber">{notice}</p>}
+            {notice && <p role="status" className="rounded-lg bg-amber-soft px-2.5 py-2 text-xs text-amber">{notice}</p>}
           </>
         )}
       </div>
